@@ -5,11 +5,20 @@
 
 ## 서비스 시나리오
 
-1. 사용자가 지도에서 관광지 상세 모달을 열고 **AI 안내** 버튼을 누릅니다.
-2. 서버는 LLM에게 `getAttraction`(관광지 조회) → `getCurrentWeather`(날씨 조회) 순서로 Tool 호출을 요청합니다.
-3. 관광지 조회 결과의 위도·경도가 날씨 Tool의 입력값으로 그대로 전달됩니다. (다중 Tool 연쇄 호출)
-4. LLM은 두 Tool의 실행 결과만을 근거로 3~5문장의 방문 안내문을 생성합니다.
-5. 응답에는 안내문(`answer`)과 근거로 사용한 Tool 결과(`resource`)가 함께 반환됩니다.
+1. 사용자가 지도에서 관광지 상세 모달을 열고, 궁금한 점을 입력한 뒤 **AI 안내** 버튼을 누릅니다.
+2. **Planner**가 질문을 분석해 필요한 조회 단계를 정합니다. 날씨와 관련된 질문이면 관광지와 날씨를, 소개만 묻는 질문이면 관광지만 조회합니다.
+3. 서버가 계획대로 `getAttraction`(관광지 조회) → `getCurrentWeather`(날씨 조회)를 직접 실행합니다. 관광지의 위도·경도가 날씨 조회의 입력값으로 전달됩니다. (다중 Tool 연쇄 호출)
+4. LLM은 실행 결과만을 근거로 3~5문장의 방문 안내문을 생성합니다.
+5. 응답에는 안내문(`answer`), 실제로 실행한 계획(`plan`), 근거로 사용한 조회 결과(`resource`)가 함께 반환됩니다.
+
+같은 기능을 **LLM이 Tool을 직접 호출하는 방식**(`/api/ai/trips`)으로도 구현해 두어, 두 구조를 비교할 수 있습니다.
+
+### 두 가지 실행 방식
+
+```
+[LLM 주도]  Client → LLM ⇄ Tool 호출(서버가 가로채 검증) ⇄ LLM ⇄ Tool 호출 → LLM → 응답
+[Planner]   Client → LLM(계획 JSON) → 서버가 검증 후 Tool 실행 → LLM(조회 결과로 응답 생성) → 응답
+```
 
 ## 기술 스택
 
@@ -33,9 +42,13 @@ com.ssafy.enjoytrip
 │   ├── dao      AttractionDao, WeatherDao   기존 프로젝트 DAO (MyBatis)
 │   └── dto      AiTripRequestDto / AiTripResponseDto / AiTripResourceDto
 ├── tool         AttractionTool, WeatherTool LLM이 호출 가능한 Tool (@Tool)
+├── planner      TripPlanner, TripPlanExecutor, TripPlan, TripToolStep
+│                                            Tool 호출 계획 수립과 서버 주도 실행 (F1206)
 ├── external     TourApiClient, WeatherApiClient  외부 API 연동
 └── config       AiConfig                    ChatClient 등록
-resources/prompts/trip-system.txt            시스템 Prompt
+resources/prompts/trip-system.txt            LLM 주도 방식 시스템 Prompt
+resources/prompts/trip-planner.txt           Planner 계획 수립 Prompt
+resources/prompts/trip-answer.txt            Planner 방식 최종 응답 Prompt
 ```
 
 ### Client / Tool / Resource / Prompt 역할 분리 (F1201)
@@ -89,7 +102,36 @@ $env:AI_MODEL="gpt-4o-mini"
 
 ## API
 
-### `POST /enjoytrip/api/ai/trips`
+두 API 모두 같은 요청 형식을 사용합니다. `question`은 선택 항목이며 500자까지 입력할 수 있습니다.
+
+### `POST /enjoytrip/api/ai/trips/planned` (Planner 방식, 화면에서 사용)
+
+요청
+
+```json
+{ "contentId": "126081", "question": "어떤 곳인가요?" }
+```
+
+응답 (날씨가 필요 없는 질문이라 날씨를 조회하지 않은 경우)
+
+```json
+{
+  "answer": "해운대해수욕장은 ...\n\n출처: 한국관광공사 TourAPI",
+  "plan": {
+    "steps": [ { "name": "ATTRACTION", "tool": "getAttraction", "label": "관광지 정보 조회" } ],
+    "reason": "관광지 소개만 물어 날씨 조회는 필요하지 않습니다.",
+    "fallback": false
+  },
+  "resource": {
+    "attraction": { "contentId": "126081", "title": "해운대해수욕장", "addr": "...", "lat": 35.16, "lng": 129.16, "overview": "..." },
+    "weather": null
+  }
+}
+```
+
+`fallback`이 `true`이면 LLM의 계획을 해석하지 못해 서버 기본 계획(관광지 + 날씨)으로 실행한 것입니다.
+
+### `POST /enjoytrip/api/ai/trips` (LLM 주도 방식)
 
 요청
 
@@ -137,18 +179,26 @@ F1205의 서버 측 검증 (`AiTripServiceImpl.TripTools`):
 
 ### 심화 기능
 
-| 번호 | 요구사항 | 상태 |
+| 번호 | 요구사항 | 구현 내용 |
 | --- | --- | --- |
-| F1206 | Planner 적용 | 미구현. 현재는 Prompt로 순서를 지시하고 서버가 검증하는 방식이며, 별도 `planner` 패키지는 없음 |
-| F1207 | 단일/다중 Tool 비교 | 작성 예정 |
-| F1208 | Spring AI 프로젝트 고찰 | 작성 예정 |
-| F1209 | AI Server 분리 설계 | 작성 예정 |
+| F1206 | Planner 적용 | `planner` 패키지. 아래 설명 참고 |
+| F1207 | 단일/다중 Tool 비교 | [고찰 보고서 1장](docs/REPORT.md#1-단일-tool-호출과-다중-tool-호출-비교-f1207) |
+| F1208 | Spring AI 프로젝트 고찰 | [고찰 보고서 2장](docs/REPORT.md#2-spring-ai-적용의-장점과-한계-f1208) |
+| F1209 | AI Server 분리 설계 | [고찰 보고서 3장](docs/REPORT.md#3-ai-server-분리-시-확장-구조-설계-f1209) |
+
+F1206 Planner 구조:
+
+- **계획 (`TripPlanner`)**: LLM에는 Tool을 주지 않고, 필요한 단계 목록만 구조화 출력(`entity(...)`)으로 받습니다.
+- **검증**: 허용된 단계(`TripToolStep`)만 남기고, 관광지 조회는 항상 포함하며, 의존 순서(관광지 → 날씨)로 다시 정렬합니다. 계획을 해석하지 못하면 기본 계획으로 대체합니다.
+- **실행 (`TripPlanExecutor`)**: 서버가 각 Tool을 한 번씩 직접 호출합니다. 관광지 ID와 좌표는 LLM을 거치지 않습니다.
+- **불필요한 호출 방지**: 날씨와 무관한 질문에서는 기상청 API를 호출하지 않습니다.
+- **응답 생성**: LLM은 조회 결과만 받아 답하며, 출처는 실제로 실행한 단계를 기준으로 서버가 붙입니다.
 
 ## 테스트
 
 ```bash
 # AI 관련 단위 테스트 (LLM 키 불필요, MySQL 필요)
-./mvnw test -Dtest="AiTripServiceTest,AiConfigTest,AttractionToolTest,WeatherToolTest,AiTripRestControllerTest"
+./mvnw test -Dtest="TripPlannerTest,TripPlanExecutorTest,AiTripPlannerServiceTest,AiTripServiceTest,AiConfigTest,AttractionToolTest,WeatherToolTest,AiTripRestControllerTest"
 
 # 실제 LLM·Tool 연결 확인 (AI 환경변수 설정 후)
 ./mvnw test -Dtest=AiLiveConnectionTest -Dai.live=true
