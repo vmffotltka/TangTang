@@ -1,0 +1,58 @@
+<%-- navbar + 알림(flash) + 로그인 모달. 페이지는 request 의 navKey 로 현재 메뉴를 표시합니다. --%>
+<div id="app-config" hidden
+  data-root="${root}"
+  data-kakao-key="${fn:escapeXml(applicationScope.kakaoKey)}"
+  data-user-id="${fn:escapeXml(loginUser.memberId)}"
+  data-user-name="${fn:escapeXml(loginUser.memberName)}"
+  data-user-role="${fn:escapeXml(loginUser.role)}"></div>
+
+<header id="header">
+  <nav class="navbar navbar-expand-xl bg-body-tertiary shadow-sm">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="${root}/">EnjoyTrip</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+        aria-controls="mainNav" aria-expanded="false" aria-label="메뉴 열기">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link${navKey == 'attraction' ? ' active' : ''}" href="${root}/attraction">지역별 관광지</a></li>
+          <li class="nav-item"><a class="nav-link${navKey == 'plan' ? ' active' : ''}" href="${root}/plan">나의 여행계획</a></li>
+          <li class="nav-item"><a class="nav-link${navKey == 'hotplace' ? ' active' : ''}" href="${root}/hotplace">핫플 자랑하기</a></li>
+          <li class="nav-item"><a class="nav-link${navKey == 'charger' ? ' active' : ''}" href="${root}/charger">전기차 충전소</a></li>
+          <li class="nav-item"><a class="nav-link${navKey == 'board' ? ' active' : ''}" href="${root}/board/list">여행정보공유</a></li>
+          <li class="nav-item"><a class="nav-link${navKey == 'notice' ? ' active' : ''}" href="${root}/board/list?type=notice">공지사항</a></li>
+          <li class="nav-item"><a class="nav-link${navKey == 'news' ? ' active' : ''}" href="${root}/news">관광지 뉴스</a></li>
+        </ul>
+        <ul class="navbar-nav ms-xl-3 align-items-xl-center" id="nav-auth">
+          <c:choose>
+            <c:when test="${not empty loginUser}">
+              <li class="nav-item"><span class="navbar-text small me-xl-2"><c:out value="${loginUser.memberName}" />님</span></li>
+              <c:if test="${loginUser.admin}">
+                <li class="nav-item"><a class="nav-link${navKey == 'attraction-regist' ? ' active' : ''}" href="${root}/attraction/regist">관광지 등록</a></li>
+              </c:if>
+              <li class="nav-item"><a class="nav-link${navKey == 'mypage' ? ' active' : ''}" href="${root}/member/mypage">마이페이지</a></li>
+              <li class="nav-item"><a class="nav-link" href="${root}/member/logout">로그아웃</a></li>
+            </c:when>
+            <c:otherwise>
+              <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="modal" data-bs-target="#signupModal">회원가입</button></li>
+              <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="modal" data-bs-target="#loginModal">로그인</button></li>
+            </c:otherwise>
+          </c:choose>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <c:if test="${not empty sessionScope.flash}">
+    <div class="alert alert-info alert-dismissible fade show rounded-0 mb-0 py-2 text-center" role="status">
+      <c:out value="${sessionScope.flash}" />
+      <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="알림 닫기"></button>
+    </div>
+    <c:remove var="flash" scope="session" />
+  </c:if>
+</header>
+
+<c:if test="${empty loginUser}">
+  <%@ include file="/WEB-INF/views/include/auth-modals.jspf" %>
+</c:if>

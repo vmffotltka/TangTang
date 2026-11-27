@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.enjoytrip.model.dao.HotplaceDao">
+
+  <!-- 컬럼 이름과 JSON 필드 이름이 달라서 resultMap 으로 연결 (place_type → type, description → desc ...) -->
+  <resultMap id="hotplaceMap" type="HotplaceDto">
+    <id property="id" column="hotplace_id" />
+    <result property="writer" column="member_id" />
+    <result property="writerName" column="member_name" />
+    <result property="name" column="name" />
+    <result property="visitDate" column="visit_date" />
+    <result property="type" column="place_type" />
+    <result property="desc" column="description" />
+    <result property="imageFile" column="image_file" />
+    <result property="lat" column="latitude" />
+    <result property="lng" column="longitude" />
+    <result property="roadAddr" column="road_addr" />
+    <result property="jibunAddr" column="jibun_addr" />
+    <result property="createdAt" column="created_at" />
+  </resultMap>
+
+  <sql id="selectHotplace">
+    select h.hotplace_id, h.member_id, m.member_name, h.name, h.visit_date, h.place_type, h.description,
+           h.image_file, h.latitude, h.longitude, h.road_addr, h.jibun_addr, h.created_at
+    from hotplace h
+    join members m on m.member_id = h.member_id
+  </sql>
+
+  <insert id="insertHotplace" useGeneratedKeys="true" keyProperty="id" keyColumn="hotplace_id">
+    insert into hotplace (member_id, name, visit_date, place_type, description, image_file,
+                          latitude, longitude, road_addr, jibun_addr)
+    values (#{writer}, #{name}, #{visitDate}, #{type}, #{desc}, #{imageFile},
+            #{lat}, #{lng}, #{roadAddr}, #{jibunAddr})
+  </insert>
+
+  <select id="listHotplace" resultMap="hotplaceMap">
+    <include refid="selectHotplace" />
+    order by h.created_at desc, h.hotplace_id desc
+  </select>
+
+  <select id="getHotplace" resultMap="hotplaceMap">
+    <include refid="selectHotplace" />
+    where h.hotplace_id = #{hotplaceId}
+  </select>
+
+  <delete id="deleteHotplace">
+    delete from hotplace where hotplace_id = #{hotplaceId}
+  </delete>
+</mapper>

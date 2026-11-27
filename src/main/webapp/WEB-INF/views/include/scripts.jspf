@@ -1,0 +1,5 @@
+<%-- 모든 페이지 공통 스크립트 (순서: bootstrap → layout → area → auth → 페이지 스크립트) --%>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="${root}/assets/js/layout.js"></script>
+<script src="${root}/assets/js/area.js"></script>
+<script src="${root}/assets/js/auth.js"></script>
