@@ -456,21 +456,79 @@ function splitAiSource(answer) {
   return match ? [answer.slice(0, match.index).trim(), match[1].trim()] : [(answer || '').trim(), ''];
 }
 
-function aiAnswerHtml({ answer, plan, resource }) {
-  const [body, source] = splitAiSource(answer);
-  const paragraphs = body.split(/\n{2,}/).map((p) => `<p>${escapeHtml(p)}</p>`).join('');
+/** 답변 자리(스트리밍 중 글자가 채워짐) + 조회한 날씨 수치 + 실행한 조회 단계. 출처는 답변이 끝나면 채웁니다. */
+function aiResultHtml({ plan, resource }) {
   const weather = resource?.weather;
   const facts = weather
     ? [weather.temp != null && `${weather.temp}°C`, weather.humidity != null && `습도 ${weather.humidity}%`, weather.wind != null && `바람 ${weather.wind}m/s`].filter(Boolean)
     : [];
   const steps = (plan?.steps || []).map((s, i) => `${i ? '<span class="detail-ai-arrow" aria-hidden="true">→</span>' : ''}<span class="detail-ai-step">${AI_ICONS[s.name] || ''}${escapeHtml(s.label)}</span>`).join('');
   return `
-    <div class="detail-ai-answer">${paragraphs}</div>
+    <div class="detail-ai-answer is-streaming"><p></p></div>
     ${facts.length ? `<div class="detail-ai-facts" aria-label="조회한 현재 날씨">${facts.map((f) => `<span>${escapeHtml(f)}</span>`).join('')}</div>` : ''}
     <div class="detail-ai-meta">
       ${steps ? `<div class="detail-ai-plan"><span class="detail-ai-meta-label">실행한 조회</span>${steps}${plan.fallback ? '<span class="detail-ai-note">기본 계획으로 조회</span>' : ''}</div>` : ''}
-      ${source ? `<p class="detail-ai-source">출처 · ${escapeHtml(source)}</p>` : ''}
+      <p class="detail-ai-source" hidden></p>
     </div>`;
+}
+
+/** 서버가 출처까지 정리한 최종 답변으로 바꿉니다. */
+function finishAiResult(result, answer) {
+  const [body, source] = splitAiSource(answer);
+  const box = result.querySelector('.detail-ai-answer');
+  box.classList.remove('is-streaming');
+  box.classList.add('is-done');
+  box.innerHTML = body.split(/\n{2,}/).map((p) => `<p>${escapeHtml(p)}</p>`).join('');
+  const sourceLine = result.querySelector('.detail-ai-source');
+  if (source && sourceLine) {
+    sourceLine.textContent = `출처 · ${source}`;
+    sourceLine.hidden = false;
+  }
+}
+
+/**
+ * Planner 방식 스트리밍(SSE)을 읽습니다. plan → delta… → done 순서로 오며, 실패하면 error가 옵니다.
+ * 스트리밍을 쓸 수 없는 환경이면 { unsupported: true } 오류를 던져 일반 요청으로 대신하게 합니다.
+ */
+async function streamAiGuide(body, { onPlan, onDelta }) {
+  let response;
+  try {
+    response = await fetch(pageUrl('/api/ai/trips/planned/stream'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('서버에 연결하지 못했습니다. 잠시 후 다시 시도해주세요.');
+  }
+  if (!response.ok || !response.body || typeof TextDecoder === 'undefined') throw Object.assign(new Error('stream unsupported'), { unsupported: true });
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let boundary;
+    while ((boundary = buffer.search(/\r?\n\r?\n/)) >= 0) {
+      const frame = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary).replace(/^\r?\n\r?\n/, '');
+      let event = 'message';
+      const data = [];
+      frame.split(/\r?\n/).forEach((line) => {
+        if (line.startsWith('event:')) event = line.slice(6).trim();
+        else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
+      });
+      if (!data.length) continue;
+      const payload = JSON.parse(data.join('\n'));
+      if (event === 'plan') onPlan(payload);
+      else if (event === 'delta') onDelta(payload.text);
+      else if (event === 'done') return payload;
+      else if (event === 'error') throw new Error(payload.message || 'AI 안내를 받지 못했습니다.');
+    }
+  }
+  throw new Error('AI 응답이 중간에 끊겼어요. 다시 시도해주세요.');
 }
 
 async function requestAiGuide() {
@@ -491,11 +549,28 @@ async function requestAiGuide() {
   result.innerHTML = `
     <div class="detail-ai-thinking"><span class="detail-ai-dots" aria-hidden="true"><i></i><i></i><i></i></span>필요한 정보를 고르고 조회하는 중이에요</div>
     <div class="detail-ai-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>`;
+  const stale = () => !result.isConnected || detailState.attraction !== target;
+  const body = { contentId: target.contentId, question };
   try {
     // Planner 방식 (F1206): 서버가 계획한 조회만 실행하고 그 결과로 답합니다.
-    const response = await apiFetch('/api/ai/trips/planned', { method: 'POST', body: { contentId: target.contentId, question } });
-    if (!result.isConnected || detailState.attraction !== target) return;
-    result.innerHTML = aiAnswerHtml(response);
+    // 조회가 끝나면 날씨 수치와 실행한 조회를 먼저 보여 주고, 답변은 생성되는 대로 이어서 보여 줍니다.
+    let final;
+    try {
+      final = await streamAiGuide(body, {
+        onPlan: (prepared) => { if (!stale()) result.innerHTML = aiResultHtml(prepared); },
+        onDelta: (text) => {
+          const paragraph = stale() ? null : result.querySelector('.detail-ai-answer.is-streaming p');
+          if (paragraph) paragraph.textContent += text;
+        },
+      });
+    } catch (e) {
+      if (!e.unsupported) throw e;
+      final = await apiFetch('/api/ai/trips/planned', { method: 'POST', body });
+      if (!stale()) result.innerHTML = aiResultHtml(final);
+    }
+    if (stale()) return;
+    if (!result.querySelector('.detail-ai-answer')) result.innerHTML = aiResultHtml(final);
+    finishAiResult(result, final.answer);
     if (label) label.textContent = '다시 묻기';
   } catch (e) {
     if (!result.isConnected || detailState.attraction !== target) return;

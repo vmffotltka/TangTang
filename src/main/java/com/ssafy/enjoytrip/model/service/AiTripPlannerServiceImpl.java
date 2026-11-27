@@ -2,6 +2,7 @@ package com.ssafy.enjoytrip.model.service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -21,16 +22,19 @@ import com.ssafy.enjoytrip.planner.TripPlanner;
 import com.ssafy.enjoytrip.planner.TripToolStep;
 import com.ssafy.enjoytrip.util.JsonUtil;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * 서버 주도 실행 구조 (F1205, F1206).
  * 1) TripPlanner: LLM이 필요한 단계만 계획 (Tool 없음)
  * 2) TripPlanExecutor: 서버가 계획을 검증된 순서대로 직접 실행
  * 3) LLM: 실행 결과만 근거로 최종 응답 생성 (Tool 없음)
  */
+@Slf4j
 @Service
 public class AiTripPlannerServiceImpl implements AiTripPlannerService {
 
-	private static final String DEFAULT_QUESTION = "이 관광지의 방문 참고점을 알려주세요.";
+	private static final String DEFAULT_QUESTION = "현재 날씨를 고려해 이 관광지의 방문 참고점을 알려주세요.";
 
 	private final ObjectProvider<ChatClient> chatClientProvider;
 	private final TripPlanner planner;
@@ -45,28 +49,69 @@ public class AiTripPlannerServiceImpl implements AiTripPlannerService {
 		this.answerPrompt = answerPrompt.getContentAsString(StandardCharsets.UTF_8);
 	}
 
+	/** 검증 → 계획 → 서버 실행까지 마친 상태. 두 응답 방식(한 번에, 스트리밍)이 공유합니다. */
+	private record Prepared(ChatClient client, String question, TripPlan plan, AiTripResourceDto resource, long started, long planned, long fetched) {
+	}
+
 	@Override
 	public AiTripPlanResponseDto guide(AiTripRequestDto request) {
+		Prepared p = prepare(request);
+		String answer;
+		try {
+			answer = p.client().prompt().system(answerPrompt).user(userMessage(p.question(), p.resource())).call().content();
+		} catch (RuntimeException e) {
+			throw new ServiceException(502, "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해주세요.", e);
+		}
+		return finish(p, answer);
+	}
+
+	@Override
+	public AiTripPlanResponseDto guideStream(AiTripRequestDto request, Consumer<AiTripPlanResponseDto> onPrepared, Consumer<String> onDelta) {
+		Prepared p = prepare(request);
+		// 조회가 끝나면 계획과 조회 결과를 먼저 보내, 답변이 생성되는 동안에도 화면에 근거가 보이게 합니다.
+		onPrepared.accept(new AiTripPlanResponseDto(null, view(p.plan()), p.resource()));
+		StringBuilder answer = new StringBuilder();
+		try {
+			p.client().prompt().system(answerPrompt).user(userMessage(p.question(), p.resource())).stream().content()
+					.doOnNext(delta -> {
+						answer.append(delta);
+						onDelta.accept(delta);
+					})
+					.blockLast();
+		} catch (RuntimeException e) {
+			throw new ServiceException(502, "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해주세요.", e);
+		}
+		return finish(p, answer.toString());
+	}
+
+	private Prepared prepare(AiTripRequestDto request) {
 		if (request == null || request.contentId() == null || !request.contentId().matches("^A?\\d{1,15}$")) {
 			throw ServiceException.badRequest("관광지 번호가 올바르지 않습니다.");
 		}
-		String question = request.question() == null || request.question().isBlank() ? DEFAULT_QUESTION : request.question().trim();
+		boolean emptyQuestion = request.question() == null || request.question().isBlank();
+		String question = emptyQuestion ? DEFAULT_QUESTION : request.question().trim();
 		if (question.length() > 500) throw ServiceException.badRequest("질문은 500자 이하로 입력하세요.");
 		ChatClient client = chatClientProvider.getIfAvailable();
 		if (client == null) throw new ServiceException(503, "AI 안내가 아직 준비되지 않았습니다. 잠시 후 다시 이용해주세요.");
 
-		TripPlan plan = planner.plan(client, question);
+		long started = System.nanoTime();
+		// 질문이 없으면 분석할 내용이 없으므로 LLM 계획 호출을 생략합니다.
+		TripPlan plan = emptyQuestion ? TripPlan.forEmptyQuestion() : planner.plan(client, question);
+		long planned = System.nanoTime();
 		AiTripResourceDto resource = executor.execute(plan, request.contentId());
+		return new Prepared(client, question, plan, resource, started, planned, System.nanoTime());
+	}
 
-		String answer;
-		try {
-			answer = client.prompt().system(answerPrompt).user(userMessage(question, resource)).call().content();
-		} catch (RuntimeException e) {
-			throw new ServiceException(502, "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해주세요.", e);
-		}
+	private AiTripPlanResponseDto finish(Prepared p, String answer) {
+		long answered = System.nanoTime();
+		log.info("AI 안내 처리 시간(ms): 계획 {}, 조회 {}, 응답 {}, 전체 {} / 단계 {}", ms(p.started(), p.planned()), ms(p.planned(), p.fetched()), ms(p.fetched(), answered), ms(p.started(), answered), p.plan().steps());
 		String body = answer == null ? "" : withoutSourceLines(answer);
 		if (body.isBlank()) throw new ServiceException(502, "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
-		return new AiTripPlanResponseDto(body + "\n\n출처: " + sources(plan), view(plan), resource);
+		return new AiTripPlanResponseDto(body + "\n\n출처: " + sources(p.plan()), view(p.plan()), p.resource());
+	}
+
+	private static long ms(long from, long to) {
+		return (to - from) / 1_000_000;
 	}
 
 	/** 출처는 실제 실행한 단계로 서버가 붙이므로, 모델이 임의로 쓴 출처 문장은 지웁니다. */

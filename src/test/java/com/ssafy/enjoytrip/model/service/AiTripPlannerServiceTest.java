@@ -93,9 +93,47 @@ class AiTripPlannerServiceTest {
 	@Test
 	void usesDefaultPlanWhenPlanCannotBeParsed() throws Exception {
 		var model = new StubChatModel("잘 모르겠습니다", "안내문");
-		var result = service(model).guide(new AiTripRequestDto("126081", null));
+		var result = service(model).guide(new AiTripRequestDto("126081", "어떤 곳인가요?"));
 		assertTrue(result.plan().fallback());
 		assertEquals(12.7, result.resource().weather().temp());
+	}
+
+	@Test
+	void skipsPlannerCallForEmptyQuestionAndIncludesWeather() throws Exception {
+		var model = new StubChatModel("해운대해수욕장은 현재 12.7도예요.");
+		var result = service(model).guide(new AiTripRequestDto("126081", " "));
+
+		assertEquals(1, model.prompts.size(), "질문이 없으면 계획 LLM 호출 없이 응답 생성만 합니다.");
+		assertEquals(List.of("getAttraction", "getCurrentWeather"), result.plan().steps().stream().map(s -> s.tool()).toList());
+		assertFalse(result.plan().fallback());
+		assertEquals(12.7, result.resource().weather().temp());
+		assertTrue(model.prompts.get(0).getUserMessage().getText().contains("현재 날씨를 고려해"));
+		assertTrue(result.answer().endsWith("출처: 한국관광공사 TourAPI · 기상청"));
+	}
+
+	@Test
+	void streamsAnswerAfterSendingPlanAndResources() throws Exception {
+		var model = new StubChatModel("{\"steps\":[\"ATTRACTION\"],\"reason\":\"소개만 물었습니다.\"}", "해운대해수욕장은 넓은 해변이에요.\n출처: 기상청");
+		List<String> events = new java.util.ArrayList<>();
+		StringBuilder streamed = new StringBuilder();
+
+		var result = service(model).guideStream(new AiTripRequestDto("126081", "어떤 곳인가요?"),
+				prepared -> {
+					assertNull(prepared.answer());
+					assertEquals("해운대해수욕장", prepared.resource().attraction().title());
+					assertEquals(List.of("ATTRACTION"), prepared.plan().steps().stream().map(s -> s.name()).toList());
+					events.add("plan");
+				},
+				delta -> {
+					events.add("delta");
+					streamed.append(delta);
+				});
+
+		assertEquals("plan", events.get(0), "조회 결과를 답변보다 먼저 보냅니다.");
+		assertTrue(events.stream().filter("delta"::equals).count() > 1, "답변은 여러 조각으로 나눠 보냅니다.");
+		assertEquals("해운대해수욕장은 넓은 해변이에요.\n출처: 기상청", streamed.toString());
+		assertEquals("해운대해수욕장은 넓은 해변이에요.\n\n출처: 한국관광공사 TourAPI", result.answer(), "최종 결과는 모델이 쓴 출처를 지우고 실제 조회 기준으로 붙입니다.");
+		verify(weatherService, never()).getCurrent(anyDouble(), anyDouble());
 	}
 
 	@Test
@@ -108,7 +146,7 @@ class AiTripPlannerServiceTest {
 	@Test
 	void rejectsEmptyAnswer() throws Exception {
 		var model = new StubChatModel("{\"steps\":[\"ATTRACTION\"],\"reason\":\"\"}", " ");
-		assertEquals(502, assertThrows(ServiceException.class, () -> service(model).guide(new AiTripRequestDto("126081", null))).getStatus());
+		assertEquals(502, assertThrows(ServiceException.class, () -> service(model).guide(new AiTripRequestDto("126081", "어떤 곳인가요?"))).getStatus());
 	}
 
 	@Test
