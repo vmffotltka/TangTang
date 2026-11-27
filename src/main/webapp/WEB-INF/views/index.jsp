@@ -17,6 +17,7 @@
         <div class="d-flex flex-wrap gap-2">
           <a href="${root}/attraction" class="btn btn-light btn-lg">관광지 둘러보기</a>
           <a href="${root}/plan" class="btn btn-outline-light btn-lg">여행 계획 세우기</a>
+          <a href="${root}/worldcup" class="btn btn-outline-light btn-lg">여행지 월드컵</a>
         </div>
       </div>
     </section>
