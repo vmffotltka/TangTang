@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,9 +18,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.ssafy.enjoytrip.exception.ServiceException;
+import com.ssafy.enjoytrip.model.dto.AiTripPlanResponseDto;
 import com.ssafy.enjoytrip.model.dto.AiTripResourceDto;
 import com.ssafy.enjoytrip.model.dto.AiTripResponseDto;
 import com.ssafy.enjoytrip.model.dto.WeatherDto;
+import com.ssafy.enjoytrip.model.service.AiTripPlannerService;
 import com.ssafy.enjoytrip.model.service.AiTripService;
 
 @SpringBootTest
@@ -30,6 +34,22 @@ class AiTripRestControllerTest {
 
 	@MockitoBean
 	AiTripService service;
+
+	@MockitoBean
+	AiTripPlannerService plannerService;
+
+	@Test
+	void returnsPlannedAnswerWithExecutedPlan() throws Exception {
+		var attraction = new AiTripResourceDto.Attraction("126081", "해운대해수욕장", "부산", 35.16, 129.16, "해변 소개");
+		var plan = new AiTripPlanResponseDto.Plan(List.of(new AiTripPlanResponseDto.Step("ATTRACTION", "getAttraction", "관광지 정보 조회")), "소개만 물었습니다.", false);
+		when(plannerService.guide(any())).thenReturn(new AiTripPlanResponseDto("방문 안내", plan, new AiTripResourceDto(attraction, null)));
+		mvc.perform(post("/api/ai/trips/planned").contentType(MediaType.APPLICATION_JSON).content("{\"contentId\":\"126081\",\"question\":\"어떤 곳인가요?\"}"))
+				.andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+				.andExpect(jsonPath("$.answer").value("방문 안내"))
+				.andExpect(jsonPath("$.plan.steps[0].tool").value("getAttraction"))
+				.andExpect(jsonPath("$.plan.steps.length()").value(1))
+				.andExpect(jsonPath("$.resource.weather").doesNotExist());
+	}
 
 	@Test
 	void returnsAnswerAndResources() throws Exception {

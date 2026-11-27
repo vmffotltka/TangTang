@@ -844,6 +844,10 @@
   overflow-wrap: anywhere;
 }
 
+.detail-ai-plan {
+  margin-top: 0.5rem;
+}
+
 /* 소개: 문단 나눔 + 적당한 줄 길이 + 넉넉한 줄 간격. 접힌 상태는 아래를 흐리게 */
 .detail-overview {
   position: relative;

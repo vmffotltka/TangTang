@@ -381,8 +381,12 @@ function renderDetail(detail) {
           <h3 id="detail-ai-title" class="detail-section-title mb-0">AI 여행 안내</h3>
           <button type="button" class="btn btn-primary btn-sm" data-action="ai-guide">AI 안내 보기</button>
         </div>
-        <p class="small text-secondary mb-0">이 관광지의 소개와 조회된 날씨를 바탕으로 방문 참고점을 알려드려요.</p>
+        <p class="small text-secondary mb-2">궁금한 점을 적으면 필요한 정보만 조회해 답해드려요. 비워 두면 방문 참고점을 알려드려요.</p>
+        <label for="detail-ai-question" class="visually-hidden">AI에게 물어볼 내용</label>
+        <input id="detail-ai-question" type="text" class="form-control form-control-sm" maxlength="500"
+          placeholder="예: 지금 가면 춥지 않을까요? / 어떤 곳인가요?">
         <div id="detail-ai-result" class="detail-ai-result" role="status" aria-live="polite" hidden></div>
+        <p id="detail-ai-plan" class="detail-ai-plan small text-secondary mb-0" hidden></p>
       </section>
 
       <section class="detail-section" aria-labelledby="detail-overview-title">
@@ -413,6 +417,12 @@ function renderDetail(detail) {
   if (!modalEl.classList.contains('show')) modalEl.addEventListener('shown.bs.modal', measureOverview, { once: true });
   else requestAnimationFrame(measureOverview);
 
+  body.querySelector('#detail-ai-question')?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return; // 한글 조합 중 Enter는 무시
+    event.preventDefault();
+    requestAiGuide();
+  });
+
   body.querySelector('#detail-carousel')?.addEventListener('slid.bs.carousel', (event) => {
     document.getElementById('detail-photo-count').textContent = `${event.to + 1} / ${images.length}`;
   });
@@ -423,17 +433,25 @@ async function requestAiGuide() {
   const target = detailState.attraction;
   const button = document.querySelector('[data-action="ai-guide"]');
   const result = document.getElementById('detail-ai-result');
+  const planInfo = document.getElementById('detail-ai-plan');
+  const question = document.getElementById('detail-ai-question')?.value.trim() ?? '';
   if (!target || !button || button.disabled || !result) return;
   button.disabled = true;
   button.textContent = '안내 작성 중…';
   result.hidden = false;
+  if (planInfo) planInfo.hidden = true;
   result.classList.remove('text-danger');
   result.setAttribute('aria-busy', 'true');
-  result.textContent = '관광지와 날씨를 확인하고 있어요. 잠시만 기다려주세요.';
+  result.textContent = '질문에 필요한 정보를 확인하고 있어요. 잠시만 기다려주세요.';
   try {
-    const response = await apiFetch('/api/ai/trips', { method: 'POST', body: { contentId: target.contentId, question: '조회된 날씨를 고려해 방문 시 참고점을 알려주세요.' } });
+    // Planner 방식 (F1206): 서버가 계획한 조회만 실행하고 그 결과로 답합니다.
+    const response = await apiFetch('/api/ai/trips/planned', { method: 'POST', body: { contentId: target.contentId, question } });
     if (!result.isConnected || detailState.attraction !== target) return;
     result.textContent = response.answer;
+    if (planInfo && response.plan) {
+      planInfo.textContent = `실행한 조회: ${response.plan.steps.map((s) => s.label).join(' → ')}`;
+      planInfo.hidden = false;
+    }
     button.textContent = '다시 안내 받기';
   } catch (e) {
     if (!result.isConnected || detailState.attraction !== target) return;
