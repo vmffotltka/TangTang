@@ -32,7 +32,44 @@ public class WorldcupTournament {
 
 	public synchronized State state() {
 		boolean complete = round.size() == 1;
-		return new State(id, preferences, selection.candidates().size(), matches.size(), round.size(), offset / 2 + 1, complete ? null : round.get(offset), complete ? null : round.get(offset + 1), complete ? round.getFirst() : null, selection.aiUsed(), selection.notice());
+		return new State(id, preferences, selection.candidates().size(), matches.size(), round.size(), offset / 2 + 1, complete ? null : round.get(offset), complete ? null : round.get(offset + 1), complete ? round.getFirst() : null, selection.aiUsed(), selection.notice(), bracket());
+	}
+
+	/**
+	 * 지금까지의 대진표. 끝난 라운드는 실제 경기 기록으로, 진행 중인 라운드는 현재 대진으로 채우고,
+	 * 다음 라운드는 이미 정해진 승자만 채워 둡니다. (아직 정해지지 않은 자리는 null)
+	 */
+	public synchronized List<BracketRound> bracket() {
+		List<BracketRound> rounds = new ArrayList<>();
+		List<Candidate> winnersOfPrevious = List.of();
+		for (int size = selection.candidates().size(); size >= 2; size /= 2) {
+			final int roundSize = size;
+			List<Match> played = matches.stream().filter(m -> m.roundSize() == roundSize).toList();
+			List<Candidate> entrants = new ArrayList<>();
+			if (roundSize > round.size()) played.forEach(m -> { entrants.add(m.left()); entrants.add(m.right()); });
+			else if (roundSize == round.size()) entrants.addAll(round);
+			else entrants.addAll(winnersOfPrevious);
+			List<BracketMatch> games = new ArrayList<>();
+			List<Candidate> winners = new ArrayList<>();
+			for (int i = 0; i < roundSize / 2; i++) {
+				Candidate winner = i < played.size() ? played.get(i).winner() : null;
+				boolean current = roundSize == round.size() && round.size() > 1 && i == offset / 2;
+				games.add(new BracketMatch(slot(entrants, i * 2), slot(entrants, i * 2 + 1), winner == null ? null : winner.contentId(), current));
+				winners.add(winner);
+			}
+			rounds.add(new BracketRound(roundSize, roundLabel(roundSize), List.copyOf(games)));
+			winnersOfPrevious = winners;
+		}
+		return List.copyOf(rounds);
+	}
+
+	private static BracketSlot slot(List<Candidate> entrants, int index) {
+		Candidate candidate = index < entrants.size() ? entrants.get(index) : null;
+		return candidate == null ? null : new BracketSlot(candidate.contentId(), candidate.title(), candidate.image());
+	}
+
+	public static String roundLabel(int roundSize) {
+		return roundSize == 2 ? "결승" : roundSize + "강";
 	}
 
 	public synchronized State choose(VoteRequest request) {
@@ -51,6 +88,30 @@ public class WorldcupTournament {
 			round = List.copyOf(nextRound);
 			nextRound.clear();
 			offset = 0;
+		}
+		return state();
+	}
+
+	/** 마지막 경기 선택을 취소하고 그 경기로 돌아갑니다. 리포트를 만든 뒤에는 결과가 바뀌지 않도록 막습니다. */
+	public synchronized State undo(UndoRequest request) {
+		if (request == null || !id.equals(request.id())) throw conflict("다른 월드컵이 시작되었어요. 현재 대진을 다시 불러와주세요.");
+		if (report != null) throw conflict("리포트를 만든 뒤에는 되돌릴 수 없어요.");
+		if (matches.isEmpty()) throw conflict("첫 경기라서 되돌릴 선택이 없어요.");
+		Match last = matches.removeLast();
+		if (offset == 0) {
+			// 마지막 선택으로 라운드가 넘어갔거나 우승이 정해졌으므로, 그 라운드를 경기 기록으로 다시 만듭니다.
+			List<Match> sameRound = matches.stream().filter(m -> m.roundSize() == last.roundSize()).toList();
+			List<Candidate> entrants = new ArrayList<>();
+			sameRound.forEach(m -> { entrants.add(m.left()); entrants.add(m.right()); });
+			entrants.add(last.left());
+			entrants.add(last.right());
+			round = List.copyOf(entrants);
+			nextRound.clear();
+			sameRound.forEach(m -> nextRound.add(m.winner()));
+			offset = sameRound.size() * 2;
+		} else {
+			nextRound.removeLast();
+			offset -= 2;
 		}
 		return state();
 	}
@@ -76,10 +137,10 @@ public class WorldcupTournament {
 			int right = votesFor(question.right().value());
 			String declared = preferences.stream().filter(p -> p.key().equals(question.key())).findFirst().orElseThrow().choice();
 			String explanation;
-			if ("transport".equals(question.key())) explanation = "희망 이동 방식: " + declared + ". 소개에 언급된 횟수이며 실제 교통편·주차 가능 여부는 확인하지 않았어요.";
-			else if (left + right == 0) explanation = "선택한 관광지 소개에 비교할 표현이 부족해요. 사전 선택(" + declared + ")만 기록했어요.";
-			else if (left == right) explanation = "두 분위기가 같은 횟수로 나타났어요. 어느 한쪽으로 단정하지 않았어요.";
-			else explanation = "선택한 관광지 소개에서는 '" + (left > right ? question.left().label() : question.right().label()) + "' 관련 표현이 더 자주 나타났어요.";
+			if ("transport".equals(question.key())) explanation = "처음에 고른 이동 방식은 '" + declared + "'예요. 횟수는 소개 글에 나온 횟수이고, 실제 교통편이나 주차는 확인하지 않았어요.";
+			else if (left + right == 0) explanation = "고른 곳들 소개에서 비교할 만한 표현을 찾지 못했어요. 처음에 고른 '" + declared + "'만 적어 두었어요.";
+			else if (left == right) explanation = "양쪽 표현이 같은 횟수로 나왔어요.";
+			else explanation = "고른 곳들 소개에 '" + (left > right ? question.left().label() : question.right().label()) + "' 관련 표현이 더 많이 나왔어요.";
 			result.add(new Trait(question.label(), declared, question.left().label(), question.right().label(), left, right, explanation));
 		}
 		return List.copyOf(result);

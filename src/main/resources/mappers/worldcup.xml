@@ -17,4 +17,20 @@
     order by relevance desc, (ifnull(overview, '') != '') desc, (first_image != '') desc, content_id
     limit #{limit}
   </select>
+
+  <!-- 코스 보충: 기준 좌표 주변의 관광지·문화시설·레포츠. 경도 차이는 위도에 따라 줄어들므로 cos(위도)로 보정해 거리 순 정렬 -->
+  <select id="findNearby" resultMap="com.ssafy.enjoytrip.model.dao.AttractionDao.attractionMap">
+    select content_id, content_type_id, title, addr, first_image, latitude, longitude, source, left(overview, 300) as overview
+    from attraction
+    where content_type_id in ('12', '14', '28')
+      and title != ''
+      and latitude between #{lat} - #{dLat} and #{lat} + #{dLat}
+      and longitude between #{lng} - #{dLng} and #{lng} + #{dLng}
+    <if test="excludeIds != null and !excludeIds.isEmpty()">
+      and content_id not in <foreach collection="excludeIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </if>
+    order by (ifnull(first_image, '') != '') desc,
+      pow(latitude - #{lat}, 2) + pow((longitude - #{lng}) * cos(radians(#{lat})), 2)
+    limit #{limit}
+  </select>
 </mapper>

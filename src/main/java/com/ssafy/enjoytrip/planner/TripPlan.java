@@ -17,6 +17,14 @@ public record TripPlan(List<TripToolStep> steps, String reason, boolean fallback
 		return new TripPlan(List.of(TripToolStep.ATTRACTION, TripToolStep.WEATHER), "계획을 해석하지 못해 관광지와 날씨를 모두 조회합니다.", true);
 	}
 
+	/**
+	 * 질문이 없을 때의 기본 안내 계획. 무엇을 물을지 분석할 내용이 없으므로 LLM 계획 호출 없이
+	 * 관광지와 현재 날씨를 함께 조회합니다. (LLM 왕복 1회를 줄여 응답 시간을 1~2초 단축)
+	 */
+	public static TripPlan forEmptyQuestion() {
+		return new TripPlan(List.of(TripToolStep.ATTRACTION, TripToolStep.WEATHER), "질문이 없어 관광지 정보와 현재 날씨로 기본 안내를 합니다.", false);
+	}
+
 	public boolean includes(TripToolStep step) {
 		return steps.contains(step);
 	}

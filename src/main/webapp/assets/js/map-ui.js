@@ -265,6 +265,12 @@ function ensureDetailModal() {
       toggle.setAttribute('aria-expanded', String(expanded));
     }
     if (event.target.closest('[data-action="ai-guide"]')) requestAiGuide();
+    const suggestion = event.target.closest('[data-ai-suggest]');
+    if (suggestion && !suggestion.disabled) {
+      const input = document.getElementById('detail-ai-question');
+      if (input) input.value = suggestion.dataset.aiSuggest;
+      requestAiGuide();
+    }
   });
   document.getElementById('detail-action-btn').addEventListener('click', () => {
     detailState.action?.onClick();
@@ -377,16 +383,23 @@ function renderDetail(detail) {
       </ul>
 
       <section class="detail-section detail-ai" aria-labelledby="detail-ai-title">
-        <div class="d-flex align-items-center justify-content-between gap-3 mb-2">
-          <h3 id="detail-ai-title" class="detail-section-title mb-0">AI 여행 안내</h3>
-          <button type="button" class="btn btn-primary btn-sm" data-action="ai-guide">AI 안내 보기</button>
+        <div class="detail-ai-head">
+          <span class="detail-ai-icon" aria-hidden="true">${AI_ICONS.spark}</span>
+          <div class="min-w-0">
+            <h3 id="detail-ai-title" class="detail-ai-title">AI 여행 안내</h3>
+            <p class="detail-ai-desc">궁금한 점을 적으면 필요한 정보만 조회해 답해드려요. 비워 두면 방문 참고점을 알려드려요.</p>
+          </div>
         </div>
-        <p class="small text-secondary mb-2">궁금한 점을 적으면 필요한 정보만 조회해 답해드려요. 비워 두면 방문 참고점을 알려드려요.</p>
-        <label for="detail-ai-question" class="visually-hidden">AI에게 물어볼 내용</label>
-        <input id="detail-ai-question" type="text" class="form-control form-control-sm" maxlength="500"
-          placeholder="예: 지금 가면 춥지 않을까요? / 어떤 곳인가요?">
+        <div class="detail-ai-ask">
+          <label for="detail-ai-question" class="visually-hidden">AI에게 물어볼 내용</label>
+          <input id="detail-ai-question" type="text" class="detail-ai-input" maxlength="500" autocomplete="off"
+            placeholder="예: 지금 가면 춥지 않을까요?">
+          <button type="button" class="detail-ai-send" data-action="ai-guide"><span class="detail-ai-send-label">물어보기</span>${AI_ICONS.send}</button>
+        </div>
+        <div class="detail-ai-suggest" role="group" aria-label="추천 질문">
+          ${AI_SUGGESTIONS.map((q) => `<button type="button" class="detail-ai-chip" data-ai-suggest="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('')}
+        </div>
         <div id="detail-ai-result" class="detail-ai-result" role="status" aria-live="polite" hidden></div>
-        <p id="detail-ai-plan" class="detail-ai-plan small text-secondary mb-0" hidden></p>
       </section>
 
       <section class="detail-section" aria-labelledby="detail-overview-title">
@@ -429,39 +442,146 @@ function renderDetail(detail) {
   renderDetailWeather(detail);
 }
 
+const AI_SUGGESTIONS = ['지금 가면 춥지 않을까요?', '어떤 곳인가요?', '주변에 뭐가 있어요?'];
+const AI_ICONS = {
+  spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  ATTRACTION: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  WEATHER: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1.5M5.6 5.6l1 1M3 12h1.5M17.4 6.6l1-1"/><path d="M8.5 13a3.5 3.5 0 1 1 6.8-1.2"/><path d="M8 20h9a3 3 0 0 0 0-6 4.5 4.5 0 0 0-8.6 1.2A2.4 2.4 0 0 0 8 20z"/></svg>',
+};
+
+/** 서버가 붙인 마지막 '출처:' 줄을 본문과 분리합니다. */
+function splitAiSource(answer) {
+  const match = /\n*출처:\s*([^\n]+)\s*$/.exec(answer || '');
+  return match ? [answer.slice(0, match.index).trim(), match[1].trim()] : [(answer || '').trim(), ''];
+}
+
+/** 답변 자리(스트리밍 중 글자가 채워짐) + 조회한 날씨 수치 + 실행한 조회 단계. 출처는 답변이 끝나면 채웁니다. */
+function aiResultHtml({ plan, resource }) {
+  const weather = resource?.weather;
+  const facts = weather
+    ? [weather.temp != null && `${weather.temp}°C`, weather.humidity != null && `습도 ${weather.humidity}%`, weather.wind != null && `바람 ${weather.wind}m/s`].filter(Boolean)
+    : [];
+  const steps = (plan?.steps || []).map((s, i) => `${i ? '<span class="detail-ai-arrow" aria-hidden="true">→</span>' : ''}<span class="detail-ai-step">${AI_ICONS[s.name] || ''}${escapeHtml(s.label)}</span>`).join('');
+  return `
+    <div class="detail-ai-answer is-streaming"><p></p></div>
+    ${facts.length ? `<div class="detail-ai-facts" aria-label="조회한 현재 날씨">${facts.map((f) => `<span>${escapeHtml(f)}</span>`).join('')}</div>` : ''}
+    <div class="detail-ai-meta">
+      ${steps ? `<div class="detail-ai-plan"><span class="detail-ai-meta-label">실행한 조회</span>${steps}${plan.fallback ? '<span class="detail-ai-note">기본 계획으로 조회</span>' : ''}</div>` : ''}
+      <p class="detail-ai-source" hidden></p>
+    </div>`;
+}
+
+/** 서버가 출처까지 정리한 최종 답변으로 바꿉니다. */
+function finishAiResult(result, answer) {
+  const [body, source] = splitAiSource(answer);
+  const box = result.querySelector('.detail-ai-answer');
+  box.classList.remove('is-streaming');
+  box.classList.add('is-done');
+  box.innerHTML = body.split(/\n{2,}/).map((p) => `<p>${escapeHtml(p)}</p>`).join('');
+  const sourceLine = result.querySelector('.detail-ai-source');
+  if (source && sourceLine) {
+    sourceLine.textContent = `출처 · ${source}`;
+    sourceLine.hidden = false;
+  }
+}
+
+/**
+ * Planner 방식 스트리밍(SSE)을 읽습니다. plan → delta… → done 순서로 오며, 실패하면 error가 옵니다.
+ * 스트리밍을 쓸 수 없는 환경이면 { unsupported: true } 오류를 던져 일반 요청으로 대신하게 합니다.
+ */
+async function streamAiGuide(body, { onPlan, onDelta }) {
+  let response;
+  try {
+    response = await fetch(pageUrl('/api/ai/trips/planned/stream'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('서버에 연결하지 못했습니다. 잠시 후 다시 시도해주세요.');
+  }
+  if (!response.ok || !response.body || typeof TextDecoder === 'undefined') throw Object.assign(new Error('stream unsupported'), { unsupported: true });
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let boundary;
+    while ((boundary = buffer.search(/\r?\n\r?\n/)) >= 0) {
+      const frame = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary).replace(/^\r?\n\r?\n/, '');
+      let event = 'message';
+      const data = [];
+      frame.split(/\r?\n/).forEach((line) => {
+        if (line.startsWith('event:')) event = line.slice(6).trim();
+        else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
+      });
+      if (!data.length) continue;
+      const payload = JSON.parse(data.join('\n'));
+      if (event === 'plan') onPlan(payload);
+      else if (event === 'delta') onDelta(payload.text);
+      else if (event === 'done') return payload;
+      else if (event === 'error') throw new Error(payload.message || 'AI 안내를 받지 못했습니다.');
+    }
+  }
+  throw new Error('AI 응답이 중간에 끊겼어요. 다시 시도해주세요.');
+}
+
 async function requestAiGuide() {
   const target = detailState.attraction;
+  const section = document.querySelector('.detail-ai');
   const button = document.querySelector('[data-action="ai-guide"]');
   const result = document.getElementById('detail-ai-result');
-  const planInfo = document.getElementById('detail-ai-plan');
   const question = document.getElementById('detail-ai-question')?.value.trim() ?? '';
-  if (!target || !button || button.disabled || !result) return;
+  if (!target || !section || !button || !result || section.classList.contains('is-loading')) return;
+  const label = button.querySelector('.detail-ai-send-label');
+  const chips = section.querySelectorAll('[data-ai-suggest]');
+  section.classList.add('is-loading');
   button.disabled = true;
-  button.textContent = '안내 작성 중…';
+  chips.forEach((chip) => { chip.disabled = true; });
+  if (label) label.textContent = '작성 중';
   result.hidden = false;
-  if (planInfo) planInfo.hidden = true;
-  result.classList.remove('text-danger');
   result.setAttribute('aria-busy', 'true');
-  result.textContent = '질문에 필요한 정보를 확인하고 있어요. 잠시만 기다려주세요.';
+  result.innerHTML = `
+    <div class="detail-ai-thinking"><span class="detail-ai-dots" aria-hidden="true"><i></i><i></i><i></i></span>필요한 정보를 고르고 조회하는 중이에요</div>
+    <div class="detail-ai-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>`;
+  const stale = () => !result.isConnected || detailState.attraction !== target;
+  const body = { contentId: target.contentId, question };
   try {
     // Planner 방식 (F1206): 서버가 계획한 조회만 실행하고 그 결과로 답합니다.
-    const response = await apiFetch('/api/ai/trips/planned', { method: 'POST', body: { contentId: target.contentId, question } });
-    if (!result.isConnected || detailState.attraction !== target) return;
-    result.textContent = response.answer;
-    if (planInfo && response.plan) {
-      planInfo.textContent = `실행한 조회: ${response.plan.steps.map((s) => s.label).join(' → ')}`;
-      planInfo.hidden = false;
+    // 조회가 끝나면 날씨 수치와 실행한 조회를 먼저 보여 주고, 답변은 생성되는 대로 이어서 보여 줍니다.
+    let final;
+    try {
+      final = await streamAiGuide(body, {
+        onPlan: (prepared) => { if (!stale()) result.innerHTML = aiResultHtml(prepared); },
+        onDelta: (text) => {
+          const paragraph = stale() ? null : result.querySelector('.detail-ai-answer.is-streaming p');
+          if (paragraph) paragraph.textContent += text;
+        },
+      });
+    } catch (e) {
+      if (!e.unsupported) throw e;
+      final = await apiFetch('/api/ai/trips/planned', { method: 'POST', body });
+      if (!stale()) result.innerHTML = aiResultHtml(final);
     }
-    button.textContent = '다시 안내 받기';
+    if (stale()) return;
+    if (!result.querySelector('.detail-ai-answer')) result.innerHTML = aiResultHtml(final);
+    finishAiResult(result, final.answer);
+    if (label) label.textContent = '다시 묻기';
   } catch (e) {
     if (!result.isConnected || detailState.attraction !== target) return;
-    result.classList.add('text-danger');
-    result.textContent = e.message;
-    button.textContent = '다시 시도';
+    result.innerHTML = `<p class="detail-ai-error">${escapeHtml(e.message)}</p>`;
+    if (label) label.textContent = '다시 시도';
   } finally {
     if (result.isConnected && detailState.attraction === target) {
+      section.classList.remove('is-loading');
       result.setAttribute('aria-busy', 'false');
       button.disabled = false;
+      chips.forEach((chip) => { chip.disabled = false; });
     }
   }
 }

@@ -2,6 +2,7 @@ package com.ssafy.enjoytrip.model.service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -70,7 +71,7 @@ public class WorldcupAiService {
 
 	public Narrative describe(List<Preference> preferences, List<Match> matches, List<Trait> traits) {
 		String champion = matches.getLast().winner().title();
-		Narrative fallback = new Narrative("선택으로 완성한 나의 여행 취향", matches.size() + "번의 선택 끝에 " + champion + "이(가) 우승했어요. 아래의 선택 기록과 관광지 소개 속 근거를 함께 살펴보세요. 이번 결과는 여행 취향의 한 단면이며 성격 검사는 아니에요.", false);
+		Narrative fallback = new Narrative("내가 고른 여행 취향", matches.size() + "번 골라서 " + champion + "이(가) 우승했어요. 아래에서 고른 기록과 소개 글 속 근거를 확인해 보세요. 재미로 보는 취향 정리이고 성격 검사는 아니에요.", false);
 		try {
 			var choices = matches.stream().map(m -> Map.of("roundSize", m.roundSize(), "left", m.left().title(), "right", m.right().title(), "winner", m.winner().title())).toList();
 			var schema = Map.of("type", "object", "properties", Map.of("headline", Map.of("type", "string"), "summary", Map.of("type", "string")), "required", List.of("headline", "summary"), "additionalProperties", false);
@@ -83,6 +84,34 @@ public class WorldcupAiService {
 		} catch (RuntimeException e) {
 			log.warn("월드컵 취향 해석을 생성하지 못해 선택 기록으로 리포트를 만듭니다.");
 			return fallback;
+		}
+	}
+
+	/** 코스 일차의 제목과 한 줄 메모. */
+	public record DayLabel(String title, String note) {
+	}
+
+	/**
+	 * 일차별 장소 이름과 소개만 보고 짧은 제목·메모를 붙입니다. 장소와 순서는 서버가 정한 그대로이며,
+	 * 형식이나 길이가 맞지 않으면 빈 목록을 돌려 서버 기본 제목을 쓰게 합니다.
+	 */
+	public List<DayLabel> labelCourse(List<List<Map<String, String>>> days) {
+		try {
+			var item = Map.of("type", "object", "properties", Map.of("title", Map.of("type", "string"), "note", Map.of("type", "string")), "required", List.of("title", "note"), "additionalProperties", false);
+			var schema = Map.of("type", "object", "properties", Map.of("days", Map.of("type", "array", "minItems", days.size(), "maxItems", days.size(), "items", item)), "required", List.of("days"), "additionalProperties", false);
+			JsonNode result = call("course", Map.of("days", days), schema);
+			if (result == null || !result.path("days").isArray() || result.path("days").size() != days.size()) return List.of();
+			List<DayLabel> labels = new ArrayList<>();
+			for (JsonNode node : result.path("days")) {
+				String title = node.path("title").asText("").strip();
+				String note = node.path("note").asText("").strip();
+				if (title.isEmpty() || title.length() > 30 || note.length() > 90) return List.of();
+				labels.add(new DayLabel(title, note));
+			}
+			return List.copyOf(labels);
+		} catch (RuntimeException e) {
+			log.warn("코스 제목을 생성하지 못해 기본 제목을 씁니다: {}", e.getClass().getSimpleName());
+			return List.of();
 		}
 	}
 

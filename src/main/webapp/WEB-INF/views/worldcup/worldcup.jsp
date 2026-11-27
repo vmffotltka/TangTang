@@ -4,84 +4,121 @@
 <head>
   <title>여행지 월드컵 · EnjoyTrip</title>
   <%@ include file="/WEB-INF/views/include/head.jspf" %>
-  <link rel="stylesheet" href="${root}/assets/css/worldcup.css?v=20261127-1" />
+  <link rel="stylesheet" href="${root}/assets/css/worldcup.css?v=20261127-6" />
 </head>
 <body data-page="worldcup">
   <%@ include file="/WEB-INF/views/include/header.jspf" %>
-  <main class="worldcup container">
-    <div class="wc-topline">
-      <a class="wc-eyebrow" href="${root}/worldcup">ENJOYTRIP / TRAVEL MATCH</a>
-      <button type="button" class="wc-text-button" id="wc-history-toggle">나의 지난 리포트 <span aria-hidden="true">↗</span></button>
-    </div>
+  <main class="worldcup">
     <div id="wc-message" class="wc-message" role="status" tabindex="-1" hidden></div>
-    <section id="wc-history" class="wc-history" aria-labelledby="wc-history-title" hidden>
-      <h2 id="wc-history-title">나의 지난 리포트</h2>
-      <p>이 브라우저에 최근 5개가 저장돼요. 브라우저 데이터를 지우면 함께 삭제돼요.</p>
-      <div id="wc-history-list"></div>
-    </section>
 
-    <section id="wc-setup" aria-labelledby="wc-title">
-      <div class="wc-hero">
-        <div class="wc-hero-copy">
-          <span class="wc-pill">내 취향으로 시작하는 여행</span>
-          <h1 id="wc-title">수많은 여행지 중,<br />마음이 고른 <em>단 한 곳.</em></h1>
-          <p>산과 바다, 익숙함과 새로운 발견.<br />끌리는 쪽을 고르면 나만의 여행 취향이 보여요.</p>
-          <div class="wc-hero-facts"><span>12가지 취향</span><span>16강 · 32강</span><span>나만의 취향 리포트</span></div>
+    <%-- 1. 시작: 문구와 그림만 보여 주고 시작하기 --%>
+    <section id="wc-intro" class="wc-screen wc-intro" aria-labelledby="wc-title">
+      <div class="wc-intro-copy">
+        <span class="wc-pill">여행지 월드컵</span>
+        <h1 id="wc-title">둘 중에<br /><em>더 가고 싶은 곳</em>을<br />골라 보세요</h1>
+        <p>좋아하는 여행 스타일 12가지를 고르면 어울리는 관광지로 대진을 짜 드려요.<br />끝까지 고르면 내 여행 취향과 여행 코스까지 정리해 드려요.</p>
+        <div class="wc-intro-actions">
+          <button type="button" id="wc-begin" class="wc-primary wc-primary-lg">시작하기 <span aria-hidden="true">→</span></button>
+          <button type="button" id="wc-resume" class="wc-secondary" hidden></button>
         </div>
-        <figure class="wc-hero-art">
-          <img src="${root}/assets/images/worldcup-journey.png" width="1536" height="1024" alt="산과 바다, 전통 건축과 도시 사이를 기차와 자전거로 여행하는 일러스트" fetchpriority="high" />
-          <figcaption>어디로 떠나고 싶은가요?</figcaption>
-        </figure>
+        <div class="wc-intro-meta">
+          <span>취향 질문 12개</span><span>16강 · 32강</span><span>여행 코스 추천</span>
+          <button type="button" class="wc-text-button" id="wc-history-toggle">지난 리포트 <span aria-hidden="true">↗</span></button>
+        </div>
       </div>
-      <ol class="wc-steps" aria-label="월드컵 진행 순서">
-        <li class="is-active"><span>01</span> 취향 고르기</li><li><span>02</span> 여행지 대결</li><li><span>03</span> 취향 리포트</li>
-      </ol>
-      <form id="wc-form" novalidate>
-        <div class="wc-section-heading">
-          <div><span class="wc-eyebrow" id="wc-question-step">STEP 01 / 02</span><h2 id="wc-question-title">어떤 여행에 마음이 가나요?</h2><p>각 질문에서 오늘 더 끌리는 쪽을 골라주세요.</p></div>
-          <span id="wc-preference-count" class="wc-counter" aria-live="polite">0 / 12 선택</span>
-        </div>
-        <div id="wc-questions" class="wc-question-grid" aria-busy="true"><p>취향 질문을 불러오고 있어요.</p></div>
-        <div id="wc-tournament-settings" class="wc-settings" hidden>
-          <fieldset class="wc-size-field"><legend>얼마나 넓게 탐색해 볼까요?</legend>
-            <div class="wc-size-options">
-              <label><input type="radio" name="size" value="16" checked /><span><strong>16강</strong><small>16곳을 만나고 · 15번 선택</small></span></label>
-              <label><input type="radio" name="size" value="32" /><span><strong>32강</strong><small>32곳을 만나고 · 31번 선택</small></span></label>
-            </div>
-          </fieldset>
-          <div class="wc-region-field"><label for="wc-region">떠나고 싶은 지역</label><select id="wc-region" name="sidoCode" class="form-select"><option value="">전국에서 발견하기</option></select><small>EnjoyTrip에 저장된 관광지에서 추천해요.</small></div>
-        </div>
-        <div class="wc-form-footer">
-          <button type="button" id="wc-prev" class="btn btn-outline-secondary" hidden>이전 취향</button>
-          <p id="wc-form-hint">정답은 없어요. 지금의 마음을 골라주세요.</p>
-          <button type="button" id="wc-next" class="wc-primary">다음 취향 고르기 <span aria-hidden="true">→</span></button>
-          <button type="submit" id="wc-start" class="wc-primary" hidden>나의 여행지 16강 시작 <span aria-hidden="true">→</span></button>
-        </div>
-      </form>
+      <figure class="wc-intro-art">
+        <img src="${root}/assets/images/worldcup-journey.png" width="1536" height="1024" alt="산과 바다, 전통 건축과 도시 사이를 기차와 자전거로 여행하는 일러스트" fetchpriority="high" />
+        <figcaption>어디로 갈까요?</figcaption>
+      </figure>
     </section>
 
-    <section id="wc-loading" class="wc-loading" aria-live="polite" hidden>
+    <%-- 2. 취향 질문: 한 번에 하나씩 --%>
+    <section id="wc-quiz" class="wc-screen wc-quiz" aria-labelledby="wc-quiz-title" hidden>
+      <div class="wc-screen-top">
+        <button type="button" id="wc-quiz-back" class="wc-back"><span aria-hidden="true">←</span> 이전</button>
+        <div class="wc-quiz-progress">
+          <span id="wc-quiz-count">1 / 12</span>
+          <div id="wc-quiz-bar" class="wc-progress" role="progressbar" aria-label="취향 질문 진행" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><span></span></div>
+        </div>
+        <span class="wc-top-spacer"></span>
+      </div>
+      <div id="wc-quiz-card" class="wc-quiz-card"></div>
+      <p class="wc-hint">키보드 ← → 로도 고를 수 있어요</p>
+    </section>
+
+    <%-- 3. 고른 취향 확인 → 수정하거나 시작 --%>
+    <section id="wc-review" class="wc-screen wc-review" aria-labelledby="wc-review-title" hidden>
+      <div class="wc-screen-top">
+        <button type="button" id="wc-review-back" class="wc-back"><span aria-hidden="true">←</span> 이전</button>
+        <span class="wc-eyebrow">마지막 확인</span>
+        <span class="wc-top-spacer"></span>
+      </div>
+      <div class="wc-review-body">
+        <h2 id="wc-review-title">이렇게 고르셨어요</h2>
+        <p>바꾸고 싶은 항목을 누르면 다시 고를 수 있어요.</p>
+        <div id="wc-review-list" class="wc-review-list"></div>
+        <div class="wc-review-settings">
+          <div class="wc-segment" role="radiogroup" aria-label="대진 크기">
+            <label><input type="radio" name="size" value="16" checked /><span><strong>16강</strong><small>15번 고르기</small></span></label>
+            <label><input type="radio" name="size" value="32" /><span><strong>32강</strong><small>31번 고르기</small></span></label>
+          </div>
+          <label class="wc-region" for="wc-region"><span>지역</span><select id="wc-region" class="form-select"><option value="">전국</option></select></label>
+        </div>
+        <div class="wc-review-actions">
+          <button type="button" id="wc-restart-quiz" class="wc-secondary">처음부터 다시</button>
+          <button type="button" id="wc-start" class="wc-primary wc-primary-lg">이대로 시작하기 <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </section>
+
+    <%-- 4. 불러오는 중 --%>
+    <section id="wc-loading" class="wc-screen wc-loading" aria-live="polite" hidden>
       <div class="wc-loading-art"><img src="${root}/assets/images/worldcup-journey.png" alt="" width="1536" height="1024" /></div>
-      <div class="spinner-border" role="status"><span class="visually-hidden">불러오는 중</span></div>
-      <span class="wc-eyebrow">FINDING YOUR NEXT JOURNEY</span>
-      <h1 id="wc-loading-title">취향에 어울리는 여행지를 고르고 있어요</h1>
-      <p id="wc-loading-text">관광지 소개와 고른 취향을 함께 살펴보고 있어요. 잠시만 기다려주세요.</p>
+      <div class="wc-route" role="status"><span class="visually-hidden">불러오는 중</span><span class="wc-route-train" aria-hidden="true">🚆</span></div>
+      <h1 id="wc-loading-title">여행지를 고르는 중이에요</h1>
+      <p id="wc-loading-text">고른 취향과 관광지 소개를 비교하고 있어요. 조금만 기다려 주세요.</p>
     </section>
 
-    <section id="wc-match" aria-labelledby="wc-round-title" hidden>
-      <div class="wc-match-heading"><span class="wc-pill" id="wc-round-badge"></span><h1 id="wc-round-title" tabindex="-1">지금, 더 떠나고 싶은 곳은?</h1><p>다녀온 곳이어도 좋아요. 지금 끌리는 여행지를 선택해주세요.</p></div>
-      <div class="wc-match-progress"><span id="wc-match-number"></span><progress id="wc-progress" value="0" max="15" aria-label="전체 대결 진행"></progress><span id="wc-progress-text"></span></div>
+    <%-- 5. 대결 --%>
+    <section id="wc-match" class="wc-screen wc-match" aria-labelledby="wc-round-title" hidden>
+      <div class="wc-match-top">
+        <button type="button" id="wc-undo" class="wc-back"><span aria-hidden="true">←</span> 이전 경기</button>
+        <div class="wc-match-status">
+          <span class="wc-pill wc-round-badge" id="wc-round-badge"></span>
+          <ol id="wc-rounds" class="wc-rounds" aria-label="라운드 진행"></ol>
+        </div>
+        <button type="button" id="wc-bracket-toggle" class="wc-text-button" aria-haspopup="dialog">대진표 보기</button>
+      </div>
+      <div class="wc-match-progress"><div id="wc-progress" class="wc-progress" role="progressbar" aria-label="전체 대결 진행" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><span></span></div><span id="wc-progress-text"></span></div>
+      <h1 id="wc-round-title" class="wc-match-title" tabindex="-1">어디가 더 가고 싶어요?</h1>
       <div id="wc-contenders" class="wc-contenders"></div>
       <p id="wc-selection-notice" class="wc-note"></p>
-      <p class="wc-note">관광지 사진은 등록된 자료예요. 사진이 없으면 여행 일러스트로 표시해요.</p>
-      <button type="button" id="wc-refresh" class="btn btn-outline-secondary" hidden>현재 대진 다시 불러오기</button>
+      <button type="button" id="wc-refresh" class="btn btn-outline-secondary btn-sm" hidden>현재 대진 다시 불러오기</button>
     </section>
 
-    <section id="wc-report" aria-labelledby="wc-report-title" hidden></section>
-    <noscript><p class="alert alert-info">여행지 월드컵은 JavaScript를 켜고 이용해주세요.</p></noscript>
+    <%-- 6. 리포트 (여기부터는 스크롤) --%>
+    <section id="wc-report" class="wc-report" aria-labelledby="wc-report-title" hidden></section>
+
+    <%-- 대진표 · 지난 리포트: 화면 위에 띄우는 패널 --%>
+    <div id="wc-bracket-panel" class="wc-sheet" role="dialog" aria-modal="true" aria-labelledby="wc-bracket-title" hidden>
+      <div class="wc-sheet-backdrop" data-close></div>
+      <div class="wc-sheet-body">
+        <div class="wc-sheet-head"><h2 id="wc-bracket-title">대진표</h2><button type="button" class="wc-sheet-close" data-close aria-label="대진표 닫기">✕</button></div>
+        <div id="wc-bracket" class="wc-bracket-wrap"></div>
+      </div>
+    </div>
+    <div id="wc-history" class="wc-sheet" role="dialog" aria-modal="true" aria-labelledby="wc-history-title" hidden>
+      <div class="wc-sheet-backdrop" data-close></div>
+      <div class="wc-sheet-body wc-sheet-narrow">
+        <div class="wc-sheet-head"><h2 id="wc-history-title">지난 리포트</h2><button type="button" class="wc-sheet-close" data-close aria-label="지난 리포트 닫기">✕</button></div>
+        <p class="wc-note text-start">이 브라우저에 최근 5개까지 저장돼요. 브라우저 데이터를 지우면 같이 지워져요.</p>
+        <div id="wc-history-list"></div>
+      </div>
+    </div>
+    <noscript><p class="alert alert-info">여행지 월드컵은 JavaScript를 켜야 이용할 수 있어요.</p></noscript>
   </main>
   <%@ include file="/WEB-INF/views/include/footer.jspf" %>
   <%@ include file="/WEB-INF/views/include/scripts.jspf" %>
-  <script src="${root}/assets/js/worldcup.js?v=20261127-1"></script>
+  <script src="${root}/assets/js/worldcup.js?v=20261127-6"></script>
 </body>
 </html>
