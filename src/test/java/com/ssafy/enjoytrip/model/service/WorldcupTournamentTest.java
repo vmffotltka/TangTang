@@ -41,6 +41,41 @@ class WorldcupTournamentTest {
 		assertTrue(tournament.traits().get(2).explanation().contains("확인하지 않았어요"));
 	}
 
+	@ParameterizedTest
+	@ValueSource(ints = { 16, 32 })
+	void buildsBracketFromActualMatchesAsTheTournamentProgresses(int size) {
+		var tournament = tournament(size);
+		List<BracketRound> start = tournament.state().bracket();
+		List<String> labels = size == 16 ? List.of("16강", "8강", "4강", "결승") : List.of("32강", "16강", "8강", "4강", "결승");
+		assertEquals(labels, start.stream().map(BracketRound::label).toList());
+		assertEquals(size / 2, start.getFirst().matches().size());
+		assertEquals(1, start.getLast().matches().size());
+		assertTrue(start.getFirst().matches().getFirst().current());
+		assertEquals("1", start.getFirst().matches().getFirst().left().contentId());
+		assertNull(start.get(1).matches().getFirst().left(), "다음 라운드는 승자가 정해지기 전까지 비어 있습니다.");
+
+		// 첫 두 경기를 오른쪽으로 선택하면 다음 라운드 첫 경기에 두 승자가 들어갑니다.
+		for (int i = 0; i < 2; i++) {
+			State state = tournament.state();
+			tournament.choose(new VoteRequest(state.id(), i, state.right().contentId()));
+		}
+		List<BracketRound> progressed = tournament.state().bracket();
+		BracketMatch firstNext = progressed.get(1).matches().getFirst();
+		assertEquals("2", progressed.getFirst().matches().get(0).winnerId());
+		assertEquals("4", progressed.getFirst().matches().get(1).winnerId());
+		assertTrue(progressed.getFirst().matches().get(2).current());
+		assertEquals(List.of("2", "4"), List.of(firstNext.left().contentId(), firstNext.right().contentId()));
+		assertNull(firstNext.winnerId());
+
+		for (int i = 2; i < size - 1; i++) {
+			State state = tournament.state();
+			tournament.choose(new VoteRequest(state.id(), i, state.left().contentId()));
+		}
+		List<BracketRound> finished = tournament.state().bracket();
+		assertTrue(finished.stream().flatMap(r -> r.matches().stream()).allMatch(m -> m.winnerId() != null && !m.current()));
+		assertEquals(tournament.state().winner().contentId(), finished.getLast().matches().getFirst().winnerId());
+	}
+
 	@Test
 	void rejectsOtherRunsInvalidCandidatesAndStaleVotesButAllowsExactRetries() {
 		var tournament = tournament(16);

@@ -36,7 +36,18 @@ public final class WorldcupDto {
 	public record Match(int roundSize, Candidate left, Candidate right, Candidate winner) {
 	}
 
-	public record State(String id, List<Preference> preferences, int size, int completedMatches, int roundSize, int matchNumber, Candidate left, Candidate right, Candidate winner, boolean aiUsed, String notice) {
+	public record State(String id, List<Preference> preferences, int size, int completedMatches, int roundSize, int matchNumber, Candidate left, Candidate right, Candidate winner, boolean aiUsed, String notice, List<BracketRound> bracket) {
+	}
+
+	/** 대진표 칸. 아직 정해지지 않은 자리는 null입니다. */
+	public record BracketSlot(String contentId, String title) {
+	}
+
+	public record BracketMatch(BracketSlot left, BracketSlot right, String winnerId, boolean current) {
+	}
+
+	/** 한 라운드(16강, 8강, 4강, 결승)의 경기 목록. */
+	public record BracketRound(int size, String label, List<BracketMatch> matches) {
 	}
 
 	public record Standing(int rank, Candidate candidate, int wins) {
@@ -48,6 +59,6 @@ public final class WorldcupDto {
 	public record Narrative(String headline, String summary, boolean aiUsed) {
 	}
 
-	public record Report(String id, String createdAt, int size, List<Preference> preferences, Candidate winner, List<Standing> standings, List<Candidate> alternatives, List<Match> matches, List<Trait> traits, String headline, String summary, boolean aiUsed, boolean selectionAiUsed, String notice) {
+	public record Report(String id, String createdAt, int size, List<Preference> preferences, Candidate winner, List<Standing> standings, List<Candidate> alternatives, List<Match> matches, List<Trait> traits, String headline, String summary, boolean aiUsed, boolean selectionAiUsed, String notice, List<BracketRound> bracket) {
 	}
 }

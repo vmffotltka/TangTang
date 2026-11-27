@@ -172,6 +172,38 @@
   .wc-trait { padding: 15px; }
 }
 
+/* ── 라운드 표시와 대진표 ─────────────────────────────────── */
+.wc-round-badge { font-size: 14px; padding: 8px 18px; letter-spacing: .02em; }
+.wc-rounds { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 22px 0 0; }
+.wc-round { display: inline-flex; align-items: center; gap: 5px; padding: 6px 14px; border-radius: 999px; background: #eef2ec; color: #97a39c; font-size: 13px; font-weight: 600; transition: background .3s, color .3s; }
+.wc-round.is-done { background: #e2eee5; color: var(--wc-green); }
+.wc-round.is-current { background: var(--wc-green); color: #fff; font-weight: 750; box-shadow: 0 8px 18px -10px #176958aa; }
+.wc-round-sep { color: #b9c4bd; font-size: 15px; }
+.wc-rounds.is-new .wc-round.is-current { animation: wc-bounce .5s var(--et-ease), wc-pulse 1s ease-out; }
+.wc-bracket-toggle { text-align: center; margin-top: 22px; }
+.wc-bracket-toggle .wc-text-button { color: var(--wc-green); font-weight: 700; }
+.wc-bracket-wrap { margin-top: 14px; padding: 20px; background: white; border: 1px solid #dfe6da; border-radius: 18px; max-height: 620px; overflow: auto; }
+.wc-bracket-wrap:not([hidden]) { animation: wc-fade-up .45s var(--et-ease) both; }
+.wc-bracket-wrap.is-report { max-height: none; margin-top: 20px; }
+.wc-bracket { --cols: 5; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 22px; min-width: calc(var(--cols) * 150px + (var(--cols) - 1) * 22px); }
+.wc-bracket-round { display: flex; flex-direction: column; min-width: 0; }
+.wc-bracket-round h3 { margin: 0 0 12px; font-size: 12px; font-weight: 750; color: var(--wc-green); letter-spacing: .04em; text-align: center; }
+.wc-bracket-games { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+.wc-bracket-game { position: relative; border: 1px solid #dfe6dc; border-radius: 9px; overflow: hidden; background: #fbfcf9; transition: border-color .3s, box-shadow .3s; }
+.wc-bracket-game.is-current { border-color: var(--wc-green); box-shadow: 0 0 0 2px #17695833; animation: wc-pulse 1.8s ease-out infinite; }
+.wc-slot { display: block; padding: 6px 10px; font-size: 12px; line-height: 1.35; color: #45574d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wc-slot + .wc-slot { border-top: 1px solid #edf1ea; }
+.wc-slot.is-win { background: #e9f4ec; color: var(--wc-green); font-weight: 750; }
+.wc-slot.is-lose { color: #a4afa8; text-decoration: line-through; text-decoration-color: #c9d2cb; }
+.wc-slot.is-empty { color: #b8c1bb; font-style: italic; }
+.wc-bracket-champion .wc-bracket-game { border-color: #e8c99a; background: #fff8ec; }
+.wc-bracket-champion .wc-slot.is-win { background: transparent; color: #a1612f; }
+@media (max-width: 600px) {
+  .wc-round { padding: 5px 10px; font-size: 11px; }
+  .wc-bracket-wrap { padding: 14px; }
+  .wc-bracket { grid-auto-columns: minmax(124px, 1fr); gap: 14px; min-width: calc(var(--cols) * 124px + (var(--cols) - 1) * 14px); }
+}
+
 /* ── 움직임 ─────────────────────────────────────────────── */
 @keyframes wc-fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes wc-slide-left { from { opacity: 0; transform: translateX(-32px) scale(.98); } to { opacity: 1; transform: none; } }

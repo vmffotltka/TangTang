@@ -70,7 +70,7 @@ public class WorldcupAiService {
 
 	public Narrative describe(List<Preference> preferences, List<Match> matches, List<Trait> traits) {
 		String champion = matches.getLast().winner().title();
-		Narrative fallback = new Narrative("선택으로 완성한 나의 여행 취향", matches.size() + "번의 선택 끝에 " + champion + "이(가) 우승했어요. 아래의 선택 기록과 관광지 소개 속 근거를 함께 살펴보세요. 이번 결과는 여행 취향의 한 단면이며 성격 검사는 아니에요.", false);
+		Narrative fallback = new Narrative("내가 고른 여행 취향", matches.size() + "번 골라서 " + champion + "이(가) 우승했어요. 아래에서 고른 기록과 소개 글 속 근거를 확인해 보세요. 재미로 보는 취향 정리이고 성격 검사는 아니에요.", false);
 		try {
 			var choices = matches.stream().map(m -> Map.of("roundSize", m.roundSize(), "left", m.left().title(), "right", m.right().title(), "winner", m.winner().title())).toList();
 			var schema = Map.of("type", "object", "properties", Map.of("headline", Map.of("type", "string"), "summary", Map.of("type", "string")), "required", List.of("headline", "summary"), "additionalProperties", false);

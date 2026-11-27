@@ -48,8 +48,8 @@ public class WorldcupCandidateService {
 	}
 
 	private static String notice(int size, boolean aiUsed, int filled) {
-		if (!aiUsed) return "AI 추천을 받지 못해 저장된 관광지의 취향 검색어 일치 순으로 " + size + "곳을 골랐어요.";
-		if (filled == 0) return "AI가 저장된 관광지의 소개와 취향을 비교해 " + size + "곳을 골랐어요.";
-		return "AI가 저장된 관광지의 소개와 취향을 비교해 " + (size - filled) + "곳을 골랐고, 나머지 " + filled + "곳은 취향 검색어 일치 순으로 채웠어요.";
+		if (!aiUsed) return "AI 추천을 받지 못해서 취향 검색 결과 순으로 " + size + "곳을 골랐어요.";
+		if (filled == 0) return "AI가 관광지 소개를 보고 취향에 맞는 " + size + "곳을 골랐어요.";
+		return "AI가 취향에 맞는 " + (size - filled) + "곳을 골랐고, 나머지 " + filled + "곳은 취향 검색 결과 순으로 채웠어요.";
 	}
 }

@@ -32,8 +32,8 @@ public class WorldcupServiceImpl implements WorldcupService {
 			var standings = tournament.standings();
 			var traits = tournament.traits();
 			var narrative = aiService.describe(tournament.preferences(), tournament.matches(), traits);
-			String notice = tournament.selection().notice() + (narrative.aiUsed() ? " 취향 해석은 AI가 선택 기록을 바탕으로 작성했어요." : " 취향 해석은 선택 기록을 바탕으로 요약했어요.");
-			Report report = new Report(tournament.id(), Instant.now().toString(), standings.size(), tournament.preferences(), standings.getFirst().candidate(), standings, tournament.selection().alternatives(), tournament.matches(), traits, narrative.headline(), narrative.summary(), narrative.aiUsed(), tournament.selection().aiUsed(), notice);
+			String notice = tournament.selection().notice() + (narrative.aiUsed() ? " 취향 해석은 AI가 고른 기록을 보고 썼어요." : " 취향 해석은 고른 기록으로 정리했어요.");
+			Report report = new Report(tournament.id(), Instant.now().toString(), standings.size(), tournament.preferences(), standings.getFirst().candidate(), standings, tournament.selection().alternatives(), tournament.matches(), traits, narrative.headline(), narrative.summary(), narrative.aiUsed(), tournament.selection().aiUsed(), notice, tournament.bracket());
 			tournament.report(report);
 			return report;
 		}

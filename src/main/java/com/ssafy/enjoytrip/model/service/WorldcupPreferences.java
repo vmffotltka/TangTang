@@ -14,18 +14,18 @@ import com.ssafy.enjoytrip.model.dto.WorldcupDto.*;
 public final class WorldcupPreferences {
 
 	private static final List<Question> QUESTIONS = List.of(
-			new Question("landscape", "마음이 향하는 풍경", new Option("mountain", "산", "초록 능선과 숲의 공기"), new Option("sea", "바다", "파도와 수평선의 여유")),
-			new Question("movement", "여행지에서 움직이는 방식", new Option("cycling", "자전거", "바람을 가르며 조금 더 멀리"), new Option("walking", "도보", "골목과 풍경을 천천히")),
-			new Question("transport", "여행지까지 가는 방법", new Option("public", "대중교통", "기차와 버스를 타고"), new Option("car", "자동차", "내 속도대로 자유롭게")),
-			new Question("setting", "머물고 싶은 분위기", new Option("nature", "자연", "초록과 물소리 가까이"), new Option("city", "도시", "거리와 문화 가까이")),
-			new Question("activity", "기억에 남는 순간", new Option("experience", "체험", "직접 해보는 즐거움"), new Option("sightseeing", "구경", "보고 느끼는 즐거움")),
-			new Question("pace", "나에게 주는 선물", new Option("shopping", "쇼핑", "마음에 드는 물건 하나"), new Option("rest", "쉼", "아무것도 서두르지 않기")),
-			new Question("environment", "하루를 보내는 공간", new Option("indoor", "실내", "전시관과 실내 공간 탐험"), new Option("outdoor", "야외", "하늘 아래 열린 풍경")),
-			new Question("atmosphere", "좋아하는 에너지", new Option("quiet", "한적함", "고요하게 나만의 시간"), new Option("lively", "활기", "사람과 생동감 넘치는 거리")),
-			new Question("culture", "궁금한 이야기", new Option("heritage", "역사", "오래된 이야기와 전통"), new Option("modern", "현대문화", "새로운 예술과 디자인")),
-			new Question("focus", "여행에서 남기는 것", new Option("photo", "사진", "마음에 드는 장면 한 컷"), new Option("learning", "배움", "몰랐던 이야기를 알아가기")),
-			new Question("effort", "좋아하는 활동 강도", new Option("gentle", "여유롭게", "가벼운 산책과 감상"), new Option("adventure", "도전하기", "등산과 레포츠의 성취감")),
-			new Question("interest", "눈길이 머무는 곳", new Option("architecture", "건축", "공간과 건물이 주는 인상"), new Option("garden", "정원", "꽃과 나무가 만든 풍경")));
+			new Question("landscape", "더 좋아하는 풍경", new Option("mountain", "산", "숲길이나 계곡"), new Option("sea", "바다", "해변이나 바닷가 산책")),
+			new Question("movement", "여행지에서 다닐 때", new Option("cycling", "자전거", "자전거 타고 여기저기"), new Option("walking", "도보", "천천히 걸으면서 구경")),
+			new Question("transport", "여행지까지 갈 때", new Option("public", "대중교통", "기차나 버스로"), new Option("car", "자동차", "차 타고 편하게")),
+			new Question("setting", "머물고 싶은 곳", new Option("nature", "자연", "조용한 자연 속"), new Option("city", "도시", "볼거리 많은 시내")),
+			new Question("activity", "여행에서 더 좋은 것", new Option("experience", "체험", "직접 해 보는 체험"), new Option("sightseeing", "구경", "둘러보며 구경하기")),
+			new Question("pace", "여유 시간이 생기면", new Option("shopping", "쇼핑", "시장이나 가게 구경"), new Option("rest", "쉼", "아무것도 안 하고 쉬기")),
+			new Question("environment", "하루를 보낼 곳", new Option("indoor", "실내", "박물관이나 전시관"), new Option("outdoor", "야외", "공원이나 바깥 풍경")),
+			new Question("atmosphere", "좋아하는 분위기", new Option("quiet", "한적함", "사람 적고 조용한 곳"), new Option("lively", "활기", "사람 많고 북적이는 곳")),
+			new Question("culture", "관심 가는 쪽", new Option("heritage", "역사", "궁, 한옥, 옛날 이야기"), new Option("modern", "현대문화", "전시, 디자인, 요즘 문화")),
+			new Question("focus", "여행에서 남기고 싶은 것", new Option("photo", "사진", "예쁜 사진 몇 장"), new Option("learning", "배움", "새로 알게 된 이야기")),
+			new Question("effort", "활동은 어느 정도로", new Option("gentle", "여유롭게", "가볍게 산책 정도"), new Option("adventure", "도전하기", "등산이나 레포츠")),
+			new Question("interest", "더 눈이 가는 것", new Option("architecture", "건축", "멋진 건물이나 공간"), new Option("garden", "정원", "꽃과 나무가 많은 곳")));
 
 	private static final Map<String, List<String>> KEYWORDS = Map.ofEntries(
 			Map.entry("mountain", List.of("등산", "산림", "산행", "국립공원", "봉우리", "계곡", "휴양림")),
