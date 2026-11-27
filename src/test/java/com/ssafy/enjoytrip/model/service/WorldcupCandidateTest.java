@@ -87,7 +87,7 @@ class WorldcupCandidateTest {
 		WorldcupAiService ai = mock(WorldcupAiService.class);
 		var service = new WorldcupCandidateService(dao, regions, ai);
 		var preferences = WorldcupPreferences.parse(choices());
-		when(dao.searchCandidates(eq(""), anyList(), eq(160))).thenReturn(IntStream.rangeClosed(1, 40).mapToObj(WorldcupCandidateTest::attraction).toList());
+		when(dao.searchCandidates(eq(""), anyList(), eq(160), eq(false))).thenReturn(IntStream.rangeClosed(1, 40).mapToObj(WorldcupCandidateTest::attraction).toList());
 		when(ai.select(anyList(), anyList(), anyInt())).thenReturn(List.of());
 		var result = service.find(preferences, "", 32);
 		assertEquals(32, result.candidates().size());
@@ -95,7 +95,7 @@ class WorldcupCandidateTest {
 		assertFalse(result.aiUsed());
 		assertTrue(result.alternatives().stream().noneMatch(result.candidates()::contains));
 		assertThrows(ServiceException.class, () -> service.find(preferences, "99", 32));
-		when(dao.searchCandidates(eq(""), anyList(), eq(160))).thenReturn(List.of(attraction(1)));
+		when(dao.searchCandidates(eq(""), anyList(), eq(160), eq(false))).thenReturn(List.of(attraction(1)));
 		assertEquals(422, assertThrows(ServiceException.class, () -> service.find(preferences, "", 32)).getStatus());
 	}
 }

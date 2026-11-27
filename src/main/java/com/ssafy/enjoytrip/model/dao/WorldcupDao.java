@@ -10,5 +10,5 @@ import com.ssafy.enjoytrip.model.dto.AttractionDto;
 @Mapper
 public interface WorldcupDao {
 
-	List<AttractionDto> searchCandidates(@Param("sidoCode") String sidoCode, @Param("keywords") List<String> keywords, @Param("limit") int limit);
+	List<AttractionDto> searchCandidates(@Param("sidoCode") String sidoCode, @Param("keywords") List<String> keywords, @Param("limit") int limit, @Param("includeShopping") boolean includeShopping);
 }

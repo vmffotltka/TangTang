@@ -11,6 +11,7 @@
       </foreach>) as relevance
     from attraction
     where content_type_id in ('12', '14', '28', '38')
+    <if test="!includeShopping">and content_type_id != '38'</if>
       and title != '' and latitude between 33 and 39 and longitude between 124 and 132
     <if test="sidoCode != null and sidoCode != ''">and sido_code = #{sidoCode}</if>
     order by relevance desc, (ifnull(overview, '') != '') desc, (first_image != '') desc, content_id

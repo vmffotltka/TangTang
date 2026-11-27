@@ -28,7 +28,8 @@ public class WorldcupCandidateService {
 	public Selection find(List<Preference> preferences, String sidoCode, int size) {
 		String region = sidoCode == null ? "" : sidoCode.trim();
 		if (!region.isEmpty() && (!region.matches("\\d{2}") || !regionDao.existsSido(region))) throw ServiceException.badRequest("여행 지역을 다시 선택해주세요.");
-		List<Candidate> pool = worldcupDao.searchCandidates(region, WorldcupPreferences.keywords(preferences), 160).stream()
+		boolean includeShopping = preferences.stream().anyMatch(p -> "shopping".equals(p.value()));
+		List<Candidate> pool = worldcupDao.searchCandidates(region, WorldcupPreferences.keywords(preferences), 160, includeShopping).stream()
 				.map(WorldcupPreferences::candidate).sorted(Comparator.comparingInt((Candidate c) -> WorldcupPreferences.score(c, preferences)).reversed()).toList();
 		if (pool.size() < size) throw new ServiceException(422, "이 지역에 저장된 관광지가 " + size + "곳보다 적어요. 전국 또는 다른 지역" + (size == 32 ? ", 16강" : "") + "을 선택해주세요.");
 		List<Candidate> context = pool.stream().limit(size * 2L).toList();
