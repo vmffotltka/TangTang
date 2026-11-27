@@ -13,6 +13,31 @@
   let state = null;
   let busy = false;
   let report = null;
+  let lastRoundSize = 0;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduceMotion ? 0 : ms));
+
+  /** 같은 요소에 CSS 애니메이션을 다시 실행시킵니다. */
+  function replay(element, className) {
+    element.classList.remove(className);
+    void element.offsetWidth;
+    element.classList.add(className);
+  }
+
+  /** 스크롤해서 화면에 들어온 리포트 섹션을 차례로 드러냅니다. */
+  function reveal(container) {
+    const items = container.querySelectorAll('.wc-reveal');
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      items.forEach((item) => item.classList.add('is-in'));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-in');
+      observer.unobserve(entry.target);
+    }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    items.forEach((item) => observer.observe(item));
+  }
 
   function message(text = '') {
     $('wc-message').textContent = text;
@@ -38,7 +63,7 @@
 
   function renderQuestions() {
     $('wc-questions').innerHTML = questions.map((q, index) => `
-      <fieldset class="wc-question" data-question="${index}" ${Math.floor(index / 6) !== questionPage ? 'hidden' : ''}>
+      <fieldset class="wc-question" data-question="${index}" style="--i:${index % 6}" ${Math.floor(index / 6) !== questionPage ? 'hidden' : ''}>
         <legend><small>${String(index + 1).padStart(2, '0')}</small>${escapeHtml(q.label)}</legend>
         <div class="wc-choice-pair">${[q.left, q.right].map((option) => `
           <label class="wc-choice"><input type="radio" name="${escapeHtml(q.key)}" value="${escapeHtml(option.value)}" />
@@ -104,11 +129,18 @@
     $('wc-round-title').textContent = '지금, 더 떠나고 싶은 곳은?';
     $('wc-round-badge').textContent = state.roundSize === 2 ? '마지막 선택 · 결승' : `${state.roundSize}강 · 나의 여행지 월드컵`;
     $('wc-match-number').textContent = `${state.matchNumber} / ${state.roundSize / 2} 경기`;
-    $('wc-progress').max = state.size - 1;
-    $('wc-progress').value = state.completedMatches;
+    $('wc-progress').setAttribute('aria-valuemax', String(state.size - 1));
+    $('wc-progress').setAttribute('aria-valuenow', String(state.completedMatches));
+    $('wc-progress').firstElementChild.style.width = `${(state.completedMatches / (state.size - 1)) * 100}%`;
     $('wc-progress-text').textContent = `${state.completedMatches} / ${state.size - 1} 선택 완료`;
     $('wc-selection-notice').textContent = state.notice;
     $('wc-refresh').hidden = true;
+    if (lastRoundSize !== state.roundSize) {
+      // 새 라운드(16강 → 8강 …)에 들어가면 배지를 강조합니다.
+      if (lastRoundSize) replay($('wc-round-badge'), 'is-new');
+      lastRoundSize = state.roundSize;
+    }
+    replay($('wc-contenders'), 'is-fresh');
     $('wc-contenders').innerHTML = [state.left, state.right].map((candidate) => `
       <button type="button" class="wc-contender" data-choice="${escapeHtml(candidate.contentId)}" aria-label="${escapeHtml(candidate.title)} 선택">
         ${photo(candidate, true)}<span class="wc-contender-body">
@@ -164,23 +196,24 @@
         <span class="wc-address">${escapeHtml(report.winner.addr)}</span>${tags(report.winner, report.preferences)}
         <p class="mt-3">${escapeHtml(report.winner.overview ? report.winner.overview.slice(0, 220) : '등록된 이름과 유형을 살펴보고 직접 고른 여행지예요.')}</p>${evidence(report.winner, report.preferences)}</div></article>
       <section class="wc-insight"><span class="wc-eyebrow">${report.aiUsed ? 'AI가 읽어본 나의 선택' : '선택 기록으로 읽어본 취향'}</span><h2>${escapeHtml(report.headline)}</h2><p>${escapeHtml(report.summary)}</p></section>
-      <section class="wc-report-section"><h2>내가 말한 취향, 내가 고른 여행</h2><p>먼저 고른 취향과 실제 선택한 관광지의 소개를 함께 살펴봤어요.</p>
-        <div class="wc-declared">${report.preferences.map((p) => `<span class="wc-tag">${escapeHtml(p.choice)}</span>`).join('')}</div>
-        <div class="wc-traits">${report.traits.map((t) => {
+      <section class="wc-report-section wc-reveal"><h2>내가 말한 취향, 내가 고른 여행</h2><p>먼저 고른 취향과 실제 선택한 관광지의 소개를 함께 살펴봤어요.</p>
+        <div class="wc-declared">${report.preferences.map((p, i) => `<span class="wc-tag" style="--i:${i}">${escapeHtml(p.choice)}</span>`).join('')}</div>
+        <div class="wc-traits">${report.traits.map((t, i) => {
           const total = t.leftVotes + t.rightVotes;
-          return `<article class="wc-trait"><h3>${escapeHtml(t.label)} <span class="text-secondary">· ${escapeHtml(t.declared)}</span></h3>
+          return `<article class="wc-trait" style="--i:${i}"><h3>${escapeHtml(t.label)} <span class="text-secondary">· ${escapeHtml(t.declared)}</span></h3>
             <div class="wc-trait-labels"><span>${escapeHtml(t.left)} ${t.leftVotes}회</span><span>${escapeHtml(t.right)} ${t.rightVotes}회</span></div>
             <div class="wc-trait-bar" aria-hidden="true"><span style="width:${total ? t.leftVotes / total * 100 : 0}%"></span><span style="width:${total ? t.rightVotes / total * 100 : 0}%"></span></div><p>${escapeHtml(t.explanation)}</p></article>`;
         }).join('')}</div>
         <p class="wc-note">횟수는 선택한 관광지 소개에 해당 표현이 있는 경기 수예요. 같은 장소를 여러 번 고르면 반복 집계되며, 양쪽 표현이 함께 포함될 수 있어요. 성격 점수나 확률이 아니에요.</p></section>
-      <section class="wc-report-section"><h2>끝까지 마음에 남았던 여행지</h2><p>아쉽게 우승을 놓쳤지만, 다음 여행의 좋은 후보예요. 3·4위전 없이 공동 3위로 기록했어요.</p>
+      <section class="wc-report-section wc-reveal"><h2>끝까지 마음에 남았던 여행지</h2><p>아쉽게 우승을 놓쳤지만, 다음 여행의 좋은 후보예요. 3·4위전 없이 공동 3위로 기록했어요.</p>
         <div class="wc-candidate-grid">${top.map((s) => candidateCard(s.candidate, `${s.rank === 2 ? '준우승' : '공동 3위'} · ${s.wins}번 선택`)).join('')}</div></section>
-      ${report.alternatives.length ? `<section class="wc-report-section"><h2>취향이 닿아 있던 다른 후보</h2><p>이번 대진에는 없었지만, 처음 고른 취향과 소개 속 표현이 연결된 여행지예요.</p><div class="wc-candidate-grid">${report.alternatives.map((c) => candidateCard(c, '취향 탐색 후보')).join('')}</div></section>` : ''}
-      <section class="wc-report-section"><details class="wc-records"><summary>내가 만난 모든 여행지 ${report.size}곳 보기</summary><div class="wc-candidate-grid">${report.standings.map((s) => candidateCard(s.candidate, `${s.rank === 1 ? '우승' : s.rank === 2 ? '준우승' : `공동 ${s.rank}위`} · ${s.wins}번 선택`)).join('')}</div></details></section>
-      <section class="wc-report-section"><details class="wc-records"><summary>${report.matches.length}번의 선택 기록 펼치기</summary><ol>${report.matches.map((m) => `<li><span class="wc-tag">${m.roundSize === 2 ? '결승' : `${m.roundSize}강`}</span> ${escapeHtml(m.left.title)} vs ${escapeHtml(m.right.title)}<br /><strong>→ ${escapeHtml(m.winner.title)} 선택</strong></li>`).join('')}</ol></details></section>
-      <p class="wc-note">${escapeHtml(report.notice)}<br />소개에 기반한 취향 해석이에요. 운영시간·요금·교통편·활동 난이도는 방문 전에 확인해주세요.</p>
-      <div class="wc-report-footer"><button type="button" class="wc-primary" id="wc-again">다른 취향으로 다시 해보기 <span aria-hidden="true">→</span></button><p class="wc-note">리포트와 후보는 이 브라우저의 ‘나의 지난 리포트’에 보관돼요.</p></div>`;
+      ${report.alternatives.length ? `<section class="wc-report-section wc-reveal"><h2>취향이 닿아 있던 다른 후보</h2><p>이번 대진에는 없었지만, 처음 고른 취향과 소개 속 표현이 연결된 여행지예요.</p><div class="wc-candidate-grid">${report.alternatives.map((c) => candidateCard(c, '취향 탐색 후보')).join('')}</div></section>` : ''}
+      <section class="wc-report-section wc-reveal"><details class="wc-records"><summary>내가 만난 모든 여행지 ${report.size}곳 보기</summary><div class="wc-candidate-grid">${report.standings.map((s) => candidateCard(s.candidate, `${s.rank === 1 ? '우승' : s.rank === 2 ? '준우승' : `공동 ${s.rank}위`} · ${s.wins}번 선택`)).join('')}</div></details></section>
+      <section class="wc-report-section wc-reveal"><details class="wc-records"><summary>${report.matches.length}번의 선택 기록 펼치기</summary><ol>${report.matches.map((m) => `<li><span class="wc-tag">${m.roundSize === 2 ? '결승' : `${m.roundSize}강`}</span> ${escapeHtml(m.left.title)} vs ${escapeHtml(m.right.title)}<br /><strong>→ ${escapeHtml(m.winner.title)} 선택</strong></li>`).join('')}</ol></details></section>
+      <p class="wc-note wc-reveal">${escapeHtml(report.notice)}<br />소개에 기반한 취향 해석이에요. 운영시간·요금·교통편·활동 난이도는 방문 전에 확인해주세요.</p>
+      <div class="wc-report-footer wc-reveal"><button type="button" class="wc-primary" id="wc-again">다른 취향으로 다시 해보기 <span aria-hidden="true">→</span></button><p class="wc-note">리포트와 후보는 이 브라우저의 ‘나의 지난 리포트’에 보관돼요.</p></div>`;
     repairPhotos($('wc-report'));
+    reveal($('wc-report'));
     history.replaceState(null, '', pageUrl(`/worldcup/report?id=${encodeURIComponent(report.id)}`));
     $('wc-report-title').focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -228,7 +261,9 @@
   }
 
   $('wc-form').addEventListener('change', () => {
-    $('wc-preference-count').textContent = `${Object.keys(preferences()).length} / ${questions.length} 선택`;
+    const count = Object.keys(preferences()).length;
+    $('wc-preference-count').textContent = `${count} / ${questions.length} 선택`;
+    $('wc-preference-count').classList.toggle('is-complete', questions.length > 0 && count === questions.length);
     const size = new FormData($('wc-form')).get('size');
     $('wc-start').textContent = `나의 여행지 ${size}강 시작 →`;
   });
@@ -244,6 +279,7 @@
     if (busy || questions.length !== 12 || !validateQuestions(questions)) return;
     const data = new FormData(event.currentTarget);
     busy = true;
+    lastRoundSize = 0;
     message();
     $('wc-history').hidden = true;
     loading(`${data.get('size')}곳의 여행지를 고르고 있어요`, '선택한 취향과 관광지 소개를 비교해 대진을 준비해요. 잠시만 기다려주세요.');
@@ -263,11 +299,20 @@
     if (!choice || busy) return;
     busy = true;
     message();
-    $('wc-contenders').querySelectorAll('button').forEach((button) => { button.disabled = true; });
+    const buttons = $('wc-contenders').querySelectorAll('button');
+    buttons.forEach((button) => {
+      button.disabled = true;
+      button.classList.add(button === choice ? 'is-picked' : 'is-dropped');
+    });
     try {
-      const next = await apiFetch('/api/worldcup/votes', { method: 'POST', body: { id: state.id, matchIndex: state.completedMatches, winnerId: choice.dataset.choice } });
+      // 고른 카드가 강조되는 동안 서버 응답을 함께 기다립니다.
+      const [next] = await Promise.all([
+        apiFetch('/api/worldcup/votes', { method: 'POST', body: { id: state.id, matchIndex: state.completedMatches, winnerId: choice.dataset.choice } }),
+        wait(520),
+      ]);
       await renderMatch(next);
     } catch (error) {
+      buttons.forEach((button) => button.classList.remove('is-picked', 'is-dropped'));
       message(error.message);
       $('wc-refresh').textContent = '현재 대진 다시 불러오기';
       $('wc-refresh').hidden = false;

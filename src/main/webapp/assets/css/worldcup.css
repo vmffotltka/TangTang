@@ -171,6 +171,92 @@
   .wc-traits { gap: 10px; }
   .wc-trait { padding: 15px; }
 }
+
+/* ── 움직임 ─────────────────────────────────────────────── */
+@keyframes wc-fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes wc-slide-left { from { opacity: 0; transform: translateX(-32px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes wc-slide-right { from { opacity: 0; transform: translateX(32px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes wc-pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes wc-check { from { opacity: 0; transform: scale(.3) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes wc-bounce { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
+@keyframes wc-ken { from { transform: scale(1.08); } to { transform: scale(1); } }
+@keyframes wc-float { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(-3deg) translateY(-5px); } }
+@keyframes wc-train { 0% { left: 0; opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { left: calc(100% - 46px); opacity: 0; } }
+@keyframes wc-grow { from { width: 0; } }
+@keyframes wc-pulse { 0% { box-shadow: 0 0 0 0 rgba(23, 105, 88, .38); } 100% { box-shadow: 0 0 0 14px rgba(23, 105, 88, 0); } }
+@keyframes wc-shine { from { transform: translateX(-150%) skewX(-18deg); } to { transform: translateX(380%) skewX(-18deg); } }
+
+/* 화면 전환: 숨겨져 있던 섹션이 보이는 순간 떠오르며 등장 */
+.worldcup > section:not([hidden]), .wc-message:not([hidden]) { animation: wc-fade-up .55s var(--et-ease) both; }
+
+/* 시작 화면 */
+.wc-hero-copy > * { animation: wc-fade-up .7s var(--et-ease) both; }
+.wc-hero-copy > :nth-child(2) { animation-delay: .08s; }
+.wc-hero-copy > :nth-child(3) { animation-delay: .16s; }
+.wc-hero-copy > :nth-child(4) { animation-delay: .24s; }
+.wc-hero-art img { animation: wc-ken 1.8s var(--et-ease) both; }
+.wc-hero-art figcaption { animation: wc-float 4.5s ease-in-out 1.2s infinite; }
+
+/* 취향 고르기: 질문 카드가 차례로 등장, 고르면 체크 표시와 아이콘 반동 */
+.wc-question:not([hidden]) { animation: wc-fade-up .5s var(--et-ease) both; animation-delay: calc(var(--i, 0) * 55ms); }
+.wc-choice > span { position: relative; transition: border-color .2s, background .2s, transform .25s var(--et-ease), box-shadow .2s; }
+.wc-choice > span::after { content: '✓'; position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 50%; background: var(--wc-green); color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; opacity: 0; transform: scale(.3); transition: opacity .2s, transform .35s var(--et-ease); }
+.wc-choice input:checked + span::after { opacity: 1; transform: none; }
+.wc-choice input:checked + span .wc-symbol { animation: wc-bounce .45s var(--et-ease); }
+.wc-choice:active > span { transform: scale(.97); }
+.wc-counter { transition: background .3s, color .3s, border-color .3s; }
+.wc-counter.is-complete { background: var(--wc-green); border-color: var(--wc-green); color: #fff; animation: wc-pulse .9s ease-out; }
+.wc-size-options span { transition: border-color .2s, background .2s, transform .25s var(--et-ease); }
+.wc-size-options label:hover span { transform: translateY(-2px); }
+.wc-primary:active { transform: translateY(0) scale(.98); }
+.wc-primary span[aria-hidden] { transition: transform .25s var(--et-ease); }
+.wc-primary:hover span[aria-hidden] { transform: translateX(4px); }
+
+/* 로딩: 목적지를 향해 달리는 기차 */
+.wc-loading-art img { animation: wc-ken 6s ease-in-out infinite alternate; }
+.wc-route { position: relative; width: 240px; height: 30px; margin: 24px auto 4px; }
+.wc-route::before { content: ''; position: absolute; left: 0; right: 22px; top: 50%; border-top: 2px dashed #b9cfc1; }
+.wc-route::after { content: '📍'; position: absolute; right: 0; top: 50%; transform: translateY(-62%); font-size: 18px; }
+.wc-route-train { position: absolute; top: 50%; transform: translateY(-58%); font-size: 22px; animation: wc-train 2.4s cubic-bezier(.45, 0, .55, 1) infinite; }
+
+/* 대결: 진행 막대, 양옆에서 들어오는 후보, 고른 카드 강조 */
+.wc-progress { flex: 1; height: 6px; border-radius: 10px; background: #e1e9e1; overflow: hidden; }
+.wc-progress > span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3a9a7f, var(--wc-green)); transition: width .7s var(--et-ease); }
+.wc-pill.is-new { animation: wc-bounce .5s var(--et-ease), wc-pulse 1s ease-out; }
+.wc-contenders.is-fresh::after { animation: wc-pop .5s var(--et-ease) .22s both; }
+.wc-contender { transition: transform .35s var(--et-ease), box-shadow .35s, border-color .2s, opacity .35s, filter .35s; }
+.wc-contender:nth-child(1) { animation: wc-slide-left .55s var(--et-ease) both; }
+.wc-contender:nth-child(2) { animation: wc-slide-right .55s var(--et-ease) .06s both; }
+.wc-photo img { transition: transform .7s var(--et-ease); }
+.wc-contender:hover .wc-photo img, .wc-saved-card:hover .wc-photo img { transform: scale(1.05); }
+.wc-pick-label { transition: background .2s, color .2s; }
+.worldcup .wc-contender:disabled { opacity: 1; cursor: default; }
+.worldcup .wc-contender.is-picked { border-color: var(--wc-green); box-shadow: 0 0 0 3px var(--wc-green), 0 26px 50px -22px #16463077; transform: translateY(-6px) scale(1.015); }
+.worldcup .wc-contender.is-picked .wc-pick-label { background: var(--wc-green); color: #fff; }
+.wc-contender.is-picked .wc-photo::after { content: '✓'; position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; background: var(--wc-green); color: #fff; font-size: 21px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 8px 20px -8px #000a; animation: wc-check .35s var(--et-ease) both; }
+.worldcup .wc-contender.is-dropped { opacity: .45; filter: grayscale(.6); transform: scale(.97); }
+
+/* 리포트: 위쪽은 차례로 등장, 아래 섹션은 스크롤하면 드러남 */
+#wc-report > :nth-child(-n+3) { animation: wc-fade-up .7s var(--et-ease) both; }
+#wc-report > :nth-child(2) { animation-delay: .12s; }
+#wc-report > :nth-child(3) { animation-delay: .24s; }
+.wc-winner { position: relative; }
+.wc-winner .wc-photo img { animation: wc-ken 1.6s var(--et-ease) both; }
+.wc-winner::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); pointer-events: none; animation: wc-shine 1.4s .7s ease-out both; }
+.wc-reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s var(--et-ease), transform .7s var(--et-ease); }
+.wc-reveal.is-in { opacity: 1; transform: none; }
+.wc-reveal.is-in .wc-declared .wc-tag { animation: wc-fade-up .4s var(--et-ease) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.wc-reveal.is-in .wc-trait { animation: wc-fade-up .5s var(--et-ease) both; animation-delay: calc(.15s + var(--i, 0) * 45ms); }
+.wc-reveal.is-in .wc-trait-bar span { animation: wc-grow 1s var(--et-ease) both; animation-delay: calc(.35s + var(--i, 0) * 45ms); }
+.wc-trait { transition: transform .25s var(--et-ease), box-shadow .25s; }
+.wc-trait:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -18px #16463055; }
+.wc-saved-card { transition: transform .3s var(--et-ease), box-shadow .3s; }
+.wc-saved-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -22px #16463066; }
+.wc-records[open] > :not(summary), .wc-evidence[open] > :not(summary) { animation: wc-fade-up .4s var(--et-ease) both; }
+.wc-history-row > button:first-child { transition: color .2s, transform .2s var(--et-ease); }
+.wc-history-row > button:first-child:hover { color: var(--wc-green); transform: translateX(3px); }
+
 @media (prefers-reduced-motion: reduce) {
   .worldcup *, .worldcup *::before, .worldcup *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .worldcup .wc-reveal { opacity: 1; transform: none; }
 }

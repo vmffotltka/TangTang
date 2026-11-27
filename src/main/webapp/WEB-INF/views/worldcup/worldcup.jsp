@@ -4,7 +4,7 @@
 <head>
   <title>여행지 월드컵 · EnjoyTrip</title>
   <%@ include file="/WEB-INF/views/include/head.jspf" %>
-  <link rel="stylesheet" href="${root}/assets/css/worldcup.css?v=20261127-1" />
+  <link rel="stylesheet" href="${root}/assets/css/worldcup.css?v=20261127-2" />
 </head>
 <body data-page="worldcup">
   <%@ include file="/WEB-INF/views/include/header.jspf" %>
@@ -62,7 +62,7 @@
 
     <section id="wc-loading" class="wc-loading" aria-live="polite" hidden>
       <div class="wc-loading-art"><img src="${root}/assets/images/worldcup-journey.png" alt="" width="1536" height="1024" /></div>
-      <div class="spinner-border" role="status"><span class="visually-hidden">불러오는 중</span></div>
+      <div class="wc-route" role="status"><span class="visually-hidden">불러오는 중</span><span class="wc-route-train" aria-hidden="true">🚆</span></div>
       <span class="wc-eyebrow">FINDING YOUR NEXT JOURNEY</span>
       <h1 id="wc-loading-title">취향에 어울리는 여행지를 고르고 있어요</h1>
       <p id="wc-loading-text">관광지 소개와 고른 취향을 함께 살펴보고 있어요. 잠시만 기다려주세요.</p>
@@ -70,7 +70,7 @@
 
     <section id="wc-match" aria-labelledby="wc-round-title" hidden>
       <div class="wc-match-heading"><span class="wc-pill" id="wc-round-badge"></span><h1 id="wc-round-title" tabindex="-1">지금, 더 떠나고 싶은 곳은?</h1><p>다녀온 곳이어도 좋아요. 지금 끌리는 여행지를 선택해주세요.</p></div>
-      <div class="wc-match-progress"><span id="wc-match-number"></span><progress id="wc-progress" value="0" max="15" aria-label="전체 대결 진행"></progress><span id="wc-progress-text"></span></div>
+      <div class="wc-match-progress"><span id="wc-match-number"></span><div id="wc-progress" class="wc-progress" role="progressbar" aria-label="전체 대결 진행" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><span></span></div><span id="wc-progress-text"></span></div>
       <div id="wc-contenders" class="wc-contenders"></div>
       <p id="wc-selection-notice" class="wc-note"></p>
       <p class="wc-note">관광지 사진은 등록된 자료예요. 사진이 없으면 여행 일러스트로 표시해요.</p>
@@ -82,6 +82,6 @@
   </main>
   <%@ include file="/WEB-INF/views/include/footer.jspf" %>
   <%@ include file="/WEB-INF/views/include/scripts.jspf" %>
-  <script src="${root}/assets/js/worldcup.js?v=20261127-1"></script>
+  <script src="${root}/assets/js/worldcup.js?v=20261127-2"></script>
 </body>
 </html>
