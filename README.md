@@ -15,6 +15,14 @@
 
 상단 메뉴의 **여행지 월드컵** 또는 메인 화면의 **여행지 월드컵** 버튼으로 들어갑니다.
 
+| 시작 화면 | ① 취향 고르기 (12개 중 6개씩 두 단계) |
+| --- | --- |
+| ![여행지 월드컵 시작 화면](docs/images/worldcup-1-start.jpg) | ![취향 고르기 화면](docs/images/worldcup-2-preferences.png) |
+| **③ 여행지 대결** | **④ 취향 리포트** |
+| ![여행지 대결 화면](docs/images/worldcup-3-match.jpg) | ![취향 리포트 상단: 우승지와 AI 취향 해석](docs/images/worldcup-4-report.jpg) |
+
+![취향 리포트: AI 취향 해석과 취향별 선택 횟수](docs/images/worldcup-5-report-taste.png)
+
 | 단계 | 화면 | 동작 |
 | --- | --- | --- |
 | ① 취향 고르기 | 두 쪽 중 하나를 고르는 질문 12개 (산/바다, 도보/자전거, 대중교통/자동차, 자연/도시, 체험/구경, 쇼핑/쉼, 실내/야외, 한적함/활기, 역사/현대문화, 사진/배움, 여유롭게/도전하기, 건축/정원) | 질문을 나눠서 넘기며 고르고, 마지막에 **16강/32강**과 **지역**(전국 또는 시도)을 선택 |
@@ -36,6 +44,10 @@
 
 예를 들어 "지금 가면 춥나요?"는 관광지와 날씨를 모두 조회하고, "어떤 곳인가요?"는 날씨를 조회하지 않습니다.
 
+![관광지 상세의 AI 여행 안내: 질문, 안내문, 출처, 실행한 조회](docs/images/ai-guide.jpg)
+
+> 스크린샷은 2026-11-27에 실제 GMS 모델과 공공데이터 키로 앱을 실행해 찍었습니다. AI 안내 화면 뒤의 지도는 촬영용 포트(8081)가 카카오 앱에 등록되지 않아 비어 있습니다.
+
 ## 제출물 구성
 
 명세서 1.6의 산출물 항목과 이 저장소의 위치입니다.
@@ -48,9 +60,11 @@
 | 2) 기능 구현 결과물 정리 문서 | 각 기능별 실행 및 검증 결과 | [docs/RESULTS.md](docs/RESULTS.md) |
 | | (심화) 고찰 보고서: 단일/다중 Tool 비교, Spring AI 장점과 한계, 향후 확장 | [docs/REPORT.md](docs/REPORT.md) |
 | 3) README.md | 프로젝트 개요, 실행 방법, 전체 기능 설명(기본/심화 구분) | 이 문서 |
-| 4) 제출 파일 | `SpringAI_[주제명]_지역_반_성명1_성명2.zip` | 아래 안내 참고 |
+| 4) 제출 파일 | `SpringAI_EnjoyTrip_서울_10_유현서_김보빈.zip` | 아래 안내 참고 |
 
 ### 제출 zip 만들기
+
+파일 이름 형식 `SpringAI_[주제명]_지역_반_성명1_성명2.zip`에 맞춰 **`SpringAI_EnjoyTrip_서울_10_유현서_김보빈.zip`** 으로 제출합니다.
 
 1. 위 산출물이 모두 들어 있는지 확인합니다. (`src/`, `db/`, `docs/`, `README.md`, `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`)
 2. **API 키가 들어 있는 `src/main/resources/config.properties`는 넣지 않습니다.** 대신 `config.properties.example`이 들어 있는지 확인합니다.
@@ -58,7 +72,7 @@
 
 ```bash
 # 저장소 루트에서 실행. 커밋된 파일만 담기므로 config.properties와 target/은 자동으로 빠집니다.
-git archive --format=zip -o "SpringAI_[주제명]_지역_반_성명1_성명2.zip" HEAD
+git archive --format=zip -o "../SpringAI_EnjoyTrip_서울_10_유현서_김보빈.zip" HEAD
 ```
 
 ## 기능 설명
