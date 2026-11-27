@@ -54,7 +54,7 @@ class WorldcupCandidateTest {
 	}
 
 	@Test
-	void rejectsInventedIdsDuplicatesAndMalformedAiResponses() throws Exception {
+	void keepsOnlyDistinctSearchedIdsFromAiResponse() throws Exception {
 		@SuppressWarnings("unchecked")
 		ObjectProvider<ChatClient> provider = mock(ObjectProvider.class);
 		ChatClient client = mock(ChatClient.class);
@@ -67,15 +67,23 @@ class WorldcupCandidateTest {
 		var candidates = IntStream.rangeClosed(1, 40).mapToObj(i -> WorldcupPreferences.candidate(attraction(i))).toList();
 		var preferences = WorldcupPreferences.parse(choices());
 		String valid = com.ssafy.enjoytrip.util.JsonUtil.MAPPER.writeValueAsString(Map.of("ids", IntStream.rangeClosed(1, 32).mapToObj(String::valueOf).toList()));
+		var expected31 = IntStream.rangeClosed(1, 31).mapToObj(String::valueOf).toList();
+		// 검색 결과에 없는 ID는 버립니다.
 		when(response.content()).thenReturn(valid.replace("\"32\"", "\"99\""));
-		assertTrue(service.select(preferences, candidates, 32).isEmpty());
+		assertEquals(expected31, service.select(preferences, candidates, 32));
+		// 중복 ID는 한 번만 남깁니다. 부족한 수는 WorldcupCandidateService가 검색 순위로 채웁니다.
 		when(response.content()).thenReturn(valid.replace("\"32\"", "\"31\""));
-		assertTrue(service.select(preferences, candidates, 32).isEmpty());
+		assertEquals(expected31, service.select(preferences, candidates, 32));
+		when(response.content()).thenReturn("{\"ids\":[1, null, \"2\"]}");
+		assertEquals(List.of("2"), service.select(preferences, candidates, 32));
 		when(response.content()).thenReturn("not json");
+		assertTrue(service.select(preferences, candidates, 32).isEmpty());
+		when(response.content()).thenReturn("{\"picks\":[\"1\"]}");
 		assertTrue(service.select(preferences, candidates, 32).isEmpty());
 		when(response.content()).thenReturn("```json\n" + valid + "\n```");
 		assertEquals(32, service.select(preferences, candidates, 32).size());
-		assertTrue(service.select(preferences, candidates, 16).isEmpty());
+		// 요청한 수보다 많이 오면 앞에서부터 size개만 사용합니다.
+		assertEquals(IntStream.rangeClosed(1, 16).mapToObj(String::valueOf).toList(), service.select(preferences, candidates, 16));
 		when(provider.getIfAvailable()).thenReturn(null);
 		assertTrue(service.select(preferences, candidates, 32).isEmpty());
 	}
@@ -97,5 +105,32 @@ class WorldcupCandidateTest {
 		assertThrows(ServiceException.class, () -> service.find(preferences, "99", 32));
 		when(dao.searchCandidates(eq(""), anyList(), eq(160), eq(false))).thenReturn(List.of(attraction(1)));
 		assertEquals(422, assertThrows(ServiceException.class, () -> service.find(preferences, "", 32)).getStatus());
+	}
+
+	@Test
+	void fillsMissingAiPicksFromSearchRankWhenAiChoseAtLeastHalf() {
+		WorldcupDao dao = mock(WorldcupDao.class);
+		WorldcupAiService ai = mock(WorldcupAiService.class);
+		var service = new WorldcupCandidateService(dao, mock(RegionDao.class), ai);
+		var preferences = WorldcupPreferences.parse(choices());
+		when(dao.searchCandidates(eq(""), anyList(), eq(160), eq(false))).thenReturn(IntStream.rangeClosed(1, 80).mapToObj(WorldcupCandidateTest::attraction).toList());
+
+		// 검색 순위 뒤쪽 20곳을 AI가 고름 → 20곳을 그대로 쓰고 12곳은 검색 순위 앞쪽에서 채움
+		var aiPicks = IntStream.rangeClosed(41, 60).mapToObj(String::valueOf).toList();
+		when(ai.select(anyList(), anyList(), eq(32))).thenReturn(aiPicks);
+		var result = service.find(preferences, "", 32);
+		var ids = result.candidates().stream().map(c -> c.contentId()).toList();
+		assertTrue(result.aiUsed());
+		assertEquals(32, ids.stream().distinct().count());
+		assertTrue(ids.containsAll(aiPicks));
+		assertTrue(ids.containsAll(IntStream.rangeClosed(1, 12).mapToObj(String::valueOf).toList()));
+		assertTrue(result.notice().contains("20곳을 골랐고, 나머지 12곳"), result.notice());
+
+		// AI가 절반 미만만 고르면 AI 추천으로 표시하지 않고 검색 순위로만 구성
+		when(ai.select(anyList(), anyList(), eq(32))).thenReturn(aiPicks.subList(0, 15));
+		result = service.find(preferences, "", 32);
+		assertFalse(result.aiUsed());
+		assertEquals(IntStream.rangeClosed(1, 32).mapToObj(String::valueOf).sorted().toList(), result.candidates().stream().map(c -> c.contentId()).sorted().toList());
+		assertTrue(result.notice().startsWith("AI 추천을 받지 못해"));
 	}
 }

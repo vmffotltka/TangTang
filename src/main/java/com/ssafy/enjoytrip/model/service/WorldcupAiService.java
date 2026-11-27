@@ -3,6 +3,7 @@ package com.ssafy.enjoytrip.model.service;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,22 +35,33 @@ public class WorldcupAiService {
 		this.systemPrompt = systemPrompt.getContentAsString(StandardCharsets.UTF_8);
 	}
 
+	/**
+	 * 모델이 고른 후보 ID를 고른 순서대로 돌려줍니다. 검색 결과에 없는 ID와 중복 ID는 버리고 최대 size개까지만 남깁니다.
+	 * JSON Schema로는 배열 원소가 서로 달라야 한다는 조건을 강제할 수 없어, 큰 대진에서는 모델이 같은 ID를 반복하기도 합니다.
+	 * 그래서 응답 전체를 버리지 않고 쓸 수 있는 ID만 남기며, 부족한 수는 호출하는 쪽에서 검색 순위로 채웁니다.
+	 */
 	public List<String> select(List<Preference> preferences, List<Candidate> candidates, int size) {
 		try {
 			var idsSchema = Map.of("type", "array", "minItems", size, "maxItems", size, "items", Map.of("type", "string", "enum", candidates.stream().map(Candidate::contentId).toList()));
 			var schema = Map.of("type", "object", "properties", Map.of("ids", idsSchema), "required", List.of("ids"), "additionalProperties", false);
 			JsonNode result = call("select", Map.of("size", size, "preferences", preferences, "candidates", candidates.stream().map(this::context).toList()), schema);
-			if (result == null || !result.path("ids").isArray() || result.path("ids").size() != size) {
-				log.warn("월드컵 AI 후보 형식 불일치: 요청 {}개, 응답 {}개", size, result == null ? 0 : result.path("ids").size());
+			if (result == null || !result.path("ids").isArray()) {
+				log.warn("월드컵 AI 후보 응답에 ids 배열이 없습니다.");
 				return List.of();
 			}
 			Set<String> allowed = new HashSet<>(candidates.stream().map(Candidate::contentId).toList());
-			List<String> ids = JsonUtil.MAPPER.convertValue(result.path("ids"), JsonUtil.MAPPER.getTypeFactory().constructCollectionType(List.class, String.class));
-			if (new HashSet<>(ids).size() != size || !allowed.containsAll(ids)) {
-				log.warn("월드컵 AI 후보에 중복 또는 검색 결과에 없는 ID가 있습니다.");
-				return List.of();
+			Set<String> picked = new LinkedHashSet<>();
+			int invented = 0, duplicated = 0;
+			for (JsonNode node : result.path("ids")) {
+				String id = node.isTextual() ? node.asText() : null;
+				if (id == null || !allowed.contains(id)) invented++;
+				else if (!picked.add(id)) duplicated++;
 			}
-			return List.copyOf(ids);
+			List<String> ids = picked.stream().limit(size).toList();
+			if (ids.size() != size || invented > 0 || duplicated > 0) {
+				log.warn("월드컵 AI 후보 정리: 요청 {}개, 응답 {}개, 검색 결과에 없는 ID {}개, 중복 {}개 제외 → {}개 사용", size, result.path("ids").size(), invented, duplicated, ids.size());
+			}
+			return ids;
 		} catch (RuntimeException e) {
 			log.warn("월드컵 후보 AI 응답을 사용하지 못해 검색 결과로 대체합니다: {}", e.getClass().getSimpleName());
 			return List.of();
