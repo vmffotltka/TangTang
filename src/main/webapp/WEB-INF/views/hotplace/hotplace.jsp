@@ -41,45 +41,51 @@
       <div class="tab-content app-panel-body">
         <div class="tab-pane fade show active app-panel-pad" id="pane-form" role="tabpanel" aria-labelledby="tab-form" tabindex="0">
           <c:if test="${empty loginUser}">
-            <p class="alert alert-light border small py-2">핫플은 로그인한 뒤 등록할 수 있어요. 등록된 핫플은 누구나 볼 수 있어요.</p>
+            <p class="et-notice"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>핫플은 로그인한 뒤 등록할 수 있어요. 등록된 핫플은 누구나 볼 수 있어요.</p>
           </c:if>
-          <form id="hotplace-form" novalidate>
-            <div class="mb-2">
-              <label for="photo" class="form-label small fw-semibold mb-1">사진</label>
-              <input type="file" id="photo" class="form-control form-control-sm" accept="image/*" required />
-              <div class="form-text text-danger mt-1">스마트폰으로 찍은 사진을 올리면 위치와 날짜가 자동으로 채워져요.</div>
-              <img id="photo-preview" class="img-fluid rounded mt-2 w-100" alt="선택한 사진 미리보기" hidden />
-            </div>
-            <div class="mb-2">
-              <label for="hp-name" class="form-label small fw-semibold mb-1">핫플 이름</label>
-              <input type="text" id="hp-name" class="form-control form-control-sm" maxlength="50" required />
-            </div>
-            <div class="row g-2 mb-2">
-              <div class="col-6">
-                <label for="hp-date" class="form-label small fw-semibold mb-1">다녀온 날짜</label>
-                <input type="date" id="hp-date" class="form-control form-control-sm" required />
+          <form id="hotplace-form" class="et-form" novalidate>
+            <section class="et-section">
+              <div class="et-section-head"><span class="et-step">1</span><h3>사진</h3></div>
+              <label class="et-dropzone" for="photo">
+                <input type="file" id="photo" accept="image/*" required />
+                <span class="et-dropzone-empty">
+                  <span class="et-dropzone-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+                  <strong>사진을 끌어다 놓거나 눌러서 고르세요</strong>
+                  <small>스마트폰으로 찍은 사진이면 위치와 날짜가 자동으로 채워져요</small>
+                </span>
+                <img id="photo-preview" alt="선택한 사진 미리보기" hidden />
+                <span class="et-dropzone-change" aria-hidden="true">사진 바꾸기</span>
+              </label>
+            </section>
+            <section class="et-section">
+              <div class="et-section-head"><span class="et-step">2</span><h3>어떤 곳인가요?</h3></div>
+              <div class="mb-3">
+                <label for="hp-name" class="form-label">핫플 이름</label>
+                <input type="text" id="hp-name" class="form-control" maxlength="50" placeholder="예: 골목 끝 작은 카페" required />
               </div>
-              <div class="col-6">
-                <label for="hp-type" class="form-label small fw-semibold mb-1">장소 유형</label>
-                <select id="hp-type" class="form-select form-select-sm" required>
-                  <option value="">장소 유형 선택</option>
-                  <c:forEach var="type" items="${hotplaceTypes}"><option value="${type}">${type}</option></c:forEach>
-                </select>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label for="hp-date" class="form-label">다녀온 날짜</label>
+                  <input type="date" id="hp-date" class="form-control" required />
+                </div>
+                <div class="col-6">
+                  <label for="hp-type" class="form-label">장소 유형</label>
+                  <select id="hp-type" class="form-select" required>
+                    <option value="">선택</option>
+                    <c:forEach var="type" items="${hotplaceTypes}"><option value="${type}">${type}</option></c:forEach>
+                  </select>
+                </div>
               </div>
-            </div>
-            <div class="mb-2">
-              <span class="form-label small fw-semibold d-block mb-1">위치</span>
-              <p id="hp-location" class="hp-location small text-secondary mb-0" aria-live="polite">
-                지도를 클릭하거나 장소를 검색해 위치를 지정해주세요.
-              </p>
-            </div>
-            <div class="mb-3">
-              <label for="hp-desc" class="form-label small fw-semibold mb-1">핫플 상세 설명</label>
-              <textarea id="hp-desc" class="form-control form-control-sm" rows="4" maxlength="500" required></textarea>
-            </div>
-            <div class="d-flex gap-2 justify-content-end">
-              <button type="reset" class="btn btn-outline-secondary btn-sm">초기화</button>
-              <button type="submit" class="btn btn-primary btn-sm px-3">등록</button>
+              <label for="hp-desc" class="form-label">소개</label>
+              <textarea id="hp-desc" class="form-control" rows="4" maxlength="500" placeholder="어떤 점이 좋았는지 들려주세요." required></textarea>
+            </section>
+            <section class="et-section">
+              <div class="et-section-head"><span class="et-step">3</span><h3>위치</h3><small>지도를 클릭하거나 위쪽에서 검색</small></div>
+              <p id="hp-location" class="et-location" aria-live="polite">지도를 클릭하거나 장소를 검색해 위치를 지정해주세요.</p>
+            </section>
+            <div class="et-actions">
+              <button type="reset" class="btn-ghost">초기화</button>
+              <button type="submit" class="btn btn-primary">핫플 등록하기</button>
             </div>
           </form>
         </div>
@@ -118,6 +124,6 @@
   <%@ include file="/WEB-INF/views/include/footer.jspf" %>
   <%@ include file="/WEB-INF/views/include/scripts.jspf" %>
   <%@ include file="/WEB-INF/views/include/map-scripts.jspf" %>
-  <script src="${root}/assets/js/hotplace.js"></script>
+  <script src="${root}/assets/js/hotplace.js?v=20261127-2"></script>
 </body>
 </html>

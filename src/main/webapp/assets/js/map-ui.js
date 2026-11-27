@@ -466,7 +466,7 @@ function aiResultHtml({ plan, resource }) {
   return `
     <div class="detail-ai-answer is-streaming"><p></p></div>
     ${facts.length ? `<div class="detail-ai-facts" aria-label="조회한 현재 날씨">${facts.map((f) => `<span>${escapeHtml(f)}</span>`).join('')}</div>` : ''}
-    <div class="detail-ai-meta">
+    <div class="detail-ai-meta${steps ? '' : ' is-empty'}">
       ${steps ? `<div class="detail-ai-plan"><span class="detail-ai-meta-label">실행한 조회</span>${steps}${plan.fallback ? '<span class="detail-ai-note">기본 계획으로 조회</span>' : ''}</div>` : ''}
       <p class="detail-ai-source" hidden></p>
     </div>`;
@@ -483,6 +483,7 @@ function finishAiResult(result, answer) {
   if (source && sourceLine) {
     sourceLine.textContent = `출처 · ${source}`;
     sourceLine.hidden = false;
+    sourceLine.parentElement.classList.remove('is-empty');
   }
 }
 

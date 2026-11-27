@@ -11,7 +11,9 @@ function setPosition(lat, lng) {
   const form = document.getElementById('regist-form');
   form.elements.lat.value = lat.toFixed(10);
   form.elements.lng.value = lng.toFixed(10);
-  document.getElementById('position-text').textContent = `위도 ${lat.toFixed(5)}, 경도 ${lng.toFixed(5)}`;
+  const positionText = document.getElementById('position-text');
+  positionText.textContent = `위도 ${lat.toFixed(5)}, 경도 ${lng.toFixed(5)}`;
+  positionText.classList.add('is-set');
 
   const position = new kakao.maps.LatLng(lat, lng);
   marker ??= new kakao.maps.Marker({ map });

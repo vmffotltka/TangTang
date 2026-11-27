@@ -471,7 +471,17 @@
     course = result;
     let n = 0;
     const startDate = toDateString(new Date(Date.now() + 86400000));
+    const period = result.days === 1 ? '당일치기' : `${result.days - 1}박 ${result.days}일`;
+    const stopCount = result.plan.reduce((sum, day) => sum + day.stops.length, 0);
     $('wc-course-result').innerHTML = `
+      <div class="wc-course-done" role="status">
+        <span class="wc-course-done-icon" aria-hidden="true">✓</span>
+        <div class="wc-course-done-text">
+          <strong>${period} 코스를 만들었어요</strong>
+          <small>${stopCount}곳${result.totalDistance ? ` · 이동 약 ${km(result.totalDistance)}` : ''} · ${result.transport === 'public' ? '대중교통' : '자동차'} 기준</small>
+        </div>
+        <button type="button" class="wc-primary" data-scroll-save>나의 여행계획에 저장 <span aria-hidden="true">↓</span></button>
+      </div>
       <div class="wc-course-grid">
         <div class="wc-course-days">${result.plan.map((day) => `
           <article class="wc-course-day" style="--day:${DAY_COLORS[(day.day - 1) % 3]}">
@@ -489,16 +499,26 @@
         </div>
         <aside class="wc-course-side">
           <div class="wc-course-map">${routeSvg(result.plan)}<p>동선 미리보기 · 번호 순서대로 이동</p></div>
-          <div class="wc-course-save">
+          <div class="wc-course-save" id="wc-course-save-box">
+            <strong class="wc-course-save-title">이 코스를 저장할까요?</strong>
             <label for="wc-course-start">출발일</label>
             <input type="date" id="wc-course-start" class="form-control" value="${startDate}" min="${toDateString()}" />
             <button type="button" class="wc-primary" id="wc-course-save">나의 여행계획에 저장</button>
-            <p id="wc-course-saved" class="wc-note text-start" hidden></p>
+            <p id="wc-course-saved" class="wc-course-save-msg" hidden></p>
           </div>
         </aside>
       </div>
       <p class="wc-note">${escapeHtml(result.notice)}${result.aiUsed ? ' 일차 제목은 AI가 장소 소개를 보고 붙였어요.' : ''}</p>`;
     repairPhotos($('wc-course-result'));
+    // 만든 코스가 바로 눈에 띄도록 결과 위치로 이동합니다. (상단 메뉴 높이만큼 띄워서 배너가 가려지지 않게)
+    // 등장 애니메이션(transform)의 영향을 받지 않도록 문서 기준 위치(offsetTop)로 계산합니다.
+    $('wc-course').classList.add('is-in');
+    requestAnimationFrame(() => {
+      const header = document.getElementById('header')?.offsetHeight ?? 64;
+      let top = 0;
+      for (let el = $('wc-course-result'); el; el = el.offsetParent) top += el.offsetTop;
+      window.scrollTo({ top: top - header - 16, behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
   }
 
   async function makeCourse() {
@@ -534,9 +554,17 @@
     busy = true;
     $('wc-course-save').disabled = true;
     try {
-      await apiFetch('/api/plans', { method: 'POST', body: { title, startDate: start, endDate: toDateString(end), budget: 0, memo, places } });
-      saved.hidden = false;
-      saved.innerHTML = `저장했어요. <a href="${pageUrl('/plan')}">나의 여행계획에서 보기 →</a>`;
+      const result = await apiFetch('/api/plans', { method: 'POST', body: { title, startDate: start, endDate: toDateString(end), budget: 0, memo, places } });
+      const planId = result?.plan?.id;
+      // 저장 칸을 완료 상태로 바꾸고, 여행계획의 저장 목록에서 방금 저장한 계획을 바로 보이게 연결합니다.
+      $('wc-course-save-box').classList.add('is-saved');
+      $('wc-course-save-box').innerHTML = `
+        <span class="wc-course-saved-icon" aria-hidden="true">✓</span>
+        <strong class="wc-course-save-title">나의 여행계획에 저장했어요</strong>
+        <p class="wc-course-save-msg">“${escapeHtml(title)}” · ${start} 출발 · ${places.length}곳</p>
+        <a class="wc-primary" href="${pageUrl(`/plan?saved=${encodeURIComponent(planId ?? '')}`)}">저장 목록에서 보기 <span aria-hidden="true">→</span></a>`;
+      document.querySelector('[data-scroll-save]')?.replaceWith(Object.assign(document.createElement('span'), { className: 'wc-course-done-saved', textContent: '저장 완료' }));
+      return;
     } catch (error) {
       saved.hidden = false;
       if (error.status === 401) {
@@ -546,7 +574,7 @@
       }
     } finally {
       busy = false;
-      $('wc-course-save').disabled = false;
+      if ($('wc-course-save')) $('wc-course-save').disabled = false;
     }
   }
 
@@ -661,6 +689,10 @@
       openSheet('wc-bracket-panel');
       return;
     }
+    if (event.target.closest('[data-scroll-save]')) {
+      $('wc-course-save-box')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      $('wc-course-start')?.focus({ preventScroll: true });
+    }
     if (event.target.closest('#wc-course-make')) makeCourse();
     if (event.target.closest('#wc-course-save')) saveCourse();
     const anchor = event.target.closest('a[href="#wc-course"]');
@@ -686,7 +718,11 @@
   async function init() {
     // 패널은 본문 밖(body 바로 아래)에 두어야 상단 메뉴(sticky)보다 위에 뜹니다.
     document.querySelectorAll('.wc-sheet').forEach((sheet) => document.body.appendChild(sheet));
-    const requestedId = new URLSearchParams(location.search).get('id');
+    const params = new URLSearchParams(location.search);
+    const requestedId = params.get('id');
+    // 메인의 '시작하기'(?start=1)로 들어오면 시작 화면을 건너뛰고 첫 질문부터 보여 줍니다.
+    const startNow = params.has('start') && !requestedId;
+    if (startNow) $('wc-intro').hidden = true;
     const saved = reports().find((r) => r.id === requestedId);
     if (saved) renderReport(saved);
     try {
@@ -695,6 +731,12 @@
       current = latest;
       regions.forEach((region) => $('wc-region').add(new Option(region.name, region.code)));
       if (saved) return;
+      if (startNow) {
+        history.replaceState(null, '', pageUrl('/worldcup'));
+        quizIndex = 0;
+        renderQuiz('forward');
+        return;
+      }
       // 메뉴로 들어오면 항상 시작 화면부터. 진행 중인 대진은 '이어서 하기'로 고를 수 있게 합니다.
       renderIntro();
       if (requestedId) message('이 리포트를 이 브라우저에서 찾을 수 없어요. 지난 리포트에서 확인하거나 새로 시작해 주세요.');

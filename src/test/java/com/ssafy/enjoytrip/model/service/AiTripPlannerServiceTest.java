@@ -99,6 +99,25 @@ class AiTripPlannerServiceTest {
 	}
 
 	@Test
+	void answersOffTopicQuestionWithoutLookupOrSecondModelCall() throws Exception {
+		var model = new StubChatModel("{\"steps\":[],\"reason\":\"투자 질문이라 관광지와 무관합니다.\",\"relevant\":false}");
+		var result = service(model).guide(new AiTripRequestDto("126081", "오늘 비트코인 사도 될까요?"));
+
+		assertEquals(1, model.prompts.size(), "계획 호출만 하고 답변 생성 LLM은 부르지 않습니다.");
+		assertTrue(result.plan().steps().isEmpty());
+		assertNull(result.resource());
+		assertTrue(result.answer().startsWith("이 질문은 관광지 정보로는 답하기 어려워요"));
+		verifyNoInteractions(attractionService, weatherService);
+
+		// 스트리밍도 같은 안내를 돌려주고 답변 조각은 보내지 않습니다.
+		var streamModel = new StubChatModel("{\"steps\":[],\"reason\":\"\",\"relevant\":false}");
+		List<String> deltas = new java.util.ArrayList<>();
+		var streamed = service(streamModel).guideStream(new AiTripRequestDto("126081", "파이썬 정렬 코드 짜줘"), prepared -> assertNull(prepared.resource()), deltas::add);
+		assertTrue(deltas.isEmpty());
+		assertEquals(AiTripPlannerServiceImpl.OFF_TOPIC_ANSWER, streamed.answer());
+	}
+
+	@Test
 	void skipsPlannerCallForEmptyQuestionAndIncludesWeather() throws Exception {
 		var model = new StubChatModel("해운대해수욕장은 현재 12.7도예요.");
 		var result = service(model).guide(new AiTripRequestDto("126081", " "));

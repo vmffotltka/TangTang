@@ -4,7 +4,7 @@
 <head>
   <title>여행지 월드컵 · EnjoyTrip</title>
   <%@ include file="/WEB-INF/views/include/head.jspf" %>
-  <link rel="stylesheet" href="${root}/assets/css/worldcup.css?v=20261127-6" />
+  <link rel="stylesheet" href="${root}/assets/css/worldcup.css?v=20261127-9" />
 </head>
 <body data-page="worldcup">
   <%@ include file="/WEB-INF/views/include/header.jspf" %>
@@ -119,6 +119,6 @@
   </main>
   <%@ include file="/WEB-INF/views/include/footer.jspf" %>
   <%@ include file="/WEB-INF/views/include/scripts.jspf" %>
-  <script src="${root}/assets/js/worldcup.js?v=20261127-6"></script>
+  <script src="${root}/assets/js/worldcup.js?v=20261127-9"></script>
 </body>
 </html>

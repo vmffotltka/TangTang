@@ -7,7 +7,10 @@
   data-user-role="${fn:escapeXml(loginUser.role)}"></div>
 
 <header id="header">
-  <nav class="navbar navbar-expand-xl bg-body-tertiary shadow-sm">
+  <%-- 메뉴 묶음: 여행지 월드컵(강조) · 여행지 찾기 ▾ · 나의 여행계획 · 커뮤니티 ▾ / 범주를 누르면 아래로 펼쳐지는 메뉴 패널 --%>
+  <c:set var="navExplore" value="${navKey == 'attraction' or navKey == 'charger' or navKey == 'news'}" />
+  <c:set var="navCommunity" value="${navKey == 'hotplace' or navKey == 'board' or navKey == 'notice'}" />
+  <nav class="navbar navbar-expand-xl bg-body-tertiary shadow-sm" aria-label="주요 메뉴">
     <div class="container">
       <a class="navbar-brand fw-bold" href="${root}/">EnjoyTrip</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
@@ -15,25 +18,72 @@
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav ms-auto">
-          <li class="nav-item"><a class="nav-link${navKey == 'attraction' ? ' active' : ''}" href="${root}/attraction">지역별 관광지</a></li>
-          <li class="nav-item"><a class="nav-link${navKey == 'worldcup' ? ' active' : ''}" href="${root}/worldcup">여행지 월드컵</a></li>
+        <ul class="navbar-nav nav-main">
+          <li class="nav-item">
+            <a class="nav-link nav-feature${navKey == 'worldcup' ? ' active' : ''}" href="${root}/worldcup">
+              <svg class="nav-feature-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z"/></svg>
+              여행지 월드컵<span class="nav-feature-badge">AI</span>
+            </a>
+          </li>
+          <li class="nav-item dropdown nav-mega">
+            <button type="button" class="nav-link dropdown-toggle${navExplore ? ' active' : ''}" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">여행지 찾기</button>
+            <div class="dropdown-menu mega-menu">
+              <div class="container mega-inner">
+                <div class="mega-intro"><strong>여행지 찾기</strong><p>지도에서 관광지를 찾고, 궁금한 점은 AI 안내로 물어보세요.</p></div>
+                <div class="mega-items">
+                  <a class="mega-item${navKey == 'attraction' ? ' active' : ''}" href="${root}/attraction">
+                    <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></span>
+                    <span><strong>지역별 관광지</strong><small>지도에서 관광지 찾기 · AI 여행 안내</small></span></a>
+                  <a class="mega-item${navKey == 'charger' ? ' active' : ''}" href="${root}/charger">
+                    <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+                    <span><strong>전기차 충전소</strong><small>충전소 위치와 지금 충전 가능 여부</small></span></a>
+                  <a class="mega-item${navKey == 'news' ? ' active' : ''}" href="${root}/news">
+                    <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5M8 16h3"/></svg></span>
+                    <span><strong>관광지 뉴스</strong><small>여행지 관련 최신 소식 모아 보기</small></span></a>
+                </div>
+                <a class="mega-feature" href="${root}/worldcup"><span class="mega-feature-eyebrow">추천</span><strong>어디 갈지 모르겠다면?</strong><small>여행지 월드컵으로 취향에 맞는 곳과 여행 코스를 찾아보세요 →</small></a>
+              </div>
+            </div>
+          </li>
           <li class="nav-item"><a class="nav-link${navKey == 'plan' ? ' active' : ''}" href="${root}/plan">나의 여행계획</a></li>
-          <li class="nav-item"><a class="nav-link${navKey == 'hotplace' ? ' active' : ''}" href="${root}/hotplace">핫플 자랑하기</a></li>
-          <li class="nav-item"><a class="nav-link${navKey == 'charger' ? ' active' : ''}" href="${root}/charger">전기차 충전소</a></li>
-          <li class="nav-item"><a class="nav-link${navKey == 'board' ? ' active' : ''}" href="${root}/board/list">여행정보공유</a></li>
-          <li class="nav-item"><a class="nav-link${navKey == 'notice' ? ' active' : ''}" href="${root}/board/list?type=notice">공지사항</a></li>
-          <li class="nav-item"><a class="nav-link${navKey == 'news' ? ' active' : ''}" href="${root}/news">관광지 뉴스</a></li>
+          <li class="nav-item dropdown nav-mega">
+            <button type="button" class="nav-link dropdown-toggle${navCommunity ? ' active' : ''}" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">커뮤니티</button>
+            <div class="dropdown-menu mega-menu">
+              <div class="container mega-inner">
+                <div class="mega-intro"><strong>커뮤니티</strong><p>다녀온 곳을 자랑하고, 여행 정보를 나눠요.</p></div>
+                <div class="mega-items">
+                  <a class="mega-item${navKey == 'hotplace' ? ' active' : ''}" href="${root}/hotplace">
+                    <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+                    <span><strong>핫플 자랑하기</strong><small>사진과 함께 나만 아는 장소 공유</small></span></a>
+                  <a class="mega-item${navKey == 'board' ? ' active' : ''}" href="${root}/board/list">
+                    <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5"/></svg></span>
+                    <span><strong>여행정보공유</strong><small>여행 팁과 후기 나누기</small></span></a>
+                  <a class="mega-item${navKey == 'notice' ? ' active' : ''}" href="${root}/board/list?type=notice">
+                    <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
+                    <span><strong>공지사항</strong><small>EnjoyTrip 소식과 안내</small></span></a>
+                </div>
+                <a class="mega-feature" href="${root}/hotplace"><span class="mega-feature-eyebrow">참여</span><strong>내가 찾은 핫플이 있나요?</strong><small>사진 한 장이면 위치와 날짜가 자동으로 채워져요 →</small></a>
+              </div>
+            </div>
+          </li>
         </ul>
-        <ul class="navbar-nav ms-xl-3 align-items-xl-center" id="nav-auth">
+        <ul class="navbar-nav ms-xl-auto align-items-xl-center" id="nav-auth">
           <c:choose>
             <c:when test="${not empty loginUser}">
-              <li class="nav-item"><span class="navbar-text small me-xl-2"><c:out value="${loginUser.memberName}" />님</span></li>
-              <c:if test="${loginUser.admin}">
-                <li class="nav-item"><a class="nav-link${navKey == 'attraction-regist' ? ' active' : ''}" href="${root}/attraction/regist">관광지 등록</a></li>
-              </c:if>
-              <li class="nav-item"><a class="nav-link${navKey == 'mypage' ? ' active' : ''}" href="${root}/member/mypage">마이페이지</a></li>
-              <li class="nav-item"><a class="nav-link" href="${root}/member/logout">로그아웃</a></li>
+              <li class="nav-item dropdown">
+                <button type="button" class="nav-link dropdown-toggle nav-user${navKey == 'mypage' or navKey == 'attraction-regist' ? ' active' : ''}" data-bs-toggle="dropdown" aria-expanded="false">
+                  <span class="nav-avatar" aria-hidden="true"><c:out value="${fn:substring(loginUser.memberName, 0, 1)}" /></span>
+                  <span><c:out value="${loginUser.memberName}" />님</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end nav-user-menu">
+                  <li><a class="dropdown-item${navKey == 'mypage' ? ' active' : ''}" href="${root}/member/mypage">마이페이지</a></li>
+                  <c:if test="${loginUser.admin}">
+                    <li><a class="dropdown-item${navKey == 'attraction-regist' ? ' active' : ''}" href="${root}/attraction/regist">관광지 등록 <span class="nav-admin-badge">관리자</span></a></li>
+                  </c:if>
+                  <li><hr class="dropdown-divider" /></li>
+                  <li><a class="dropdown-item" href="${root}/member/logout">로그아웃</a></li>
+                </ul>
+              </li>
             </c:when>
             <c:otherwise>
               <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="modal" data-bs-target="#signupModal">회원가입</button></li>
@@ -46,9 +96,10 @@
   </nav>
 
   <c:if test="${not empty sessionScope.flash}">
-    <div class="alert alert-info alert-dismissible fade show rounded-0 mb-0 py-2 text-center" role="status">
-      <c:out value="${sessionScope.flash}" />
-      <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="알림 닫기"></button>
+    <div class="alert alert-dismissible fade show et-flash" role="status">
+      <span class="et-flash-icon" aria-hidden="true">i</span>
+      <span><c:out value="${sessionScope.flash}" /></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="알림 닫기"></button>
     </div>
     <c:remove var="flash" scope="session" />
   </c:if>
