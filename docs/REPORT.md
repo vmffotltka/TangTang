@@ -2,14 +2,15 @@
 
 > 대상 요구사항: F1207 (단일/다중 Tool 비교), F1208 (Spring AI 장점과 한계), F1209 (AI Server 분리 설계)
 
-이 프로젝트에는 같은 기능(관광지 방문 안내)을 두 가지 구조로 구현해 두었습니다.
+이 프로젝트에는 관광지 방문 안내 기능을 두 가지 구조로 구현했고, Tool을 쓰지 않는 여행지 월드컵을 추가로 구현했습니다.
 
-| 구분 | API | 핵심 클래스 |
-| --- | --- | --- |
-| LLM 주도 방식 | `POST /api/ai/trips` | `AiTripServiceImpl` |
-| Planner 방식 (서버 주도) | `POST /api/ai/trips/planned` | `TripPlanner`, `TripPlanExecutor`, `AiTripPlannerServiceImpl` |
+| 구분 | API | 핵심 클래스 | LLM 사용 방식 |
+| --- | --- | --- | --- |
+| 관광지 AI 안내 - LLM 주도 | `POST /api/ai/trips` | `AiTripServiceImpl` | LLM이 Tool을 직접 호출 |
+| 관광지 AI 안내 - Planner (서버 주도) | `POST /api/ai/trips/planned` | `TripPlanner`, `TripPlanExecutor`, `AiTripPlannerServiceImpl` | LLM은 계획만 세우고 서버가 Tool 실행 |
+| 여행지 월드컵 | `/api/worldcup/**` | `WorldcupCandidateService`, `WorldcupAiService`, `WorldcupTournament` | 서버가 검색한 결과를 컨텍스트로 제공 (Tool 없음) |
 
-아래 분석은 두 구현을 직접 비교한 결과입니다.
+아래 분석은 세 구현을 직접 만들고 실제 모델(`gpt-4o-mini`, SSAFY GMS)로 실행해 본 결과입니다. 실행 기록은 [RESULTS.md](RESULTS.md)에 있습니다.
 
 ---
 
@@ -67,6 +68,22 @@ getAttraction(contentId) ──lat, lng──▶ getCurrentWeather(lat, lng) ─
   Tool이 많고 질문 유형이 열려 있다면 LLM 주도 방식에 서버 검증을 결합하는 것이 현실적입니다.
   화면의 AI 안내 버튼은 Planner 방식을 사용합니다.
 
+### 1.5 Tool 호출이 맞지 않는 경우 (여행지 월드컵)
+
+여행지 월드컵은 Tool을 쓰지 않습니다. 서버가 DB에서 후보를 검색하고, 그 결과를 LLM에 컨텍스트로 넘깁니다.
+
+| 비교 항목 | 검색 Tool을 LLM에 줬다면 | 현재 구조 (서버 검색 → 컨텍스트 제공) |
+| --- | --- | --- |
+| 검색 조건 | LLM이 취향을 읽고 검색어를 정함 | 취향 12개는 이미 정해진 선택값이라, 서버가 선택값별 검색어 목록으로 바로 검색 |
+| 필요한 데이터 | Tool 결과(후보 수십 곳)를 LLM이 다시 읽어야 하므로 결국 같은 데이터가 컨텍스트에 들어감 | 처음부터 상위 후보(대진 크기의 2배)만 넣음 |
+| LLM 왕복 | 검색 Tool 호출 1회 + 선택 응답 1회 이상 | 후보 선별 1회, 리포트 1회 |
+| 검증 | 검색어, 검색 횟수, 결과 사용 여부를 모두 확인해야 함 | 응답(ID 목록) 하나만 검증하면 됨 |
+| LLM 없이 동작 | 검색 자체를 LLM이 시작하므로 불가 | 검색 순위로 대진을 만들고 선택 기록으로 리포트를 작성 |
+
+- **판단 기준**: 무엇을 조회할지가 **질문에 따라 달라지면** Tool이 의미가 있습니다. 관광지 AI 안내에서 날씨 조회 여부가 질문마다 달라지는 것이 그 예입니다.
+  반대로 필요한 데이터를 **서버가 미리 알 수 있으면**, Tool 없이 서버가 조회해 넘기는 편이 단순하고 저렴하며 통제하기 쉽습니다.
+- **LLM의 역할을 좁히기**: 월드컵에서 LLM은 "주어진 후보 중 고르기"와 "선택 기록을 문장으로 해석하기"만 합니다. 대진, 순위, 취향별 횟수, 근거 문장은 모두 서버가 계산하므로 LLM이 결과를 바꿀 수 없습니다.
+
 ---
 
 ## 2. Spring AI 적용의 장점과 한계 (F1208)
@@ -74,8 +91,9 @@ getAttraction(contentId) ──lat, lng──▶ getCurrentWeather(lat, lng) ─
 ### 2.1 장점
 
 1. **벤더 독립적인 호출 구조**
-   서비스 코드는 `ChatClient`만 사용합니다. 모델 제공자는 `spring.ai.model.chat` 설정으로 고르고, OpenAI 호환 주소(`base-url`)만 바꾸면 SSAFY GMS로도 동작합니다.
+   관광지 AI 안내의 서비스 코드는 `ChatClient`만 사용합니다. 모델 제공자는 `spring.ai.model.chat` 설정으로 고르고, OpenAI 호환 주소(`base-url`)만 바꾸면 SSAFY GMS로도 동작합니다.
    AI를 끈 상태(`none`)에서도 기존 기능은 그대로 실행됩니다. (`AiConfig`의 `@ConditionalOnProperty`)
+   `ChatClient`는 `ObjectProvider`로 주입받아, AI가 꺼져 있으면 월드컵은 검색 순위로 동작하고 AI 안내는 503을 돌려줍니다.
 2. **기존 Service를 그대로 Tool로 노출**
    `@Tool`, `@ToolParam` 어노테이션만 붙이면 메서드 시그니처에서 JSON 스키마가 자동으로 만들어집니다.
    Tool 클래스는 기존 `AttractionService`, `WeatherService`에 위임만 하므로 비즈니스 로직이 중복되지 않습니다.
@@ -99,6 +117,21 @@ getAttraction(contentId) ──lat, lng──▶ getCurrentWeather(lat, lng) ─
 5. **비결정성과 비용**
    같은 입력에도 응답이 달라질 수 있어 단위 테스트는 가짜 모델로, 실제 연결은 별도 테스트(`AiLiveConnectionTest`, `-Dai.live=true`)로 나누었습니다.
    LLM 왕복마다 지연 시간과 토큰 비용이 쌓이는 점도 구조를 설계할 때 고려해야 합니다.
+6. **JSON Schema로도 막을 수 없는 조건이 있음**
+   월드컵 후보 선별은 strict JSON Schema로 개수(`minItems`, `maxItems`)와 고를 수 있는 ID(`enum`)를 강제합니다. 하지만 "원소가 서로 달라야 한다"는 조건은 이 스키마로 강제할 수 없습니다.
+   실제로 32강에서 모델이 32곳 중 1~2곳을 중복으로 고른 일이 있었습니다. 처음 구현은 중복이 하나라도 있으면 응답 전체를 버렸고, 그래서 세 번 실행해 세 번 모두 AI 추천이 적용되지 않았습니다.
+   중복만 빼고 모자란 자리를 검색 순위로 채우도록 바꾼 뒤에는 네 번 실행해 네 번 모두 적용되었습니다.
+   스키마는 **형식**을 보장할 뿐이고, **의미상의 조건**은 서버가 다시 검증하고 보정해야 합니다.
+7. **벤더 전용 옵션을 쓰는 순간 독립성이 깨짐**
+   월드컵은 스키마를 강제하려고 `OpenAiChatOptions.responseFormat`을 사용합니다. 다른 제공자로 바꾸면 이 부분은 그대로 동작하지 않습니다. 지금은 예외가 나면 검색 순위로 대체하므로 기능이 멈추지는 않지만, AI 추천은 빠집니다.
+   Planner처럼 `entity(...)`를 쓰면 벤더와 무관하지만, 형식 지시가 프롬프트에만 들어가 강제력이 약합니다. **강제력과 벤더 독립성 사이의 선택**이 필요합니다.
+8. **데이터를 줘도 표현은 틀릴 수 있음**
+   조회 결과만 근거로 쓰게 해도, 실제 응답에서 다음과 같은 표현 오류를 보았습니다.
+   - 풍속 6.2(m/s)를 "시속 6.2m"로 쓴 단위 오류 (`PlannerLiveConnectionTest`, 고정 데이터)
+   - 계절 언급이 없는 고정 소개 데이터로 실행했는데도 덧붙인 "여름철 피서지" 같은 수식어 (같은 테스트)
+   - "바람이 약하므로 기온이 낮은 편에 속하니"처럼 앞뒤가 맞지 않는 문장 (LLM 주도 방식, 실제 TourAPI·기상청 데이터)
+
+   숫자 자체는 맞게 인용했지만, 단위와 인과 관계는 프롬프트만으로 완전히 통제하기 어렵습니다. 그래서 두 기능 모두 근거 데이터(`resource`, 근거 문장)를 응답에 함께 보여 사용자가 원본을 확인할 수 있게 했습니다.
 
 ---
 
@@ -116,8 +149,12 @@ flowchart LR
     P --> T[AttractionTool / WeatherTool]
     T --> S[Service] --> D[(MySQL)]
     S --> X[TourAPI / 기상청]
+    WC[WorldcupRestController] --> WS[WorldcupService / Tournament]
+    WS --> WD[WorldcupDao] --> D
+    WS --> WA[WorldcupAiService]
   end
   P --> L[LLM API]
+  WA --> L
 ```
 
 문제점
@@ -141,9 +178,12 @@ flowchart LR
 
 | 구성 요소 | 역할 | 현재 코드에서 옮길 것 |
 | --- | --- | --- |
-| EnjoyTrip 서버 | 화면, 회원, 게시판 등 기존 기능. AI 요청은 AI Server로 전달 | `AiTripRestController` (프록시로 변경) |
-| AI Server | Planner, 프롬프트, LLM 호출, 최종 응답 생성 | `planner` 패키지, `prompts/`, `AiTripPlannerServiceImpl` |
-| EnjoyTrip MCP Server | 도메인 기능을 MCP Tool로 노출 | `tool` 패키지 (`@Tool` 메서드를 그대로 재사용) |
+| EnjoyTrip 서버 | 화면, 회원, 게시판 등 기존 기능. 월드컵 대진·순위 계산과 세션 관리. AI 요청은 AI Server로 전달 | `AiTripRestController` (프록시로 변경), `WorldcupTournament`, `WorldcupRestController` |
+| AI Server | Planner, 프롬프트, LLM 호출, 최종 응답 생성, 월드컵 후보 선별·취향 해석 | `planner` 패키지, `prompts/`, `AiTripPlannerServiceImpl`, `WorldcupAiService` |
+| EnjoyTrip MCP Server | 도메인 기능을 MCP Tool로 노출 | `tool` 패키지 (`@Tool` 메서드를 그대로 재사용), 월드컵 후보 검색(`WorldcupDao.searchCandidates`)을 검색 Tool로 추가 |
+
+월드컵의 대진 상태는 EnjoyTrip 서버에 남기고, AI Server에는 "후보 목록 → 고른 ID", "선택 기록 → 해석 문장"만 요청합니다.
+이렇게 하면 AI Server는 사용자 상태를 갖지 않아(stateless) 인스턴스를 자유롭게 늘릴 수 있고, AI Server가 멈춰도 월드컵은 검색 순위로 계속 진행됩니다.
 
 MCP(Model Context Protocol)를 선택한 이유
 
@@ -167,6 +207,6 @@ MCP(Model Context Protocol)를 선택한 이유
 ### 3.4 단계적 전환 순서
 
 1. `tool` 패키지를 MCP Server로 노출하고, 현재 서버 안에서 MCP Client로 호출하도록 바꿔 동작을 확인합니다.
-2. `planner`, `prompts`, `AiTripPlannerServiceImpl`을 별도 AI Server 프로젝트로 옮깁니다.
+2. `planner`, `prompts`, `AiTripPlannerServiceImpl`, `WorldcupAiService`를 별도 AI Server 프로젝트로 옮깁니다.
 3. `AiTripRestController`를 AI Server를 호출하는 프록시로 바꾸고, 타임아웃과 장애 시 응답을 설정합니다.
 4. 스트리밍, 캐시, 사용량 제한을 차례로 추가합니다.
