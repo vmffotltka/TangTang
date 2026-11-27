@@ -96,9 +96,10 @@
   </nav>
 
   <c:if test="${not empty sessionScope.flash}">
-    <div class="alert alert-info alert-dismissible fade show rounded-0 mb-0 py-2 text-center" role="status">
-      <c:out value="${sessionScope.flash}" />
-      <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="알림 닫기"></button>
+    <div class="alert alert-dismissible fade show et-flash" role="status">
+      <span class="et-flash-icon" aria-hidden="true">i</span>
+      <span><c:out value="${sessionScope.flash}" /></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="알림 닫기"></button>
     </div>
     <c:remove var="flash" scope="session" />
   </c:if>

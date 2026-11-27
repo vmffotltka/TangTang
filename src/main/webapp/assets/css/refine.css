@@ -100,6 +100,17 @@
 .nav-user-menu .dropdown-item.active, .nav-user-menu .dropdown-item:active { background: var(--et-primary-soft); color: var(--et-primary); }
 .nav-admin-badge { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #fff3e3; color: #a1612f; font-size: 10px; font-weight: 700; }
 
+/* ── 알림(flash) ─────────────────────────────────────
+ * 닫기 버튼: 부트스트랩이 알림 안의 닫기 버튼에 큰 여백(1.25rem 1rem)을 주는데 테마의 원형 배경과 겹쳐
+ * 가로로 긴 타원이 되고 호버 때 그 타원이 회전하던 문제 → 여백을 없애고 세로 가운데에 고정합니다. */
+.alert-dismissible .btn-close { top: 50%; right: 0.85rem; width: 1.75rem; height: 1.75rem; padding: 0; background-size: 0.65rem; transform: translateY(-50%); }
+.alert-dismissible .btn-close:hover { transform: translateY(-50%) rotate(90deg); }
+.et-flash { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 0; padding: 0.7rem 3.5rem; border: 0; border-bottom: 1px solid #d5ece2; border-radius: 0; background: linear-gradient(90deg, #ecf8f2, #f3fbf7); color: #14533f; font-size: 0.9rem; font-weight: 600; animation: et-flash-in 0.4s var(--et-ease) both; }
+.et-flash-icon { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: #176958; color: #fff; font-family: Georgia, serif; font-size: 0.8rem; font-style: italic; font-weight: 800; }
+.et-flash .btn-close { background-color: rgba(23, 105, 88, 0.1); }
+.et-flash .btn-close:hover { background-color: rgba(23, 105, 88, 0.2); }
+@keyframes et-flash-in { from { opacity: 0; transform: translateY(-6px); } }
+
 /* ── 패널 탭: 밑줄 탭 → 알약형 전환 버튼 ────────────────── */
 .app-tabs { flex-wrap: nowrap; gap: 0.25rem; margin: 0.8rem 0.9rem 0.25rem; padding: 0.25rem; border: 0 !important; border-radius: 12px; background: #f1f5f9; }
 .app-tabs .nav-item { flex: 1; min-width: 0; }
