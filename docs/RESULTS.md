@@ -17,7 +17,7 @@
 
 | 기능 | 검증 내용 | 결과 |
 | --- | --- | --- |
-| 전체 테스트 | `./mvnw test` | 145개 중 139개 통과, 0개 실패. 6개는 실제 키가 필요해 건너뛰고 따로 실행 |
+| 전체 테스트 | `./mvnw test` | 153개 중 147개 통과, 0개 실패. 6개는 실제 키가 필요해 건너뛰고 따로 실행 |
 | F1201 구조 | 패키지와 클래스의 역할 분리 | Client / Tool / Resource / Prompt를 클래스·파일 단위로 분리 |
 | F1202 연동 | AI 비활성·활성 설정, 실제 GMS 연결 | 통과 |
 | F1203 단일 Tool | Tool별 단독 테스트, 실제 모델의 Tool 호출 | 통과 |
@@ -32,7 +32,7 @@
 ./mvnw test
 ```
 
-- 145개 중 139개 통과, 실패 0개.
+- 153개 중 147개 통과, 실패 0개.
 - 건너뛴 6개는 실제 키가 있어야 하는 테스트이며, 아래 각 절에서 따로 실행했습니다.
   - `AiLiveConnectionTest` 2개 (`-Dai.live=true`)
   - `PlannerLiveConnectionTest` 3개 (`-Dai.live=true`)
@@ -170,7 +170,13 @@ Tool은 Service에만 위임하고, Service는 기존 DAO와 외부 API 클라�
 | `WorldcupTournamentTest.rejectsOtherRunsInvalidCandidatesAndStaleVotesButAllowsExactRetries` | 다른 대진·지난 경기 요청 거부, 같은 요청 재전송은 허용 | 통과 |
 | `WorldcupTournamentTest.generatesReportOnceAndKeepsAllCandidatesAndEvidence` | 리포트는 한 번만 생성하고 모든 후보와 근거 유지 | 통과 |
 | `WorldcupTournamentTest.rejectsUnsupportedSizesBeforeRetrieval` | 16·32 외의 크기는 검색 전에 거부 | 통과 |
-| `WorldcupRestControllerTest.isolatesSessionAndRejectsTamperedOrExpiredVotes` | 세션별 격리, 조작된 요청·만료 세션 거부 | 통과 |
+| `WorldcupRestControllerTest.isolatesSessionAndRejectsTamperedOrExpiredVotes` | 세션별 격리, 조작된 요청·만료 세션 거부, 되돌리기도 같은 세션·같은 월드컵에서만 | 통과 |
+| `WorldcupTournamentTest.undoesLastChoiceIncludingAcrossRoundsAndAfterTheFinal` | 같은 라운드·라운드 경계·결승 후 되돌리기, 첫 경기와 리포트 생성 후에는 거부 | 통과 |
+| `WorldcupCourseServiceTest.buildsDayCourseAroundWinnerSkippingFarPlacesAndFillingNearby` | 우승지 출발, 이동 범위 밖 제외, 근처 관광지로 보충, 같은 장소(200m 안) 중복 제외, 가까운 순 동선, 일차별 이동 거리 | 통과 |
+| `WorldcupCourseServiceTest.usesAiTitlesOnlyWhenEveryDayIsLabelled`, `shortensTripWhenThereAreNotEnoughPlaces`, `validatesRequestBeforeQueryingDatabase`, `splitsRouteEvenlyInOrder` | AI 일차 제목 사용 조건, 장소가 부족할 때 일정 단축, 입력 검증(기간·개수·ID 형식), 일차 균등 분할 | 통과 |
+| `WorldcupDaoTest.findsNearbyStoredPlacesInsideBoundsExcludingGivenIds` | 실제 DB에서 우승지 주변 범위 안의 관광지만, 제외 목록 반영 | 통과 |
+
+화면 흐름은 앱을 띄워 브라우저(Chrome 헤드리스)로 직접 조작해 확인했습니다. 1400×900, 1366×768, 390×844에서 시작·질문·확인·대결 화면이 모두 스크롤 없이 한 화면에 들어가고, 질문 수정 → 확인 화면 복귀, 이전 경기 되돌리기, 이어서 하기, 대진표 패널, 코스 만들기, 비로그인 저장 시 로그인 안내, 메뉴로 다시 들어오면 시작 화면이 뜨는 것까지 확인했습니다.
 
 실제 모델 테스트 (`WorldcupAiLiveTest`: 32강 시작 → 31경기 진행 → 리포트)
 
