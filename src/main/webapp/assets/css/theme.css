@@ -631,7 +631,47 @@ main {
   border-radius: 0.5rem;
   color: #475569;
   font-weight: 500;
+  white-space: nowrap; /* '지역별 관광지'가 두 줄로 쪼개지지 않게 */
   transition: color 0.15s, background-color 0.15s;
+}
+
+/* 1200~1439px: 메뉴가 한 줄에 들어가도록 바깥 여백과 메뉴 간격을 줄임 */
+@media (min-width: 1200px) and (max-width: 1439.98px) {
+  #header .navbar > .container {
+    max-width: none;
+    padding-inline: 1.5rem;
+  }
+
+  #header .navbar-brand {
+    font-size: 1.125rem;
+  }
+
+  #header .nav-link {
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  #header #mainNav .navbar-nav:first-child .nav-link::after {
+    right: 0.5rem;
+    left: 0.5rem;
+  }
+
+  #header .navbar-text {
+    padding-inline: 0.6rem;
+    font-size: 0.875rem;
+  }
+
+  #nav-auth [data-bs-target='#signupModal'],
+  #nav-auth [data-bs-target='#loginModal'] {
+    padding-inline: 0.85rem;
+  }
+}
+
+/* 1200~1299px에서 관리자 메뉴까지 붙으면 넘치므로 이름 표시만 숨김 (마이페이지에서 확인 가능) */
+@media (min-width: 1200px) and (max-width: 1299.98px) {
+  #nav-auth .navbar-text {
+    display: none !important;
+  }
 }
 
 #header .nav-link:hover {
