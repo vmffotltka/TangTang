@@ -21,7 +21,10 @@ import com.ssafy.enjoytrip.model.dto.AttractionDto;
 class WorldcupCandidateTest {
 
 	static Map<String, String> choices() {
-		return Map.of("landscape", "sea", "movement", "walking", "transport", "public", "setting", "nature", "activity", "sightseeing", "pace", "rest");
+		var choices = new java.util.HashMap<String, String>();
+		WorldcupPreferences.questions().forEach(q -> choices.put(q.key(), q.right().value()));
+		choices.put("transport", "public");
+		return choices;
 	}
 
 	static AttractionDto attraction(int id) {
@@ -34,8 +37,8 @@ class WorldcupCandidateTest {
 	}
 
 	@Test
-	void validatesAllSixChoicesAndUsesOnlyActualEvidence() {
-		assertEquals(6, WorldcupPreferences.parse(choices()).size());
+	void validatesAllTwelveChoicesAndUsesOnlyActualEvidence() {
+		assertEquals(12, WorldcupPreferences.parse(choices()).size());
 		assertThrows(ServiceException.class, () -> WorldcupPreferences.parse(Map.of("landscape", "sea")));
 		var invalid = new java.util.HashMap<>(choices());
 		invalid.put("transport", "train");
@@ -61,18 +64,20 @@ class WorldcupCandidateTest {
 		when(client.prompt()).thenReturn(prompt);
 		when(prompt.call()).thenReturn(response);
 		var service = new WorldcupAiService(provider, new ClassPathResource("prompts/worldcup-system.txt"));
-		var candidates = IntStream.rangeClosed(1, 10).mapToObj(i -> WorldcupPreferences.candidate(attraction(i))).toList();
+		var candidates = IntStream.rangeClosed(1, 40).mapToObj(i -> WorldcupPreferences.candidate(attraction(i))).toList();
 		var preferences = WorldcupPreferences.parse(choices());
-		when(response.content()).thenReturn("{\"ids\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"99\"]}");
-		assertTrue(service.select(preferences, candidates).isEmpty());
-		when(response.content()).thenReturn("{\"ids\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"7\"]}");
-		assertTrue(service.select(preferences, candidates).isEmpty());
+		String valid = com.ssafy.enjoytrip.util.JsonUtil.MAPPER.writeValueAsString(Map.of("ids", IntStream.rangeClosed(1, 32).mapToObj(String::valueOf).toList()));
+		when(response.content()).thenReturn(valid.replace("\"32\"", "\"99\""));
+		assertTrue(service.select(preferences, candidates, 32).isEmpty());
+		when(response.content()).thenReturn(valid.replace("\"32\"", "\"31\""));
+		assertTrue(service.select(preferences, candidates, 32).isEmpty());
 		when(response.content()).thenReturn("not json");
-		assertTrue(service.select(preferences, candidates).isEmpty());
-		when(response.content()).thenReturn("```json\n{\"ids\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\"]}\n```");
-		assertEquals(8, service.select(preferences, candidates).size());
+		assertTrue(service.select(preferences, candidates, 32).isEmpty());
+		when(response.content()).thenReturn("```json\n" + valid + "\n```");
+		assertEquals(32, service.select(preferences, candidates, 32).size());
+		assertTrue(service.select(preferences, candidates, 16).isEmpty());
 		when(provider.getIfAvailable()).thenReturn(null);
-		assertTrue(service.select(preferences, candidates).isEmpty());
+		assertTrue(service.select(preferences, candidates, 32).isEmpty());
 	}
 
 	@Test
@@ -82,15 +87,15 @@ class WorldcupCandidateTest {
 		WorldcupAiService ai = mock(WorldcupAiService.class);
 		var service = new WorldcupCandidateService(dao, regions, ai);
 		var preferences = WorldcupPreferences.parse(choices());
-		when(dao.searchCandidates(eq(""), anyList(), eq(40))).thenReturn(IntStream.rangeClosed(1, 12).mapToObj(WorldcupCandidateTest::attraction).toList());
-		when(ai.select(anyList(), anyList())).thenReturn(List.of());
-		var result = service.find(preferences, "");
-		assertEquals(8, result.candidates().size());
+		when(dao.searchCandidates(eq(""), anyList(), eq(160))).thenReturn(IntStream.rangeClosed(1, 40).mapToObj(WorldcupCandidateTest::attraction).toList());
+		when(ai.select(anyList(), anyList(), anyInt())).thenReturn(List.of());
+		var result = service.find(preferences, "", 32);
+		assertEquals(32, result.candidates().size());
 		assertEquals(4, result.alternatives().size());
 		assertFalse(result.aiUsed());
 		assertTrue(result.alternatives().stream().noneMatch(result.candidates()::contains));
-		assertThrows(ServiceException.class, () -> service.find(preferences, "99"));
-		when(dao.searchCandidates(eq(""), anyList(), eq(40))).thenReturn(List.of(attraction(1)));
-		assertEquals(422, assertThrows(ServiceException.class, () -> service.find(preferences, "")).getStatus());
+		assertThrows(ServiceException.class, () -> service.find(preferences, "99", 32));
+		when(dao.searchCandidates(eq(""), anyList(), eq(160))).thenReturn(List.of(attraction(1)));
+		assertEquals(422, assertThrows(ServiceException.class, () -> service.find(preferences, "", 32)).getStatus());
 	}
 }

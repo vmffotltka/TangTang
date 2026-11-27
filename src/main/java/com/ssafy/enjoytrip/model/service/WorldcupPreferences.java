@@ -19,7 +19,13 @@ public final class WorldcupPreferences {
 			new Question("transport", "여행지까지 가는 방법", new Option("public", "대중교통", "기차와 버스를 타고"), new Option("car", "자동차", "내 속도대로 자유롭게")),
 			new Question("setting", "머물고 싶은 분위기", new Option("nature", "자연", "초록과 물소리 가까이"), new Option("city", "도시", "거리와 문화 가까이")),
 			new Question("activity", "기억에 남는 순간", new Option("experience", "체험", "직접 해보는 즐거움"), new Option("sightseeing", "구경", "보고 느끼는 즐거움")),
-			new Question("pace", "나에게 주는 선물", new Option("shopping", "쇼핑", "마음에 드는 물건 하나"), new Option("rest", "쉼", "아무것도 서두르지 않기")));
+			new Question("pace", "나에게 주는 선물", new Option("shopping", "쇼핑", "마음에 드는 물건 하나"), new Option("rest", "쉼", "아무것도 서두르지 않기")),
+			new Question("environment", "하루를 보내는 공간", new Option("indoor", "실내", "전시관과 실내 공간 탐험"), new Option("outdoor", "야외", "하늘 아래 열린 풍경")),
+			new Question("atmosphere", "좋아하는 에너지", new Option("quiet", "한적함", "고요하게 나만의 시간"), new Option("lively", "활기", "사람과 생동감 넘치는 거리")),
+			new Question("culture", "궁금한 이야기", new Option("heritage", "역사", "오래된 이야기와 전통"), new Option("modern", "현대문화", "새로운 예술과 디자인")),
+			new Question("focus", "여행에서 남기는 것", new Option("photo", "사진", "마음에 드는 장면 한 컷"), new Option("learning", "배움", "몰랐던 이야기를 알아가기")),
+			new Question("effort", "좋아하는 활동 강도", new Option("gentle", "여유롭게", "가벼운 산책과 감상"), new Option("adventure", "도전하기", "등산과 레포츠의 성취감")),
+			new Question("interest", "눈길이 머무는 곳", new Option("architecture", "건축", "공간과 건물이 주는 인상"), new Option("garden", "정원", "꽃과 나무가 만든 풍경")));
 
 	private static final Map<String, List<String>> KEYWORDS = Map.ofEntries(
 			Map.entry("mountain", List.of("등산", "산림", "산행", "국립공원", "봉우리", "계곡", "휴양림")),
@@ -33,7 +39,19 @@ public final class WorldcupPreferences {
 			Map.entry("experience", List.of("체험", "공방", "레포츠", "레저", "만들기", "서핑")),
 			Map.entry("sightseeing", List.of("관람", "전시", "전망", "경관", "박물관", "유적")),
 			Map.entry("shopping", List.of("쇼핑", "시장", "상점", "백화점", "아울렛", "공예품")),
-			Map.entry("rest", List.of("휴식", "휴양", "쉼", "힐링", "공원", "온천", "정원")));
+			Map.entry("rest", List.of("휴식", "휴양", "쉼", "힐링", "공원", "온천", "정원")),
+			Map.entry("indoor", List.of("실내", "박물관", "미술관", "전시관", "과학관")),
+			Map.entry("outdoor", List.of("야외", "해변", "산책로", "공원", "수목원")),
+			Map.entry("quiet", List.of("고요", "한적", "조용", "명상", "휴양림")),
+			Map.entry("lively", List.of("번화", "활기", "시장", "상점", "문화거리")),
+			Map.entry("heritage", List.of("역사", "전통", "유적", "문화재", "고궁", "한옥")),
+			Map.entry("modern", List.of("현대", "디자인", "미디어", "갤러리", "미술관")),
+			Map.entry("photo", List.of("사진", "포토", "전망", "일몰", "일출")),
+			Map.entry("learning", List.of("교육", "해설", "박물관", "과학관", "학습")),
+			Map.entry("gentle", List.of("산책", "감상", "휴식", "정원", "평지")),
+			Map.entry("adventure", List.of("등산", "암벽", "래프팅", "서핑", "패러글라이딩", "짚라인")),
+			Map.entry("architecture", List.of("건축", "한옥", "건물", "성당", "고궁")),
+			Map.entry("garden", List.of("정원", "수목원", "식물원", "꽃", "나무")));
 
 	private WorldcupPreferences() {
 	}
@@ -43,7 +61,7 @@ public final class WorldcupPreferences {
 	}
 
 	public static List<Preference> parse(Map<String, String> values) {
-		if (values == null || values.size() != QUESTIONS.size()) throw ServiceException.badRequest("여섯 가지 취향을 모두 선택해주세요.");
+		if (values == null || values.size() != QUESTIONS.size()) throw ServiceException.badRequest(QUESTIONS.size() + "가지 취향을 모두 선택해주세요.");
 		List<Preference> result = new ArrayList<>();
 		for (Question question : QUESTIONS) {
 			String value = values.get(question.key());

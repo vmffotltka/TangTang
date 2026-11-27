@@ -15,7 +15,7 @@ public final class WorldcupDto {
 	public record Question(String key, String label, Option left, Option right) {
 	}
 
-	public record StartRequest(Map<String, String> preferences, String sidoCode) {
+	public record StartRequest(Map<String, String> preferences, String sidoCode, Integer size) {
 	}
 
 	public record Preference(String key, String label, String value, String choice) {
@@ -36,7 +36,7 @@ public final class WorldcupDto {
 	public record Match(int roundSize, Candidate left, Candidate right, Candidate winner) {
 	}
 
-	public record State(String id, List<Preference> preferences, int completedMatches, int roundSize, int matchNumber, Candidate left, Candidate right, Candidate winner, boolean aiUsed, String notice) {
+	public record State(String id, List<Preference> preferences, int size, int completedMatches, int roundSize, int matchNumber, Candidate left, Candidate right, Candidate winner, boolean aiUsed, String notice) {
 	}
 
 	public record Standing(int rank, Candidate candidate, int wins) {
@@ -48,6 +48,6 @@ public final class WorldcupDto {
 	public record Narrative(String headline, String summary, boolean aiUsed) {
 	}
 
-	public record Report(String id, String createdAt, List<Preference> preferences, Candidate winner, List<Standing> standings, List<Candidate> alternatives, List<Match> matches, List<Trait> traits, String headline, String summary, boolean aiUsed, boolean selectionAiUsed, String notice) {
+	public record Report(String id, String createdAt, int size, List<Preference> preferences, Candidate winner, List<Standing> standings, List<Candidate> alternatives, List<Match> matches, List<Trait> traits, String headline, String summary, boolean aiUsed, boolean selectionAiUsed, String notice) {
 	}
 }
