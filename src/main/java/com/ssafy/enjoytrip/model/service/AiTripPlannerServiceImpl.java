@@ -53,9 +53,13 @@ public class AiTripPlannerServiceImpl implements AiTripPlannerService {
 	private record Prepared(ChatClient client, String question, TripPlan plan, AiTripResourceDto resource, long started, long planned, long fetched) {
 	}
 
+	/** 관광지와 무관한 질문에 대한 안내. 근거 없이 관광지 설명으로 대신 채우지 않도록 서버가 정해진 문구로 답합니다. */
+	static final String OFF_TOPIC_ANSWER = "이 질문은 관광지 정보로는 답하기 어려워요. 이 장소에 대해 궁금한 점을 물어봐 주세요. (예: \"지금 가면 춥지 않을까요?\", \"어떤 곳인가요?\")";
+
 	@Override
 	public AiTripPlanResponseDto guide(AiTripRequestDto request) {
 		Prepared p = prepare(request);
+		if (p.plan().isOffTopic()) return offTopic(p);
 		String answer;
 		try {
 			answer = p.client().prompt().system(answerPrompt).user(userMessage(p.question(), p.resource())).call().content();
@@ -68,6 +72,10 @@ public class AiTripPlannerServiceImpl implements AiTripPlannerService {
 	@Override
 	public AiTripPlanResponseDto guideStream(AiTripRequestDto request, Consumer<AiTripPlanResponseDto> onPrepared, Consumer<String> onDelta) {
 		Prepared p = prepare(request);
+		if (p.plan().isOffTopic()) {
+			onPrepared.accept(new AiTripPlanResponseDto(null, view(p.plan()), null));
+			return offTopic(p);
+		}
 		// 조회가 끝나면 계획과 조회 결과를 먼저 보내, 답변이 생성되는 동안에도 화면에 근거가 보이게 합니다.
 		onPrepared.accept(new AiTripPlanResponseDto(null, view(p.plan()), p.resource()));
 		StringBuilder answer = new StringBuilder();
@@ -98,8 +106,14 @@ public class AiTripPlannerServiceImpl implements AiTripPlannerService {
 		// 질문이 없으면 분석할 내용이 없으므로 LLM 계획 호출을 생략합니다.
 		TripPlan plan = emptyQuestion ? TripPlan.forEmptyQuestion() : planner.plan(client, question);
 		long planned = System.nanoTime();
-		AiTripResourceDto resource = executor.execute(plan, request.contentId());
+		// 관광지와 무관한 질문이면 조회하지 않습니다.
+		AiTripResourceDto resource = plan.isOffTopic() ? null : executor.execute(plan, request.contentId());
 		return new Prepared(client, question, plan, resource, started, planned, System.nanoTime());
+	}
+
+	private AiTripPlanResponseDto offTopic(Prepared p) {
+		log.info("AI 안내: 관광지와 무관한 질문이라 조회 없이 안내했습니다. (계획 {}ms)", ms(p.started(), p.planned()));
+		return new AiTripPlanResponseDto(OFF_TOPIC_ANSWER, view(p.plan()), null);
 	}
 
 	private AiTripPlanResponseDto finish(Prepared p, String answer) {
