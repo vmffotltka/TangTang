@@ -200,6 +200,9 @@ F1206 Planner 구조:
 # AI 관련 단위 테스트 (LLM 키 불필요, MySQL 필요)
 ./mvnw test -Dtest="TripPlannerTest,TripPlanExecutorTest,AiTripPlannerServiceTest,AiTripServiceTest,AiConfigTest,AttractionToolTest,WeatherToolTest,AiTripRestControllerTest"
 
-# 실제 LLM·Tool 연결 확인 (AI 환경변수 설정 후)
+# 실제 LLM·Tool 연결 확인 (AI 환경변수 설정 후, 공공데이터 키도 필요)
 ./mvnw test -Dtest=AiLiveConnectionTest -Dai.live=true
+
+# 실제 LLM으로 Planner 확인 (AI 환경변수만 필요, 관광지·날씨는 고정 데이터 사용)
+./mvnw test -Dtest=PlannerLiveConnectionTest -Dai.live=true
 ```

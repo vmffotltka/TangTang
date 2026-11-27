@@ -99,6 +99,13 @@ class AiTripPlannerServiceTest {
 	}
 
 	@Test
+	void replacesSourceLinesWrittenByModel() throws Exception {
+		var model = new StubChatModel("{\"steps\":[\"ATTRACTION\"],\"reason\":\"\"}", "해운대해수욕장은 넓은 해변입니다.\n\n출처는 서버가 덧붙입니다.\n출처: 기상청");
+		var result = service(model).guide(new AiTripRequestDto("126081", "어떤 곳인가요?"));
+		assertEquals("해운대해수욕장은 넓은 해변입니다.\n\n출처: 한국관광공사 TourAPI", result.answer());
+	}
+
+	@Test
 	void rejectsEmptyAnswer() throws Exception {
 		var model = new StubChatModel("{\"steps\":[\"ATTRACTION\"],\"reason\":\"\"}", " ");
 		assertEquals(502, assertThrows(ServiceException.class, () -> service(model).guide(new AiTripRequestDto("126081", null))).getStatus());

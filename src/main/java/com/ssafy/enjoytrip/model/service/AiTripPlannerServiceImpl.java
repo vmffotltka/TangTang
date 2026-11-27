@@ -2,6 +2,7 @@ package com.ssafy.enjoytrip.model.service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.ObjectProvider;
@@ -63,8 +64,14 @@ public class AiTripPlannerServiceImpl implements AiTripPlannerService {
 		} catch (RuntimeException e) {
 			throw new ServiceException(502, "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해주세요.", e);
 		}
-		if (answer == null || answer.isBlank()) throw new ServiceException(502, "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
-		return new AiTripPlanResponseDto(answer.strip() + "\n\n출처: " + sources(plan), view(plan), resource);
+		String body = answer == null ? "" : withoutSourceLines(answer);
+		if (body.isBlank()) throw new ServiceException(502, "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해주세요.");
+		return new AiTripPlanResponseDto(body + "\n\n출처: " + sources(plan), view(plan), resource);
+	}
+
+	/** 출처는 실제 실행한 단계로 서버가 붙이므로, 모델이 임의로 쓴 출처 문장은 지웁니다. */
+	private static String withoutSourceLines(String answer) {
+		return answer.lines().filter(line -> !line.strip().startsWith("출처")).collect(Collectors.joining("\n")).strip();
 	}
 
 	private static String userMessage(String question, AiTripResourceDto resource) {
