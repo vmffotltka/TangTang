@@ -267,7 +267,26 @@
 .wc-route-dot circle { stroke: #fff; stroke-width: 2; }
 .wc-route-dot text { fill: #fff; font-size: 11px; font-weight: 800; }
 .wc-route-dot { animation: wc-fade .4s .3s both; }
-.wc-course-save { border: 1px solid #e3e9e0; border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+.wc-course-save { border: 1px solid #e3e9e0; border-radius: 16px; padding: 16px; display: grid; gap: 10px; scroll-margin-top: calc(var(--wc-header) + 16px); }
+.wc-course-result { scroll-margin-top: calc(var(--wc-header) + 16px); }
+/* 코스를 만들었다는 것이 바로 보이도록 결과 맨 위에 큰 완료 배너 */
+.wc-course-done { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding: 20px 24px; border-radius: 20px; background: linear-gradient(135deg, #176958, #2a8a72); color: #fff; box-shadow: 0 20px 40px -24px #176958; animation: wc-pop-in .5s var(--et-ease) both; }
+.wc-course-done-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--wc-green); font-size: 24px; font-weight: 800; animation: wc-check .5s var(--et-ease) .15s both; }
+.wc-course-done-text { flex: 1; min-width: 0; }
+.wc-course-done-text strong { display: block; font-size: clamp(20px, 2vw, 26px); font-weight: 800; letter-spacing: -.03em; }
+.wc-course-done-text small { color: #d4ece1; font-size: 14px; }
+.wc-course-done .wc-primary { background: #fff; color: var(--wc-dark); box-shadow: none; }
+.wc-course-done .wc-primary:hover { background: #eaf6ef; color: var(--wc-dark); }
+.wc-course-done-saved { padding: 10px 16px; border-radius: 12px; background: rgba(255, 255, 255, .18); font-size: 14px; font-weight: 700; }
+.wc-course-save-title { color: var(--wc-dark); font-size: 16px; font-weight: 800; }
+.wc-course-save-msg { margin: 0; color: #5f6f65; font-size: 13px; line-height: 1.6; }
+.wc-course-save.is-saved { justify-items: center; border-color: #9fd0b8; background: #effaf4; text-align: center; animation: wc-pop-in .45s var(--et-ease) both; }
+.wc-course-save.is-saved .wc-primary { width: 100%; }
+.wc-course-saved-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--wc-green); color: #fff; font-size: 26px; font-weight: 800; animation: wc-check .5s var(--et-ease) both; }
+@media (max-width: 600px) {
+  .wc-course-done { flex-wrap: wrap; padding: 18px; }
+  .wc-course-done .wc-primary { width: 100%; }
+}
 .wc-course-save label { font-size: 12px; font-weight: 700; color: #4d6157; }
 
 /* ── 반응형 ── */

@@ -581,6 +581,21 @@ function applySharedPlan() {
   showFormTab();
 }
 
+// 다른 화면(여행지 월드컵 코스 저장)에서 plan?saved={id} 로 들어오면 저장 목록 탭을 열고 그 계획을 강조합니다.
+let highlightPlanId = null;
+
+function applySavedFocus() {
+  const id = Number(new URLSearchParams(location.search).get('saved'));
+  if (!id) return;
+  history.replaceState(null, '', location.pathname); // 새로고침해도 다시 강조하지 않도록
+  if (!getPlans().some((p) => p.id === id)) return;
+  highlightPlanId = id;
+  renderSavedPlans();
+  bootstrap.Tab.getOrCreateInstance(document.getElementById('tab-saved')).show();
+  document.getElementById('saved-plans-banner').hidden = false;
+  requestAnimationFrame(() => document.querySelector(`#saved-plans [data-plan-id="${id}"]`)?.scrollIntoView({ block: 'nearest' }));
+}
+
 function renderSavedPlans() {
   const container = document.getElementById('saved-plans');
   const plans = [...getPlans()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -608,7 +623,8 @@ function renderSavedPlans() {
         : plan.places.map((p) => p.title).join(' → ');
 
       return `
-        <article class="card ${plan.id === editingPlanId ? 'border-primary' : ''}">
+        <article class="card ${plan.id === editingPlanId ? 'border-primary' : ''}${plan.id === highlightPlanId ? ' saved-plan-new' : ''}" data-plan-id="${plan.id}">
+          ${plan.id === highlightPlanId ? '<span class="saved-plan-new-badge">✨ 방금 저장한 코스</span>' : ''}
           <div class="card-body">
             <div class="d-flex justify-content-between gap-2">
               <h4 class="h6 card-title fw-bold mb-1">${escapeHtml(plan.title)}</h4>
@@ -762,6 +778,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     map.setCenter(new kakao.maps.LatLng(Number(item.dataset.lat), Number(item.dataset.lng)));
   });
   refresh();
+  applySavedFocus();
 
   initMapAppLayout(() => map);
   const mapContainer = document.getElementById('map');

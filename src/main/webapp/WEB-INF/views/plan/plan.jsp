@@ -150,6 +150,10 @@
 
         <div class="tab-pane fade app-panel-pad" id="pane-saved" role="tabpanel" aria-labelledby="tab-saved" tabindex="0">
           <h3 class="visually-hidden">저장한 여행계획</h3>
+          <p id="saved-plans-banner" class="et-notice et-notice-success" role="status" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+            <span>여행지 월드컵에서 만든 코스를 저장했어요. <strong>불러오기</strong>를 누르면 지도에서 동선과 일차별 일정을 볼 수 있어요.</span>
+          </p>
           <div id="saved-plans" class="d-grid gap-2"></div>
         </div>
       </div>
@@ -159,6 +163,6 @@
   <%@ include file="/WEB-INF/views/include/footer.jspf" %>
   <%@ include file="/WEB-INF/views/include/scripts.jspf" %>
   <%@ include file="/WEB-INF/views/include/map-scripts.jspf" %>
-  <script src="${root}/assets/js/plan.js"></script>
+  <script src="${root}/assets/js/plan.js?v=20261127-2"></script>
 </body>
 </html>

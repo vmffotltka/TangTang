@@ -19,7 +19,7 @@
           <h1 id="home-title">어디 갈지 고민될 땐,<br /><em>둘 중 하나</em>만 고르세요</h1>
           <p>취향 질문에 답하고 여행지 대결을 하다 보면 <br />내 취향에 맞는 여행지와 일차별 여행 코스가 완성돼요.</p>
           <div class="home-cta">
-            <a class="home-btn-primary" href="${root}/worldcup">여행지 월드컵 시작하기 <span aria-hidden="true">→</span></a>
+            <a class="home-btn-primary" href="${root}/worldcup?start=1">여행지 월드컵 시작하기 <span aria-hidden="true">→</span></a>
             <a class="home-btn-ghost" href="${root}/attraction">관광지 둘러보기</a>
           </div>
           <ul class="home-stats">
@@ -30,7 +30,7 @@
         </div>
 
         <%-- 오른쪽: 실제 질문처럼 둘 중 하나를 고르는 모습을 미리 보여 주는 카드 (장식) --%>
-        <a class="home-vs" href="${root}/worldcup" aria-label="여행지 월드컵 미리보기 - 시작하기">
+        <a class="home-vs" href="${root}/worldcup?start=1" aria-label="여행지 월드컵 미리보기 - 시작하기">
           <span class="home-vs-top"><span class="home-vs-step" id="home-vs-step">QUESTION 01</span><span class="home-vs-live"><i></i>미리보기</span></span>
           <strong class="home-vs-q" id="home-vs-q">더 좋아하는 풍경</strong>
           <span class="home-vs-pair" id="home-vs-pair">
@@ -68,7 +68,7 @@
           <p>우승지와 취향 리포트, 일차별 동선까지 한 번에 받아 저장해요.</p>
         </li>
       </ol>
-      <div class="text-center"><a class="home-btn-dark" href="${root}/worldcup">지금 해 보기 <span aria-hidden="true">→</span></a></div>
+      <div class="text-center"><a class="home-btn-dark" href="${root}/worldcup?start=1">지금 해 보기 <span aria-hidden="true">→</span></a></div>
     </section>
 
     <%-- 3. 다른 기능 --%>
