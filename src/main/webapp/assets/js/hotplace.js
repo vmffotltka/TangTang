@@ -171,8 +171,10 @@ function getPickedMarkerImage() {
   return pickedMarkerImage;
 }
 
-function setLocationText(text) {
-  document.getElementById('hp-location').textContent = text;
+function setLocationText(text, isSet = false) {
+  const location = document.getElementById('hp-location');
+  location.textContent = text;
+  location.classList.toggle('is-set', isSet); // 위치를 정했으면 강조 (refine.css)
 }
 
 // 지도 클릭 / 사진 GPS / 장소 검색으로 위치 선택 → 마커 + 주소 조회
@@ -194,7 +196,7 @@ function selectPosition(lat, lng) {
   const { Status } = kakao.maps.services;
 
   const done = () => {
-    setLocationText(selected.roadAddr || selected.jibunAddr || `위도 ${lat.toFixed(5)}, 경도 ${lng.toFixed(5)}`);
+    setLocationText(selected.roadAddr || selected.jibunAddr || `위도 ${lat.toFixed(5)}, 경도 ${lng.toFixed(5)}`, true);
     openInfo({
       lat,
       lng,
@@ -594,7 +596,7 @@ function renderHotplaces() {
   document.getElementById('hotplace-count').textContent = hotplaces.length;
   const list = document.getElementById('hotplace-list');
   if (hotplaces.length === 0) {
-    list.innerHTML = '<p class="small text-secondary border rounded p-3 m-3 text-center">아직 등록된 핫플이 없어요.<br />첫 번째 핫플을 자랑해보세요!</p>';
+    list.innerHTML = '<div class="et-empty m-3"><span class="et-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/></svg></span><strong>아직 등록된 핫플이 없어요</strong>첫 번째 핫플을 자랑해 보세요!</div>';
     return;
   }
 

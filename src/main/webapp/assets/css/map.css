@@ -1102,6 +1102,10 @@
   animation: ai-rise 0.5s 0.2s var(--et-ease, ease) both;
 }
 
+.detail-ai-meta.is-empty {
+  display: none;
+}
+
 .detail-ai-plan {
   display: flex;
   flex-wrap: wrap;
