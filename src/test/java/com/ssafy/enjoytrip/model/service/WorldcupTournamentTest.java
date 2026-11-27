@@ -77,6 +77,49 @@ class WorldcupTournamentTest {
 	}
 
 	@Test
+	void undoesLastChoiceIncludingAcrossRoundsAndAfterTheFinal() {
+		var tournament = tournament(16);
+		String id = tournament.state().id();
+		assertEquals(409, assertThrows(ServiceException.class, () -> tournament.undo(new UndoRequest(id))).getStatus(), "첫 경기에서는 되돌릴 선택이 없습니다.");
+
+		// 같은 라운드 안에서 되돌리기
+		tournament.choose(new VoteRequest(id, 0, "2"));
+		State back = tournament.undo(new UndoRequest(id));
+		assertEquals(0, back.completedMatches());
+		assertEquals(List.of("1", "2"), List.of(back.left().contentId(), back.right().contentId()));
+
+		// 16강 마지막 경기 선택 후 되돌리면 16강 8경기로 돌아갑니다.
+		for (int i = 0; i < 8; i++) {
+			State s = tournament.state();
+			tournament.choose(new VoteRequest(id, i, s.right().contentId()));
+		}
+		assertEquals(8, tournament.state().roundSize());
+		back = tournament.undo(new UndoRequest(id));
+		assertEquals(16, back.roundSize());
+		assertEquals(8, back.matchNumber());
+		assertEquals(List.of("15", "16"), List.of(back.left().contentId(), back.right().contentId()));
+		assertNull(back.bracket().get(1).matches().getLast().right(), "되돌린 경기의 승자는 다음 라운드에서 빠집니다.");
+		tournament.choose(new VoteRequest(id, 7, "15"));
+		BracketMatch lastQuarter = tournament.state().bracket().get(1).matches().getLast();
+		assertEquals(List.of("14", "15"), List.of(lastQuarter.left().contentId(), lastQuarter.right().contentId()), "다시 고른 승자가 다음 라운드에 들어갑니다.");
+
+		// 결승까지 고른 뒤 되돌리면 결승으로 돌아갑니다.
+		for (int i = 8; i < 15; i++) {
+			State s = tournament.state();
+			tournament.choose(new VoteRequest(id, i, s.left().contentId()));
+		}
+		assertNotNull(tournament.state().winner());
+		back = tournament.undo(new UndoRequest(id));
+		assertNull(back.winner());
+		assertEquals(2, back.roundSize());
+		assertEquals(14, back.completedMatches());
+
+		assertEquals(409, assertThrows(ServiceException.class, () -> tournament.undo(new UndoRequest("other"))).getStatus());
+		tournament.report(mock(Report.class));
+		assertEquals(409, assertThrows(ServiceException.class, () -> tournament.undo(new UndoRequest(id))).getStatus(), "리포트를 만든 뒤에는 되돌릴 수 없습니다.");
+	}
+
+	@Test
 	void rejectsOtherRunsInvalidCandidatesAndStaleVotesButAllowsExactRetries() {
 		var tournament = tournament(16);
 		String id = tournament.id();

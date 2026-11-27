@@ -87,7 +87,7 @@ public final class WorldcupPreferences {
 					int index = text.indexOf(keyword);
 					if (index < 0) continue;
 					String quote = text.substring(Math.max(0, index - 30), Math.min(text.length(), index + keyword.length() + 75));
-					evidence.add(new Evidence(option.value(), option.label(), quote));
+					evidence.add(new Evidence(option.value(), option.label(), quote, keyword));
 					break;
 				}
 			}

@@ -65,7 +65,7 @@ public class WorldcupTournament {
 
 	private static BracketSlot slot(List<Candidate> entrants, int index) {
 		Candidate candidate = index < entrants.size() ? entrants.get(index) : null;
-		return candidate == null ? null : new BracketSlot(candidate.contentId(), candidate.title());
+		return candidate == null ? null : new BracketSlot(candidate.contentId(), candidate.title(), candidate.image());
 	}
 
 	public static String roundLabel(int roundSize) {
@@ -88,6 +88,30 @@ public class WorldcupTournament {
 			round = List.copyOf(nextRound);
 			nextRound.clear();
 			offset = 0;
+		}
+		return state();
+	}
+
+	/** 마지막 경기 선택을 취소하고 그 경기로 돌아갑니다. 리포트를 만든 뒤에는 결과가 바뀌지 않도록 막습니다. */
+	public synchronized State undo(UndoRequest request) {
+		if (request == null || !id.equals(request.id())) throw conflict("다른 월드컵이 시작되었어요. 현재 대진을 다시 불러와주세요.");
+		if (report != null) throw conflict("리포트를 만든 뒤에는 되돌릴 수 없어요.");
+		if (matches.isEmpty()) throw conflict("첫 경기라서 되돌릴 선택이 없어요.");
+		Match last = matches.removeLast();
+		if (offset == 0) {
+			// 마지막 선택으로 라운드가 넘어갔거나 우승이 정해졌으므로, 그 라운드를 경기 기록으로 다시 만듭니다.
+			List<Match> sameRound = matches.stream().filter(m -> m.roundSize() == last.roundSize()).toList();
+			List<Candidate> entrants = new ArrayList<>();
+			sameRound.forEach(m -> { entrants.add(m.left()); entrants.add(m.right()); });
+			entrants.add(last.left());
+			entrants.add(last.right());
+			round = List.copyOf(entrants);
+			nextRound.clear();
+			sameRound.forEach(m -> nextRound.add(m.winner()));
+			offset = sameRound.size() * 2;
+		} else {
+			nextRound.removeLast();
+			offset -= 2;
 		}
 		return state();
 	}

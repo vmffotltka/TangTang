@@ -26,4 +26,15 @@ class WorldcupDaoTest {
 		assertTrue(worldcupDao.searchCandidates("99", List.of("바다"), 8, false).isEmpty());
 		assertEquals(8, worldcupDao.searchCandidates("", List.of(), 8, true).size());
 	}
+
+	@Test
+	void findsNearbyStoredPlacesInsideBoundsExcludingGivenIds() {
+		double lat = 35.1587, lng = 129.1604, dLat = 0.09, dLng = 0.11; // 해운대 주변 약 10km
+		var places = worldcupDao.findNearby(lat, lng, dLat, dLng, List.of(), 6);
+		assertEquals(6, places.size());
+		assertTrue(places.stream().allMatch(a -> Math.abs(a.getLat() - lat) <= dLat && Math.abs(a.getLng() - lng) <= dLng));
+		assertTrue(places.stream().allMatch(a -> List.of("12", "14", "28").contains(a.getContentTypeId())));
+		var excluded = places.stream().map(a -> a.getContentId()).toList();
+		assertTrue(worldcupDao.findNearby(lat, lng, dLat, dLng, excluded, 6).stream().noneMatch(a -> excluded.contains(a.getContentId())));
+	}
 }

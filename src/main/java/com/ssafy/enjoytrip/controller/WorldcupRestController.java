@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.enjoytrip.exception.ServiceException;
 import com.ssafy.enjoytrip.model.dto.WorldcupDto.*;
+import com.ssafy.enjoytrip.model.service.WorldcupCourseService;
 import com.ssafy.enjoytrip.model.service.WorldcupPreferences;
 import com.ssafy.enjoytrip.model.service.WorldcupService;
 import com.ssafy.enjoytrip.model.service.WorldcupTournament;
@@ -25,6 +26,7 @@ public class WorldcupRestController {
 
 	private static final String SESSION_KEY = "worldcup.current";
 	private final WorldcupService worldcupService;
+	private final WorldcupCourseService courseService;
 
 	@GetMapping("/options")
 	public List<Question> options() {
@@ -53,6 +55,19 @@ public class WorldcupRestController {
 		synchronized (session) {
 			return required(session).choose(request);
 		}
+	}
+
+	@PostMapping("/undo")
+	public State undo(@RequestBody UndoRequest request, HttpSession session) {
+		synchronized (session) {
+			return required(session).undo(request);
+		}
+	}
+
+	/** 우선순위 순서의 관광지로 일차별 여행 코스를 만듭니다. 리포트를 브라우저에서 다시 열어도 쓸 수 있도록 세션에 의존하지 않습니다. */
+	@PostMapping("/course")
+	public Course course(@RequestBody CourseRequest request) {
+		return courseService.plan(request);
 	}
 
 	@PostMapping("/report")
