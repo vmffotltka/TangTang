@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.enjoytrip.model.dao.WorldcupDao">
+
+  <!-- 구조화된 지역 조건 + 취향 검색어로 근거를 검색합니다. 모델에 SQL 실행 권한은 주지 않습니다. -->
+  <select id="searchCandidates" resultMap="com.ssafy.enjoytrip.model.dao.AttractionDao.attractionMap">
+    select content_id, content_type_id, title, addr, first_image, latitude, longitude, source, left(overview, 1200) as overview,
+      (0
+      <foreach collection="keywords" item="keyword">
+        + case when concat(title, ' ', ifnull(overview, '')) like concat('%', #{keyword}, '%') then 1 else 0 end
+      </foreach>) as relevance
+    from attraction
+    where content_type_id in ('12', '14', '28', '38')
+      and title != '' and latitude between 33 and 39 and longitude between 124 and 132
+    <if test="sidoCode != null and sidoCode != ''">and sido_code = #{sidoCode}</if>
+    order by relevance desc, (ifnull(overview, '') != '') desc, (first_image != '') desc, content_id
+    limit #{limit}
+  </select>
+</mapper>
