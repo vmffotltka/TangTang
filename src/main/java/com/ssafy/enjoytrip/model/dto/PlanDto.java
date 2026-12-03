@@ -7,7 +7,7 @@ import java.util.List;
 import lombok.Data;
 
 /**
- * 여행계획 (trip_plan + 여행지 목록) - JSON 필드 이름은 plan.js 가 쓰는 이름과 같습니다.
+ * 여행계획 (trip_plan + 여행지 목록) - JSON 필드 이름은 Vue 화면(PlanView.vue)이 쓰는 이름과 같습니다.
  * { id, title, startDate, endDate, budget, memo, places, totalDistance, writer, createdAt, updatedAt }
  */
 @Data

@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * 나의 여행계획 API (F104) - 로그인한 회원의 계획만 (LoginInterceptor: /api/plans/**)
- * 저장 · 수정 응답은 { plan, created } (plan.js 가 쓰는 형식)
+ * 저장 · 수정 응답은 { plan, created } (PlanView.vue 가 쓰는 형식)
  */
 @RestController
 @RequestMapping("/api/plans")

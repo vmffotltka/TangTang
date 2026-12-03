@@ -12,7 +12,7 @@ export const describeWeather = ({ sky, pty }) => PTY_TYPES[pty] ?? SKY_TYPES[sky
 export const formatTemp = (value) => (Number.isFinite(value) ? `${Math.round(value)}°` : '-')
 
 // 'YYYY-MM-DD' → '10/2(금)'
-function formatDayLabel(date) {
+export function formatDayLabel(date) {
   const [y, m, d] = date.split('-').map(Number)
   return `${m}/${d}(${'일월화수목금토'[new Date(y, m - 1, d).getDay()]})`
 }
