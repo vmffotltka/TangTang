@@ -102,7 +102,8 @@ function lightenColor(hex, amount) {
 // 핀 끝 위치 (viewBox 36x48 에서 (18, 44.5))
 const PIN_TIP_Y = 44.5 / 48
 
-function pinSvg(color, iconMarkup, { width, height }) {
+/** 색 핀 SVG (iconMarkup: 16x16 흰색 아이콘 path) */
+export function pinSvg(color, iconMarkup, { width, height }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 36 48">
     <defs>
       <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
@@ -120,6 +121,15 @@ function pinSvg(color, iconMarkup, { width, height }) {
   </svg>`
 }
 
+/** SVG 문자열 → 카카오 마커 이미지 (핀 끝이 좌표에 오도록) */
+export function svgMarkerImage(svg, width, height) {
+  return new kakao.maps.MarkerImage(
+    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+    new kakao.maps.Size(width, height),
+    { offset: new kakao.maps.Point(width / 2, Math.round(height * PIN_TIP_Y)) },
+  )
+}
+
 const markerImages = {}
 
 /** 콘텐츠 유형 색상 핀 + 흰색 아이콘 마커 이미지. large: 선택된 곳, small: 보조 표시 */
@@ -128,12 +138,7 @@ export function getMarkerImage(contentTypeId, { large = false, small = false } =
   const key = `${contentTypeId}.${size}`
   if (!markerImages[key]) {
     const [width, height] = { large: [45, 60], small: [25, 33], normal: [33, 44] }[size]
-    const svg = pinSvg(typeColor(contentTypeId), typeIconPaths(contentTypeId), { width, height })
-    markerImages[key] = new kakao.maps.MarkerImage(
-      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
-      new kakao.maps.Size(width, height),
-      { offset: new kakao.maps.Point(width / 2, Math.round(height * PIN_TIP_Y)) },
-    )
+    markerImages[key] = svgMarkerImage(pinSvg(typeColor(contentTypeId), typeIconPaths(contentTypeId), { width, height }), width, height)
   }
   return markerImages[key]
 }
