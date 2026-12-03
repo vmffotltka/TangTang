@@ -52,3 +52,7 @@
 
 /* 버튼 모양 메뉴 항목 (로그아웃) */
 .dropdown-item { cursor: pointer; }
+
+/* ---------- 화면 위쪽 진행 표시줄 (nprogress) ---------- */
+#nprogress .bar { background: var(--bs-primary); height: 3px; z-index: 2000; }
+#nprogress .peg { box-shadow: 0 0 10px var(--bs-primary), 0 0 5px var(--bs-primary); }

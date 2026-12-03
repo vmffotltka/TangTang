@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { Collapse, Dropdown } from 'bootstrap'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
+import { doneProgress, startProgress } from '@/utils/progress'
 import HomeView from '@/views/HomeView.vue'
 
 // 게시판 종류 (URL 의 :type) - board: 여행정보공유, notice: 공지사항, qna: QnA
@@ -22,12 +23,13 @@ const routes = [
   // 회원
   { path: '/mypage', name: 'mypage', component: () => import('@/views/member/MyPageView.vue'), meta: { title: '마이페이지', requiresAuth: true } },
 
+  { path: '/charger', name: 'charger', component: () => import('@/views/charger/ChargerView.vue'), meta: { title: '전기차 충전소', nav: 'explore', fullBleed: true } },
+
   // 아직 Vue 로 옮기지 않은 화면 (2단계에서 전환)
   ...[
     ['/worldcup', 'worldcup', '여행지 월드컵', 'worldcup'],
     ['/plan', 'plan', '나의 여행계획', 'plan'],
     ['/hotplace', 'hotplace', '핫플 자랑하기', 'community'],
-    ['/charger', 'charger', '전기차 충전소', 'explore'],
     ['/news', 'news', '관광지 뉴스', 'explore'],
   ].map(([path, name, title, nav]) => ({
     path, name, component: () => import('@/views/ComingSoonView.vue'), meta: { title, nav },
@@ -46,6 +48,13 @@ const router = createRouter({
   routes,
   scrollBehavior: (to, from, saved) => saved ?? (to.hash ? { el: to.hash } : { top: 0 }),
 })
+
+// 화면을 옮기는 동안 위쪽 진행 표시줄 (화면 코드를 내려받는 동안)
+router.beforeEach(() => {
+  startProgress()
+})
+router.afterEach(() => doneProgress())
+router.onError(() => doneProgress())
 
 // 로그인이 필요한 화면: 로그인 모달을 띄우고, 로그인하면 원래 가려던 화면으로
 router.beforeEach((to, from) => {
