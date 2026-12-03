@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue'
 const SERVER_CONTEXT = '/enjoytrip'
 
 // 아직 JSP 인 화면과 그 정적 파일 (2단계에서 Vue 로 옮기면 지움)
-const LEGACY_PAGES = `^${SERVER_CONTEXT}/(plan|hotplace|news|worldcup|attraction/(regist|delete)|assets)(/|$|\\?)`
+const LEGACY_PAGES = `^${SERVER_CONTEXT}/(plan|hotplace|worldcup|assets)(/|$|\\?)`
 
 export default defineConfig({
   plugins: [vue()],

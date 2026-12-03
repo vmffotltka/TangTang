@@ -43,3 +43,11 @@ export const fetchDetail = (contentId) =>
 /** 한국관광공사 추천 사진 (F112) - keyword 예: '부산 해운대구' */
 export const fetchGallery = (keyword, limit = 12) =>
   cached(`gallery.${keyword}.${limit}`, () => get('/api/attractions/gallery', { keyword, limit }))
+
+/* ---------- 관리자 관광지 등록 (F115) ---------- */
+
+/** 관리자가 등록한 관광지 목록 */
+export const fetchAdminAttractions = () => http.get('/api/attractions/admin').then((r) => r.data)
+/** 등록 → { contentId, message } */
+export const registAttraction = (form) => http.post('/api/attractions', form).then((r) => r.data)
+export const deleteAttraction = (contentId) => http.delete(`/api/attractions/${encodeURIComponent(contentId)}`)

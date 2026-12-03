@@ -1,11 +1,10 @@
 package com.ssafy.enjoytrip.controller;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import static com.ssafy.enjoytrip.auth.TestLogin.loginAs;
@@ -15,16 +14,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.enjoytrip.model.dao.AttractionDao;
-import com.ssafy.enjoytrip.model.dto.MemberDto;
 
 /**
- * 관광지 · 지역 API 와 관리자 관광지 등록 (TourAPI 를 부르지 않는 경로만), 테스트마다 롤백
+ * 관광지 · 지역 API 와 관리자 관광지 등록 API (TourAPI 를 부르지 않는 경로만), 테스트마다 롤백
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -39,9 +38,9 @@ class AttractionControllerTest {
 
 
 	private static MockHttpServletRequestBuilder registRequest() {
-		return post("/attraction/regist").param("title", "테스트 관리자 관광지").param("contentTypeId", "12")
-				.param("sido", "26").param("gugun", "350").param("lat", "35.16").param("lng", "129.16")
-				.param("homepage", "https://example.com");
+		return post("/api/attractions").contentType(MediaType.APPLICATION_JSON).content("""
+				{"title":"테스트 관리자 관광지","contentTypeId":"12","sido":"26","gugun":"350","lat":35.16,"lng":129.16,
+				 "homepage":"https://example.com"}""");
 	}
 
 	@Test
@@ -66,12 +65,15 @@ class AttractionControllerTest {
 	}
 
 	@Test
-	@DisplayName("관리자 등록 → 상세 API(DB) → 삭제, JSON 에 DB 저장용 필드는 없음")
+	@DisplayName("관리자 등록 201 → 관리자 목록 → 상세 API(DB) → 삭제, JSON 에 DB 저장용 필드는 없음")
 	void adminRegistAndDetail() throws Exception {
 		RequestPostProcessor admin = loginAs("admin", "admin");
-		mvc.perform(registRequest().with(admin)).andExpect(redirectedUrl("/attraction/regist"));
+		mvc.perform(registRequest().with(admin)).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.contentId").value(org.hamcrest.Matchers.startsWith("A")));
 		String contentId = attractionDao.listAdmin().getFirst().getContentId();
 		assertTrue(contentId.startsWith("A"));
+		mvc.perform(get("/api/attractions/admin").with(admin)).andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].contentId").value(contentId));
 
 		mvc.perform(get("/api/attractions/" + contentId)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.title").value("테스트 관리자 관광지"))
@@ -80,23 +82,28 @@ class AttractionControllerTest {
 				.andExpect(jsonPath("$.sidoCode").doesNotExist())
 				.andExpect(jsonPath("$.source").doesNotExist());
 
-		mvc.perform(post("/attraction/delete").param("contentId", contentId).with(admin))
-				.andExpect(request().sessionAttribute(SessionConst.FLASH, "삭제되었습니다."));
+		mvc.perform(delete("/api/attractions/" + contentId).with(admin)).andExpect(status().isOk());
 		mvc.perform(get("/api/attractions/" + contentId)).andExpect(status().isNotFound());
 	}
 
 	@Test
-	@DisplayName("일반 회원은 등록 403, 등록 화면은 알림 후 관광지 화면으로")
+	@DisplayName("관리자만: 비로그인 401, 일반 회원 403 (등록 · 목록 · 삭제), 위치 없으면 400")
 	void adminOnly() throws Exception {
+		mvc.perform(registRequest()).andExpect(status().isUnauthorized());
 		mvc.perform(registRequest().with(loginAs("ssafy", "user"))).andExpect(status().isForbidden());
-		mvc.perform(get("/attraction/regist").with(loginAs("ssafy", "user"))).andExpect(redirectedUrl("/"));
+		mvc.perform(get("/api/attractions/admin")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/attractions/admin").with(loginAs("ssafy", "user"))).andExpect(status().isForbidden());
+		mvc.perform(delete("/api/attractions/A1").with(loginAs("ssafy", "user"))).andExpect(status().isForbidden());
+		mvc.perform(post("/api/attractions").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\",\"contentTypeId\":\"12\",\"sido\":\"26\"}")
+				.with(loginAs("admin", "admin"))).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("지도를 클릭해 관광지 위치를 지정하세요."));
 	}
 
 	@Test
-	@DisplayName("여행계획에 담긴 관광지는 삭제하지 않고 이유를 알림 (409 → 알림)")
+	@DisplayName("여행계획에 담긴 관광지는 삭제하지 않고 이유를 알림 (409 { message })")
 	void deleteInUse() throws Exception {
-		mvc.perform(post("/attraction/delete").param("contentId", "126081").with(loginAs("admin", "admin")))
-				.andExpect(redirectedUrl("/attraction/regist"))
-				.andExpect(request().sessionAttribute(SessionConst.FLASH, org.hamcrest.Matchers.containsString("삭제할 수 없습니다")));
+		mvc.perform(delete("/api/attractions/126081").with(loginAs("admin", "admin")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("삭제할 수 없습니다")));
 	}
 }
