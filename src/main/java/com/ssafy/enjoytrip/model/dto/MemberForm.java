@@ -4,7 +4,7 @@ import lombok.Data;
 
 /**
  * 회원가입 · 회원정보 수정 폼 (@ModelAttribute 로 받음)
- * 입력칸 이름(name, sido, ...)은 화면(auth-modals.jspf, mypage.jsp)과 같습니다.
+ * 입력칸 이름(name, sido, ...)은 Vue 화면(frontend/src/components/member/MemberFields.vue)과 같습니다.
  */
 @Data
 public class MemberForm {

@@ -6,12 +6,12 @@ import java.time.format.DateTimeFormatter;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** board (+ v_board 의 작성자 이름 · 댓글 수) */
+/** board (+ v_board 의 작성자 이름 · 댓글 수 · QnA 답변 여부) */
 @Data
 @NoArgsConstructor
 public class BoardDto {
 
-	/* JSP 표시용 (fmt:formatDate 는 java.time 을 지원하지 않음) */
+	/* 화면 표시용 시각 (yyyy-MM-dd HH:mm) */
 	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
 	private int articleNo;
@@ -21,7 +21,9 @@ public class BoardDto {
 	private String subject;
 	private String content;
 	private int hit;
+	private boolean secret; // QnA 비밀글
 	private int commentCount; // v_board 의 댓글 수
+	private boolean answered; // v_board 의 QnA 답변 여부
 	private LocalDateTime registerTime;
 	private LocalDateTime updateTime;
 
@@ -33,6 +35,10 @@ public class BoardDto {
 
 	public boolean isNotice() {
 		return "notice".equals(boardType);
+	}
+
+	public boolean isQna() {
+		return "qna".equals(boardType);
 	}
 
 	public boolean isModified() {

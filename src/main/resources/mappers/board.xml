@@ -2,10 +2,17 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.enjoytrip.model.dao.BoardDao">
 
-  <!-- v_board: board + 작성자 이름 + 댓글 수 (schema.sql 의 뷰) -->
+  <!-- v_board: board + 작성자 이름 + 댓글 수 + QnA 답변 여부 (schema.sql 의 뷰) -->
   <sql id="selectBoard">
-    select article_no, board_type, member_id, member_name, subject, content, hit,
-           register_time, update_time, comment_count
+    select article_no, board_type, member_id, member_name, subject, content, hit, secret,
+           register_time, update_time, comment_count, answered
+    from v_board b
+  </sql>
+
+  <!-- 목록에는 본문을 보내지 않음 (QnA 비밀글 본문 보호 + 응답 크기) -->
+  <sql id="selectBoardSummary">
+    select article_no, board_type, member_id, member_name, subject, hit, secret,
+           register_time, update_time, comment_count, answered
     from v_board b
   </sql>
 
@@ -25,12 +32,12 @@
   </sql>
 
   <insert id="writeArticle" useGeneratedKeys="true" keyProperty="articleNo">
-    insert into board (board_type, member_id, subject, content, register_time, update_time)
-    values (#{boardType}, #{memberId}, #{subject}, #{content}, now(), now())
+    insert into board (board_type, member_id, subject, content, secret, register_time, update_time)
+    values (#{boardType}, #{memberId}, #{subject}, #{content}, #{secret}, now(), now())
   </insert>
 
   <select id="listArticle" resultType="BoardDto">
-    <include refid="selectBoard" />
+    <include refid="selectBoardSummary" />
     <include refid="searchCondition" />
     order by b.article_no desc
     limit #{offset}, #{size}
@@ -51,11 +58,11 @@
   </update>
 
   <update id="modifyArticle">
-    update board set subject = #{subject}, content = #{content}, update_time = now()
+    update board set subject = #{subject}, content = #{content}, secret = #{secret}, update_time = now()
     where article_no = #{articleNo}
   </update>
 
-  <!-- 댓글은 board_comment FK ON DELETE CASCADE 로 함께 삭제 -->
+  <!-- 댓글 · QnA 답변은 FK ON DELETE CASCADE 로 함께 삭제 -->
   <delete id="deleteArticle">
     delete from board where article_no = #{articleNo}
   </delete>

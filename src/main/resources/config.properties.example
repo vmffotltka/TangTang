@@ -35,3 +35,6 @@ naver.client-secret=
 
 # 핫플 사진 저장 폴더 (비워 두면 사용자 홈/enjoytrip-upload)
 upload.dir=
+
+# JWT 서명 키 (32자 이상 임의 문자열) - 비워 두면 application.properties 의 개발용 기본값을 씁니다.
+# jwt.secret=

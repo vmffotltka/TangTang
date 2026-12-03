@@ -48,3 +48,6 @@ Thumbs.db
 
 ### IDE 확장 도구 기록 ###
 .github/modernize/
+
+### Vue 빌드 결과 (frontend/ 에서 npm run build) ###
+/src/main/resources/static/

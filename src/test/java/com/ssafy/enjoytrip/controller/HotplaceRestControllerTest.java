@@ -11,12 +11,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.file.Files;
 import java.time.LocalDate;
 
+import static com.ssafy.enjoytrip.auth.TestLogin.loginAs;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
@@ -42,11 +44,6 @@ class HotplaceRestControllerTest {
 	@Autowired
 	HotplaceStorage storage;
 
-	private static MockHttpSession loginAs(String id, String role) {
-		MockHttpSession session = new MockHttpSession();
-		session.setAttribute(SessionConst.LOGIN_USER, MemberDto.builder().memberId(id).memberName(id).role(role).build());
-		return session;
-	}
 
 	private static MockMultipartHttpServletRequestBuilder registRequest(byte[] photo) {
 		return registRequest(photo, "35.15");
@@ -75,7 +72,7 @@ class HotplaceRestControllerTest {
 	@Test
 	@DisplayName("등록 → 201, writer 는 세션 회원, 사진은 UUID 이름으로 저장되고 /hotplace/image/** 로 보임")
 	void regist() throws Exception {
-		String body = mvc.perform(registRequest(PNG).session(loginAs("ssafy", "user")))
+		String body = mvc.perform(registRequest(PNG).with(loginAs("ssafy", "user")))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.name").value("테스트 핫플"))
 				.andExpect(jsonPath("$.writer").value("ssafy"))
@@ -95,26 +92,26 @@ class HotplaceRestControllerTest {
 	@Test
 	@DisplayName("사진이 아닌 파일 · 없는 사진 · 잘못된 좌표 → 400")
 	void validation() throws Exception {
-		MockHttpSession user = loginAs("ssafy", "user");
-		mvc.perform(registRequest("<script>".getBytes()).session(user))
+		RequestPostProcessor user = loginAs("ssafy", "user");
+		mvc.perform(registRequest("<script>".getBytes()).with(user))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("JPG, PNG, GIF, WEBP 사진만 올릴 수 있습니다."));
-		mvc.perform(registRequest(new byte[0]).session(user))
+		mvc.perform(registRequest(new byte[0]).with(user))
 				.andExpect(jsonPath("$.message").value("사진을 선택해주세요."));
-		mvc.perform(registRequest(PNG, "abc").session(user)).andExpect(status().isBadRequest());
-		mvc.perform(registRequest(PNG, "0").session(user))
+		mvc.perform(registRequest(PNG, "abc").with(user)).andExpect(status().isBadRequest());
+		mvc.perform(registRequest(PNG, "0").with(user))
 				.andExpect(jsonPath("$.message").value("지도를 클릭하거나 장소를 검색해 위치를 지정해주세요."));
 	}
 
 	@Test
 	@DisplayName("남의 핫플 삭제 403, 관리자는 삭제 가능")
 	void deletePermission() throws Exception {
-		String body = mvc.perform(registRequest(PNG).session(loginAs("ssafy", "user"))).andReturn().getResponse().getContentAsString();
+		String body = mvc.perform(registRequest(PNG).with(loginAs("ssafy", "user"))).andReturn().getResponse().getContentAsString();
 		int id = JsonUtil.parse(body).get("id").asInt();
 
-		mvc.perform(delete("/api/hotplaces/" + id).session(loginAs("travel01", "user"))).andExpect(status().isForbidden());
-		mvc.perform(delete("/api/hotplaces/" + id).session(loginAs("admin", "admin")))
+		mvc.perform(delete("/api/hotplaces/" + id).with(loginAs("travel01", "user"))).andExpect(status().isForbidden());
+		mvc.perform(delete("/api/hotplaces/" + id).with(loginAs("admin", "admin")))
 				.andExpect(jsonPath("$.deleted").value(true));
-		mvc.perform(delete("/api/hotplaces/" + id).session(loginAs("admin", "admin"))).andExpect(status().isNotFound());
+		mvc.perform(delete("/api/hotplaces/" + id).with(loginAs("admin", "admin"))).andExpect(status().isNotFound());
 	}
 }

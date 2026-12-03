@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.enjoytrip.model.dao.RefreshTokenDao">
+
+  <insert id="insert">
+    insert into refresh_token (token_hash, member_id, expires_at)
+    values (#{tokenHash}, #{memberId}, #{expiresAt})
+  </insert>
+
+  <select id="findMemberId" resultType="string">
+    select member_id from refresh_token
+    where token_hash = #{tokenHash} and expires_at &gt; now()
+  </select>
+
+  <delete id="delete">
+    delete from refresh_token where token_hash = #{tokenHash}
+  </delete>
+
+  <delete id="deleteExpired">
+    delete from refresh_token where member_id = #{memberId} and expires_at &lt;= now()
+  </delete>
+</mapper>

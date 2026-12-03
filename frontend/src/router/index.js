@@ -1,0 +1,74 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { Collapse, Dropdown } from 'bootstrap'
+import { useAuthStore } from '@/stores/auth'
+import { useUiStore } from '@/stores/ui'
+import HomeView from '@/views/HomeView.vue'
+
+// 게시판 종류 (URL 의 :type) - board: 여행정보공유, notice: 공지사항, qna: QnA
+const BOARD_TYPE = ':type(board|notice|qna)'
+
+const routes = [
+  { path: '/', name: 'home', component: HomeView },
+
+  // 여행지 찾기
+  { path: '/attraction', name: 'attraction', component: () => import('@/views/attraction/AttractionView.vue'), meta: { title: '지역별 관광지', nav: 'explore', fullBleed: true } },
+
+  // 커뮤니티 - 게시판 · 공지사항 · QnA
+  { path: `/board/${BOARD_TYPE}`, name: 'board-list', component: () => import('@/views/board/BoardListView.vue'), meta: { nav: 'community' } },
+  { path: `/board/${BOARD_TYPE}/write`, name: 'board-write', component: () => import('@/views/board/BoardFormView.vue'), meta: { nav: 'community', requiresAuth: true } },
+  { path: `/board/${BOARD_TYPE}/:no(\\d+)`, name: 'board-detail', component: () => import('@/views/board/BoardDetailView.vue'), meta: { nav: 'community' } },
+  { path: `/board/${BOARD_TYPE}/:no(\\d+)/edit`, name: 'board-edit', component: () => import('@/views/board/BoardFormView.vue'), meta: { nav: 'community', requiresAuth: true } },
+
+  // 회원
+  { path: '/mypage', name: 'mypage', component: () => import('@/views/member/MyPageView.vue'), meta: { title: '마이페이지', requiresAuth: true } },
+
+  // 아직 Vue 로 옮기지 않은 화면 (2단계에서 전환)
+  ...[
+    ['/worldcup', 'worldcup', '여행지 월드컵', 'worldcup'],
+    ['/plan', 'plan', '나의 여행계획', 'plan'],
+    ['/hotplace', 'hotplace', '핫플 자랑하기', 'community'],
+    ['/charger', 'charger', '전기차 충전소', 'explore'],
+    ['/news', 'news', '관광지 뉴스', 'explore'],
+  ].map(([path, name, title, nav]) => ({
+    path, name, component: () => import('@/views/ComingSoonView.vue'), meta: { title, nav },
+    // 서버의 JSP 화면을 새로 불러옴 (개발 중에는 Vite 가 Spring 으로 넘김)
+    beforeEnter: (to) => {
+      window.location.assign(`${import.meta.env.BASE_URL.replace(/\/$/, '')}${to.fullPath}`)
+      return false
+    },
+  })),
+
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { title: '페이지를 찾을 수 없음' } },
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+  scrollBehavior: (to, from, saved) => saved ?? (to.hash ? { el: to.hash } : { top: 0 }),
+})
+
+// 로그인이 필요한 화면: 로그인 모달을 띄우고, 로그인하면 원래 가려던 화면으로
+router.beforeEach((to, from) => {
+  // 다른 화면(아직 JSP 인 화면)에서 ?auth=login|signup 으로 들어오면 그 모달을 띄우고 주소에서 뺌
+  const { auth, redirect, ...query } = to.query
+  if (auth === 'login' || auth === 'signup') {
+    if (!useAuthStore().isLoggedIn) useUiStore().openAuth(auth, { redirect: typeof redirect === 'string' && redirect.startsWith('/') ? redirect : null })
+    return { ...to, query, replace: true }
+  }
+  if (!to.meta.requiresAuth || useAuthStore().isLoggedIn) return true
+  const ui = useUiStore()
+  ui.notify('로그인이 필요합니다.')
+  ui.openAuth('login', { redirect: to.fullPath })
+  return from.matched.length > 0 ? false : { name: 'home' }
+})
+
+// 화면을 옮기면 펼쳐 둔 메뉴를 닫고 탭 제목을 바꿈
+router.afterEach((to) => {
+  document.querySelectorAll('#header [data-bs-toggle="dropdown"]').forEach((el) => Dropdown.getInstance(el)?.hide())
+  const nav = document.getElementById('mainNav')
+  if (nav?.classList.contains('show')) Collapse.getOrCreateInstance(nav, { toggle: false }).hide()
+  if (to.meta.title) document.title = `EnjoyTrip - ${to.meta.title}`
+  else if (to.name === 'home') document.title = 'EnjoyTrip'
+})
+
+export default router

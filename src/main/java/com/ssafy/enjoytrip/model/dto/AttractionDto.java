@@ -9,7 +9,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
 /**
- * 관광지 - JSON 필드 이름은 프론트(map-ui.js, attraction.js)가 쓰는 이름과 같습니다.
+ * 관광지 - JSON 필드 이름은 프론트(frontend/src/api/attractions.js)가 쓰는 이름과 같습니다.
  * { contentId, contentTypeId, title, addr, zipcode, tel, image, lat, lng, dist } (+ 상세: overview, homepage, images)
  */
 @Data

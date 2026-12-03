@@ -1,4 +1,5 @@
-<%-- navbar + 알림(flash) + 로그인 모달. 페이지는 request 의 navKey 로 현재 메뉴를 표시합니다. --%>
+<%-- navbar + 알림(flash). 페이지는 request 의 navKey 로 현재 메뉴를 표시합니다.
+     로그인 · 회원가입 · 게시판 · 마이페이지는 Vue 화면(frontend/)으로 옮겼습니다. 이 header 는 아직 JSP 인 화면에서만 씁니다. --%>
 <div id="app-config" hidden
   data-root="${root}"
   data-kakao-key="${fn:escapeXml(applicationScope.kakaoKey)}"
@@ -55,41 +56,26 @@
                   <a class="mega-item${navKey == 'hotplace' ? ' active' : ''}" href="${root}/hotplace">
                     <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
                     <span><strong>핫플 자랑하기</strong><small>사진과 함께 나만 아는 장소 공유</small></span></a>
-                  <a class="mega-item${navKey == 'board' ? ' active' : ''}" href="${root}/board/list">
+                  <a class="mega-item${navKey == 'board' ? ' active' : ''}" href="${root}/board/board">
                     <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5"/></svg></span>
                     <span><strong>여행정보공유</strong><small>여행 팁과 후기 나누기</small></span></a>
-                  <a class="mega-item${navKey == 'notice' ? ' active' : ''}" href="${root}/board/list?type=notice">
+                  <a class="mega-item${navKey == 'notice' ? ' active' : ''}" href="${root}/board/notice">
                     <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
                     <span><strong>공지사항</strong><small>EnjoyTrip 소식과 안내</small></span></a>
+                  <a class="mega-item" href="${root}/board/qna">
+                    <span class="mega-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></svg></span>
+                    <span><strong>QnA</strong><small>궁금한 점을 묻고 답변 받기</small></span></a>
                 </div>
                 <a class="mega-feature" href="${root}/hotplace"><span class="mega-feature-eyebrow">참여</span><strong>내가 찾은 핫플이 있나요?</strong><small>사진 한 장이면 위치와 날짜가 자동으로 채워져요 →</small></a>
               </div>
             </div>
           </li>
         </ul>
+        <%-- 로그인 상태는 Vue 화면이 JWT 로 관리합니다. 여기서는 Vue 화면으로 보내 로그인 · 회원가입 모달을 띄웁니다. --%>
         <ul class="navbar-nav ms-xl-auto align-items-xl-center" id="nav-auth">
-          <c:choose>
-            <c:when test="${not empty loginUser}">
-              <li class="nav-item dropdown">
-                <button type="button" class="nav-link dropdown-toggle nav-user${navKey == 'mypage' or navKey == 'attraction-regist' ? ' active' : ''}" data-bs-toggle="dropdown" aria-expanded="false">
-                  <span class="nav-avatar" aria-hidden="true"><c:out value="${fn:substring(loginUser.memberName, 0, 1)}" /></span>
-                  <span><c:out value="${loginUser.memberName}" />님</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end nav-user-menu">
-                  <li><a class="dropdown-item${navKey == 'mypage' ? ' active' : ''}" href="${root}/member/mypage">마이페이지</a></li>
-                  <c:if test="${loginUser.admin}">
-                    <li><a class="dropdown-item${navKey == 'attraction-regist' ? ' active' : ''}" href="${root}/attraction/regist">관광지 등록 <span class="nav-admin-badge">관리자</span></a></li>
-                  </c:if>
-                  <li><hr class="dropdown-divider" /></li>
-                  <li><a class="dropdown-item" href="${root}/member/logout">로그아웃</a></li>
-                </ul>
-              </li>
-            </c:when>
-            <c:otherwise>
-              <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="modal" data-bs-target="#signupModal">회원가입</button></li>
-              <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="modal" data-bs-target="#loginModal">로그인</button></li>
-            </c:otherwise>
-          </c:choose>
+          <li class="nav-item"><a class="nav-link" href="${root}/?auth=signup">회원가입</a></li>
+          <li class="nav-item"><a class="nav-link" href="${root}/?auth=login">로그인</a></li>
+          <li class="nav-item"><a class="nav-link" href="${root}/mypage">마이페이지</a></li>
         </ul>
       </div>
     </div>
@@ -104,7 +90,3 @@
     <c:remove var="flash" scope="session" />
   </c:if>
 </header>
-
-<c:if test="${empty loginUser}">
-  <%@ include file="/WEB-INF/views/include/auth-modals.jspf" %>
-</c:if>

@@ -8,13 +8,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static com.ssafy.enjoytrip.auth.TestLogin.loginAs;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,11 +30,6 @@ class PlanRestControllerTest {
 	@Autowired
 	MockMvc mvc;
 
-	private static MockHttpSession loginAs(String id) {
-		MockHttpSession session = new MockHttpSession();
-		session.setAttribute(SessionConst.LOGIN_USER, MemberDto.builder().memberId(id).memberName(id).role("user").build());
-		return session;
-	}
 
 	// plan.js 가 보내는 형식 - 여행지에 화면용 필드(title, lat ...)와 서버가 모르는 필드(extra)도 섞여 옴
 	private static final String PLAN_JSON = """
@@ -55,7 +51,7 @@ class PlanRestControllerTest {
 
 	@Test
 	void list() throws Exception {
-		mvc.perform(get("/api/plans").session(loginAs("ssafy")))
+		mvc.perform(get("/api/plans").with(loginAs("ssafy", "user")))
 				.andExpect(status().isOk())
 				.andExpect(header().string("Cache-Control", "no-store"))
 				.andExpect(jsonPath("$[0].writer").value("ssafy"))
@@ -65,7 +61,7 @@ class PlanRestControllerTest {
 	@Test
 	@DisplayName("POST → 201 { plan, created: true }, 제목 공백 정리 · 일차는 기간 안으로 · 거리는 서버가 계산")
 	void create() throws Exception {
-		mvc.perform(post("/api/plans").session(loginAs("ssafy")).contentType(MediaType.APPLICATION_JSON).content(PLAN_JSON))
+		mvc.perform(post("/api/plans").with(loginAs("ssafy", "user")).contentType(MediaType.APPLICATION_JSON).content(PLAN_JSON))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.created").value(true))
 				.andExpect(jsonPath("$.plan.id").isNumber())
@@ -80,34 +76,34 @@ class PlanRestControllerTest {
 	@DisplayName("남의 계획 조회 · 수정 · 삭제는 403, 없는 계획은 404")
 	void permission() throws Exception {
 		// 1번 계획은 ssafy 의 계획
-		mvc.perform(get("/api/plans/1").session(loginAs("travel01"))).andExpect(status().isForbidden());
-		mvc.perform(put("/api/plans/1").session(loginAs("travel01")).contentType(MediaType.APPLICATION_JSON).content(PLAN_JSON))
+		mvc.perform(get("/api/plans/1").with(loginAs("travel01", "user"))).andExpect(status().isForbidden());
+		mvc.perform(put("/api/plans/1").with(loginAs("travel01", "user")).contentType(MediaType.APPLICATION_JSON).content(PLAN_JSON))
 				.andExpect(status().isForbidden());
-		mvc.perform(delete("/api/plans/1").session(loginAs("travel01"))).andExpect(status().isForbidden());
-		mvc.perform(get("/api/plans/999999").session(loginAs("ssafy"))).andExpect(status().isNotFound());
+		mvc.perform(delete("/api/plans/1").with(loginAs("travel01", "user"))).andExpect(status().isForbidden());
+		mvc.perform(get("/api/plans/999999").with(loginAs("ssafy", "user"))).andExpect(status().isNotFound());
 	}
 
 	@Test
 	@DisplayName("PUT → { created: false }, DELETE → { deleted: true }")
 	void updateAndDelete() throws Exception {
-		mvc.perform(put("/api/plans/1").session(loginAs("ssafy")).contentType(MediaType.APPLICATION_JSON).content(PLAN_JSON))
+		mvc.perform(put("/api/plans/1").with(loginAs("ssafy", "user")).contentType(MediaType.APPLICATION_JSON).content(PLAN_JSON))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.created").value(false))
 				.andExpect(jsonPath("$.plan.id").value(1))
 				.andExpect(jsonPath("$.plan.places.length()").value(2));
-		mvc.perform(delete("/api/plans/1").session(loginAs("ssafy")))
+		mvc.perform(delete("/api/plans/1").with(loginAs("ssafy", "user")))
 				.andExpect(jsonPath("$.deleted").value(true));
-		mvc.perform(get("/api/plans/1").session(loginAs("ssafy"))).andExpect(status().isNotFound());
+		mvc.perform(get("/api/plans/1").with(loginAs("ssafy", "user"))).andExpect(status().isNotFound());
 	}
 
 	@Test
 	@DisplayName("검증 실패 · 깨진 JSON → 400 { message }")
 	void validation() throws Exception {
-		mvc.perform(post("/api/plans").session(loginAs("ssafy")).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/plans").with(loginAs("ssafy", "user")).contentType(MediaType.APPLICATION_JSON)
 				.content(PLAN_JSON.replace("2026-12-02", "2026-11-01")))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("도착일은 출발일 이후여야 합니다."));
-		mvc.perform(post("/api/plans").session(loginAs("ssafy")).contentType(MediaType.APPLICATION_JSON).content("{ broken"))
+		mvc.perform(post("/api/plans").with(loginAs("ssafy", "user")).contentType(MediaType.APPLICATION_JSON).content("{ broken"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").exists());
 	}

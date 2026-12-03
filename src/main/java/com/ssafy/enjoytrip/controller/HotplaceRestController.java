@@ -16,9 +16,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.SessionAttribute;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ssafy.enjoytrip.auth.AuthConst;
 import com.ssafy.enjoytrip.model.dto.HotplaceDto;
 import com.ssafy.enjoytrip.model.dto.MemberDto;
 import com.ssafy.enjoytrip.model.service.HotplaceService;
@@ -49,7 +50,7 @@ public class HotplaceRestController {
 	@PostMapping
 	public ResponseEntity<HotplaceDto> regist(@ModelAttribute("hotplace") HotplaceDto hotplace,
 			@RequestParam(required = false) MultipartFile photo,
-			@SessionAttribute(name = SessionConst.LOGIN_USER, required = false) MemberDto user,
+			@RequestAttribute(name = AuthConst.LOGIN_USER, required = false) MemberDto user,
 			HttpServletRequest request) throws IOException {
 		hotplace.setWriter(user == null ? null : user.getMemberId());
 		byte[] bytes = photo == null ? null : photo.getBytes();
@@ -59,7 +60,7 @@ public class HotplaceRestController {
 
 	@DeleteMapping("/{id}")
 	public Map<String, Boolean> delete(@PathVariable int id,
-			@SessionAttribute(name = SessionConst.LOGIN_USER, required = false) MemberDto user) {
+			@RequestAttribute(name = AuthConst.LOGIN_USER, required = false) MemberDto user) {
 		hotplaceService.deleteHotplace(id, user);
 		return Map.of("deleted", true);
 	}

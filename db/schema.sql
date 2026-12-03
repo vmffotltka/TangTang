@@ -78,17 +78,29 @@ CREATE TABLE members (
   CONSTRAINT ck_members_id CHECK (REGEXP_LIKE(member_id, '^[a-z0-9]{4,12}$', 'c'))
 ) COMMENT '회원';
 
+-- 로그인 유지용 Refresh Token (JWT 인증, F108) - 토큰 원문은 저장하지 않고 SHA-256 해시만 저장
+CREATE TABLE refresh_token (
+  token_hash   CHAR(64)     NOT NULL COMMENT 'SHA-256(토큰) 16진수',
+  member_id    VARCHAR(20)  NOT NULL,
+  expires_at   DATETIME     NOT NULL,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (token_hash),
+  KEY idx_refresh_token_member (member_id),
+  CONSTRAINT fk_refresh_token_member FOREIGN KEY (member_id) REFERENCES members (member_id) ON DELETE CASCADE
+) COMMENT 'Refresh Token (기기별 로그인 유지)';
+
 -- =====================================================================
--- 3. 커뮤니티 - 여행정보공유(board, F110) · 공지사항(notice, F109) · 댓글
+-- 3. 커뮤니티 - 여행정보공유(board, F110) · 공지사항(notice, F109) · QnA(qna) · 댓글 · QnA 답변
 -- =====================================================================
 
 CREATE TABLE board (
   article_no    INT          NOT NULL AUTO_INCREMENT,
-  board_type    ENUM('board', 'notice') NOT NULL DEFAULT 'board' COMMENT 'board = 여행정보공유, notice = 공지사항',
+  board_type    ENUM('board', 'notice', 'qna') NOT NULL DEFAULT 'board' COMMENT 'board = 여행정보공유, notice = 공지사항, qna = QnA',
   member_id     VARCHAR(20)  NOT NULL,
   subject       VARCHAR(100) NOT NULL,
   content       TEXT         NOT NULL,
   hit           INT          NOT NULL DEFAULT 0,
+  secret        TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'QnA 비밀글 (작성자 · 관리자만 열람)',
   register_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (article_no),
@@ -97,7 +109,7 @@ CREATE TABLE board (
   CONSTRAINT fk_board_member FOREIGN KEY (member_id) REFERENCES members (member_id) ON DELETE CASCADE,
   CONSTRAINT ck_board_hit  CHECK (hit >= 0),
   CONSTRAINT ck_board_time CHECK (update_time >= register_time)
-) COMMENT '게시글 (공유게시판 + 공지사항)';
+) COMMENT '게시글 (공유게시판 + 공지사항 + QnA)';
 
 CREATE TABLE board_comment (
   comment_id    INT          NOT NULL AUTO_INCREMENT,
@@ -111,6 +123,19 @@ CREATE TABLE board_comment (
   CONSTRAINT fk_comment_board  FOREIGN KEY (article_no) REFERENCES board (article_no) ON DELETE CASCADE,
   CONSTRAINT fk_comment_member FOREIGN KEY (member_id) REFERENCES members (member_id) ON DELETE CASCADE
 ) COMMENT '게시글 댓글';
+
+-- QnA 질문 하나에 관리자 답변 하나 (답변이 있으면 '답변 완료')
+CREATE TABLE qna_answer (
+  article_no    INT          NOT NULL,
+  member_id     VARCHAR(20)  NOT NULL COMMENT '답변한 관리자',
+  content       TEXT         NOT NULL,
+  register_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (article_no),
+  KEY idx_qna_answer_member (member_id),
+  CONSTRAINT fk_qna_answer_board  FOREIGN KEY (article_no) REFERENCES board (article_no) ON DELETE CASCADE,
+  CONSTRAINT fk_qna_answer_member FOREIGN KEY (member_id) REFERENCES members (member_id) ON DELETE CASCADE
+) COMMENT 'QnA 답변';
 
 -- =====================================================================
 -- 4. 관광지 (F101 ~ F103, F112)
@@ -358,9 +383,10 @@ CREATE TABLE sun_time (
 
 -- 게시글 + 작성자 이름 + 댓글 수 (목록·상세)
 CREATE VIEW v_board AS
-SELECT b.article_no, b.board_type, b.member_id, m.member_name, b.subject, b.content, b.hit,
+SELECT b.article_no, b.board_type, b.member_id, m.member_name, b.subject, b.content, b.hit, b.secret,
        b.register_time, b.update_time,
-       (SELECT COUNT(*) FROM board_comment c WHERE c.article_no = b.article_no) AS comment_count
+       (SELECT COUNT(*) FROM board_comment c WHERE c.article_no = b.article_no) AS comment_count,
+       EXISTS (SELECT 1 FROM qna_answer a WHERE a.article_no = b.article_no) AS answered
 FROM board b
 JOIN members m ON m.member_id = b.member_id;
 

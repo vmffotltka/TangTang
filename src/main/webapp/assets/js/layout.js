@@ -19,7 +19,7 @@ const CONFIG = { KAKAO_MAP_KEY: APP.kakaoKey };
 
 const APP_ROOT = APP.root;
 
-// 페이지 이동 경로: pageUrl('/plan'), pageUrl('/board/list?type=notice')
+// 페이지 이동 경로: pageUrl('/plan'), pageUrl('/news')
 function pageUrl(path) {
   return `${APP_ROOT}${path}`;
 }

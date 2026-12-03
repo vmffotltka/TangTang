@@ -9,8 +9,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.SessionAttribute;
+import org.springframework.web.bind.annotation.RequestAttribute;
 
+import com.ssafy.enjoytrip.auth.AuthConst;
 import com.ssafy.enjoytrip.model.dto.MemberDto;
 import com.ssafy.enjoytrip.model.service.NewsService;
 
@@ -40,7 +41,7 @@ public class NewsController {
 	}
 
 	@PostMapping("/collect")
-	public String collect(@SessionAttribute(name = SessionConst.LOGIN_USER, required = false) MemberDto user, HttpSession session) {
+	public String collect(@RequestAttribute(name = AuthConst.LOGIN_USER, required = false) MemberDto user, HttpSession session) {
 		NewsService.CollectResult result = newsService.collect(user);
 		session.setAttribute(SessionConst.FLASH, String.format("%s에서 기사 %d건을 골라 새 기사 %d건을 저장했습니다.",
 				result.sourceName(), result.found(), result.inserted()));

@@ -8,8 +8,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.SessionAttribute;
+import org.springframework.web.bind.annotation.RequestAttribute;
 
+import com.ssafy.enjoytrip.auth.AuthConst;
 import com.ssafy.enjoytrip.exception.ServiceException;
 import com.ssafy.enjoytrip.model.dto.AttractionDto;
 import com.ssafy.enjoytrip.model.dto.MemberDto;
@@ -29,18 +30,12 @@ public class AttractionController {
 
 	private final AttractionService attractionService;
 
-	@GetMapping
-	public String attraction(Model model) {
-		model.addAttribute("navKey", "attraction");
-		return "attraction/attraction";
-	}
-
 	@GetMapping("/regist")
-	public String registForm(@SessionAttribute(name = SessionConst.LOGIN_USER, required = false) MemberDto user,
+	public String registForm(@RequestAttribute(name = AuthConst.LOGIN_USER, required = false) MemberDto user,
 			HttpSession session, Model model) {
 		if (user == null || !user.isAdmin()) {
 			session.setAttribute(SessionConst.FLASH, "관리자만 관광지를 등록할 수 있습니다.");
-			return "redirect:/attraction";
+			return "redirect:/";
 		}
 		model.addAttribute("navKey", "attraction-regist");
 		model.addAttribute("contentTypes", new TreeMap<>(AttractionService.CONTENT_TYPES));
@@ -54,7 +49,7 @@ public class AttractionController {
 			@RequestParam(required = false) String addr, @RequestParam(required = false) String tel,
 			@RequestParam(required = false) String image, @RequestParam(required = false) String homepage,
 			@RequestParam(required = false) String overview, @RequestParam double lat, @RequestParam double lng,
-			@SessionAttribute(name = SessionConst.LOGIN_USER, required = false) MemberDto user, HttpSession session) {
+			@RequestAttribute(name = AuthConst.LOGIN_USER, required = false) MemberDto user, HttpSession session) {
 		AttractionDto a = new AttractionDto();
 		a.setTitle(title);
 		a.setContentTypeId(contentTypeId.trim());
@@ -75,7 +70,7 @@ public class AttractionController {
 
 	@PostMapping("/delete")
 	public String delete(@RequestParam(defaultValue = "") String contentId,
-			@SessionAttribute(name = SessionConst.LOGIN_USER, required = false) MemberDto user, HttpSession session) {
+			@RequestAttribute(name = AuthConst.LOGIN_USER, required = false) MemberDto user, HttpSession session) {
 		try {
 			attractionService.deleteAttraction(contentId.trim(), user);
 			session.setAttribute(SessionConst.FLASH, "삭제되었습니다.");
