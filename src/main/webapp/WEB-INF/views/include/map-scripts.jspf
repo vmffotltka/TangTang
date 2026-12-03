@@ -1,6 +1,0 @@
-<%-- 지도 페이지 공통 스크립트 (scripts.jspf 다음에 포함) --%>
-<script src="${root}/assets/js/tourapi.js"></script>
-<script src="${root}/assets/js/weather.js"></script>
-<script src="${root}/assets/js/lightbox.js"></script>
-<script src="${root}/assets/js/map-ui.js?v=20261127-4"></script>
-<script src="${root}/assets/js/charger-layer.js"></script>

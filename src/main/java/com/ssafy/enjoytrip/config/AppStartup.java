@@ -9,22 +9,19 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
-import org.springframework.web.context.ServletContextAware;
 
 import com.ssafy.enjoytrip.external.PublicDataClient;
 import com.ssafy.enjoytrip.model.service.HotplaceStorage;
 
-import jakarta.servlet.ServletContext;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * 서버 시작 시 설정 (6회차 AppContextListener 대신)
- * - 화면(JSP)에서 쓰는 카카오맵 키를 application 영역에 둡니다. (header.jspf 의 applicationScope.kakaoKey)
  * - DB 연결과 API 키 설정 여부를 로그로 알려줍니다.
  */
 @Slf4j
 @Component
-public class AppStartup implements ServletContextAware, ApplicationRunner {
+public class AppStartup implements ApplicationRunner {
 
 	private final DataSource dataSource;
 	private final PublicDataClient publicData;
@@ -37,12 +34,6 @@ public class AppStartup implements ServletContextAware, ApplicationRunner {
 		this.publicData = publicData;
 		this.hotplaceStorage = hotplaceStorage;
 		this.kakaoJsKey = kakaoJsKey == null ? "" : kakaoJsKey.trim();
-	}
-
-	/** 웹 서버로 실행할 때만 호출됨 (콘솔 실행 EnjoyTripApp 은 ServletContext 가 없음) */
-	@Override
-	public void setServletContext(ServletContext servletContext) {
-		servletContext.setAttribute("kakaoKey", kakaoJsKey);
 	}
 
 	@Override

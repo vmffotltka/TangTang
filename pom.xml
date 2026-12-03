@@ -13,7 +13,7 @@
   <groupId>com.ssafy</groupId>
   <artifactId>enjoytrip</artifactId>
   <version>1.0-SNAPSHOT</version>
-  <!-- JSP 는 실행형 jar 에서 동작하지 않으므로 war (내장 Tomcat 실행 / 외장 Tomcat 배포 모두 가능) -->
+  <!-- war: 내장 Tomcat 실행(mvnw spring-boot:run) / 외장 Tomcat 배포 모두 가능. 화면은 Vue 빌드 결과(static/) -->
   <packaging>war</packaging>
   <name>EnjoyTrip (Web Spring PJT)</name>
 
@@ -71,21 +71,6 @@
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
       <optional>true</optional>
-    </dependency>
-
-    <!-- JSP · JSTL -->
-    <dependency>
-      <groupId>org.apache.tomcat.embed</groupId>
-      <artifactId>tomcat-embed-jasper</artifactId>
-      <scope>provided</scope>
-    </dependency>
-    <dependency>
-      <groupId>jakarta.servlet.jsp.jstl</groupId>
-      <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.glassfish.web</groupId>
-      <artifactId>jakarta.servlet.jsp.jstl</artifactId>
     </dependency>
 
     <!-- MyBatis + MySQL (HikariCP 는 starter 에 포함) -->
