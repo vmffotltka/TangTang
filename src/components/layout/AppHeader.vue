@@ -90,13 +90,16 @@ async function logout() {
 
           <ul id="nav-auth" class="navbar-nav ms-xl-auto align-items-xl-center">
             <li v-if="auth.isLoggedIn" class="nav-item dropdown">
-              <button type="button" class="nav-link dropdown-toggle nav-user" :class="{ active: route.name === 'mypage' }"
+              <button type="button" class="nav-link dropdown-toggle nav-user" :class="{ active: route.name === 'mypage' || route.name === 'attraction-regist' }"
                 data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="nav-avatar" aria-hidden="true">{{ initial }}</span>
                 <span>{{ auth.user.name }}님</span>
               </button>
               <ul class="dropdown-menu dropdown-menu-end nav-user-menu">
                 <li><RouterLink class="dropdown-item" active-class="active" to="/mypage">마이페이지</RouterLink></li>
+                <li v-if="auth.isAdmin">
+                  <RouterLink class="dropdown-item" active-class="active" to="/attraction/regist">관광지 등록 <span class="nav-admin-badge">관리자</span></RouterLink>
+                </li>
                 <li><hr class="dropdown-divider" /></li>
                 <li><button type="button" class="dropdown-item" @click="logout">로그아웃</button></li>
               </ul>

@@ -23,14 +23,15 @@ const routes = [
   // 회원
   { path: '/mypage', name: 'mypage', component: () => import('@/views/member/MyPageView.vue'), meta: { title: '마이페이지', requiresAuth: true } },
 
+  { path: '/attraction/regist', name: 'attraction-regist', component: () => import('@/views/admin/AttractionRegistView.vue'), meta: { title: '관광지 등록', requiresAuth: true, requiresAdmin: true } },
   { path: '/charger', name: 'charger', component: () => import('@/views/charger/ChargerView.vue'), meta: { title: '전기차 충전소', nav: 'explore', fullBleed: true } },
+  { path: '/news', name: 'news', component: () => import('@/views/news/NewsView.vue'), meta: { title: '관광지 뉴스', nav: 'explore' } },
 
   // 아직 Vue 로 옮기지 않은 화면 (2단계에서 전환)
   ...[
     ['/worldcup', 'worldcup', '여행지 월드컵', 'worldcup'],
     ['/plan', 'plan', '나의 여행계획', 'plan'],
     ['/hotplace', 'hotplace', '핫플 자랑하기', 'community'],
-    ['/news', 'news', '관광지 뉴스', 'explore'],
   ].map(([path, name, title, nav]) => ({
     path, name, component: () => import('@/views/ComingSoonView.vue'), meta: { title, nav },
     // 서버의 JSP 화면을 새로 불러옴 (개발 중에는 Vite 가 Spring 으로 넘김)
@@ -59,12 +60,17 @@ router.onError(() => doneProgress())
 // 로그인이 필요한 화면: 로그인 모달을 띄우고, 로그인하면 원래 가려던 화면으로
 router.beforeEach((to, from) => {
   // 다른 화면(아직 JSP 인 화면)에서 ?auth=login|signup 으로 들어오면 그 모달을 띄우고 주소에서 뺌
-  const { auth, redirect, ...query } = to.query
-  if (auth === 'login' || auth === 'signup') {
-    if (!useAuthStore().isLoggedIn) useUiStore().openAuth(auth, { redirect: typeof redirect === 'string' && redirect.startsWith('/') ? redirect : null })
+  const { auth: authModal, redirect, ...query } = to.query
+  if (authModal === 'login' || authModal === 'signup') {
+    if (!useAuthStore().isLoggedIn) useUiStore().openAuth(authModal, { redirect: typeof redirect === 'string' && redirect.startsWith('/') ? redirect : null })
     return { ...to, query, replace: true }
   }
-  if (!to.meta.requiresAuth || useAuthStore().isLoggedIn) return true
+  const auth = useAuthStore()
+  if (to.meta.requiresAdmin && auth.isLoggedIn && !auth.isAdmin) {
+    useUiStore().notify('관리자만 이용할 수 있습니다.', { type: 'danger' })
+    return from.matched.length > 0 ? false : { name: 'home' }
+  }
+  if (!to.meta.requiresAuth || auth.isLoggedIn) return true
   const ui = useUiStore()
   ui.notify('로그인이 필요합니다.')
   ui.openAuth('login', { redirect: to.fullPath })
