@@ -84,7 +84,9 @@ async function open(target) {
   }
 }
 
-defineExpose({ open })
+const hide = () => modal?.hide()
+
+defineExpose({ open, hide })
 
 const moveSlide = (step) => (slide.value = (slide.value + step + images.value.length) % images.value.length)
 </script>

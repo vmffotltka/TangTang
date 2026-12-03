@@ -41,6 +41,12 @@ public class HotplaceRestController {
 		binder.setAllowedFields("name", "visitDate", "type", "desc", "lat", "lng", "roadAddr", "jibunAddr");
 	}
 
+	/** 장소 유형 (등록 폼의 선택지) */
+	@GetMapping("/types")
+	public List<String> types() {
+		return HotplaceService.TYPES;
+	}
+
 	@GetMapping
 	public List<HotplaceDto> list(HttpServletRequest request) {
 		return hotplaceService.listHotplace(request.getContextPath());

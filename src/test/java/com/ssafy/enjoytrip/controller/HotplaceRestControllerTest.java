@@ -61,6 +61,7 @@ class HotplaceRestControllerTest {
 	@Test
 	void listIsPublic() throws Exception {
 		mvc.perform(get("/api/hotplaces")).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+		mvc.perform(get("/api/hotplaces/types")).andExpect(status().isOk()).andExpect(jsonPath("$[0]").value("관광지"));
 	}
 
 	@Test

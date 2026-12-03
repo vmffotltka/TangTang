@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 /**
- * 핫플레이스 - JSON 필드 이름은 hotplace.js 가 쓰는 이름과 같습니다.
+ * 핫플레이스 - JSON 필드 이름은 Vue 화면(HotplaceView.vue)이 쓰는 이름과 같습니다.
  * { id, name, visitDate, type, desc, image, lat, lng, roadAddr, jibunAddr, writer, writerName, createdAt }
  * image 는 사진 주소 (/hotplace/image/파일이름), imageFile 은 DB 에 저장하는 파일 이름
  */

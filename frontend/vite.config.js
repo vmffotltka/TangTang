@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue'
 const SERVER_CONTEXT = '/enjoytrip'
 
 // 아직 JSP 인 화면과 그 정적 파일 (2단계에서 Vue 로 옮기면 지움)
-const LEGACY_PAGES = `^${SERVER_CONTEXT}/(plan|hotplace|worldcup|assets)(/|$|\\?)`
+const LEGACY_PAGES = `^${SERVER_CONTEXT}/(plan|worldcup|assets)(/|$|\\?)`
 
 export default defineConfig({
   plugins: [vue()],
@@ -20,6 +20,8 @@ export default defineConfig({
     // 개발 중에는 API 를 Spring(8080)으로 넘김 → 같은 출처라 Refresh Token 쿠키가 그대로 오감
     proxy: {
       [`${SERVER_CONTEXT}/api`]: { target: 'http://localhost:8080', changeOrigin: true },
+      // 핫플 사진 (업로드 폴더를 Spring 이 보여 줌)
+      [`${SERVER_CONTEXT}/hotplace/image`]: { target: 'http://localhost:8080', changeOrigin: true },
       [LEGACY_PAGES]: { target: 'http://localhost:8080', changeOrigin: true },
     },
   },
