@@ -12,7 +12,6 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -20,6 +19,7 @@ import com.ssafy.enjoytrip.config.MvcExceptionHandler;
 import com.ssafy.enjoytrip.model.dto.WorldcupDto.*;
 import com.ssafy.enjoytrip.model.service.WorldcupCourseService;
 import com.ssafy.enjoytrip.model.service.WorldcupService;
+import com.ssafy.enjoytrip.model.service.WorldcupStore;
 import com.ssafy.enjoytrip.model.service.WorldcupTournament;
 
 class WorldcupRestControllerTest {
@@ -31,32 +31,38 @@ class WorldcupRestControllerTest {
 
 	@BeforeEach
 	void setUp() {
-		mvc = MockMvcBuilders.standaloneSetup(new WorldcupRestController(service, courseService)).setControllerAdvice(new MvcExceptionHandler()).build();
+		mvc = MockMvcBuilders.standaloneSetup(new WorldcupRestController(service, courseService, new WorldcupStore())).setControllerAdvice(new MvcExceptionHandler()).build();
 		var candidates = IntStream.rangeClosed(1, 16).mapToObj(i -> new Candidate(String.valueOf(i), "관광지 " + i, "서울", "", "관광지", "소개", List.of(), "DB")).toList();
 		tournament = new WorldcupTournament(List.of(), new Selection(candidates, List.of(), false, 16, "검색 후보"));
 		when(service.start(any())).thenReturn(tournament);
 	}
 
 	@Test
-	void isolatesSessionAndRejectsTamperedOrExpiredVotes() throws Exception {
-		var session = new MockHttpSession();
-		mvc.perform(post("/api/worldcup").session(session).contentType(MediaType.APPLICATION_JSON).content("{\"preferences\":{}}"))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.left.contentId").value("1"));
+	void findsTournamentByIdAndRejectsTamperedOrExpiredVotes() throws Exception {
+		mvc.perform(post("/api/worldcup").contentType(MediaType.APPLICATION_JSON).content("{\"preferences\":{}}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.id").value(tournament.id())).andExpect(jsonPath("$.left.contentId").value("1"));
+		// 모르는 id (만료 · 다른 사람의 대진을 추측) 는 410
+		mvc.perform(post("/api/worldcup/votes").contentType(MediaType.APPLICATION_JSON).content("{\"id\":\"other\",\"matchIndex\":0,\"winnerId\":\"1\"}"))
+				.andExpect(status().isGone());
 		String vote = "{\"id\":\"" + tournament.id() + "\",\"matchIndex\":0,\"winnerId\":\"1\"}";
-		mvc.perform(post("/api/worldcup/votes").contentType(MediaType.APPLICATION_JSON).content(vote)).andExpect(status().isGone());
-		mvc.perform(post("/api/worldcup/votes").session(session).contentType(MediaType.APPLICATION_JSON).content(vote))
+		mvc.perform(post("/api/worldcup/votes").contentType(MediaType.APPLICATION_JSON).content(vote))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.completedMatches").value(1));
-		mvc.perform(get("/api/worldcup/current").session(session)).andExpect(jsonPath("$.left.contentId").value("3"));
-		mvc.perform(post("/api/worldcup/report?id=other").session(session)).andExpect(status().isNotFound());
-		mvc.perform(post("/api/worldcup/votes").session(session).contentType(MediaType.APPLICATION_JSON).content("{"))
+		// 같은 요청을 다시 보내도 다음 경기를 건너뛰지 않음
+		mvc.perform(post("/api/worldcup/votes").contentType(MediaType.APPLICATION_JSON).content(vote))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.completedMatches").value(1));
+		// 화면에 없는 관광지를 고르면 400
+		mvc.perform(post("/api/worldcup/votes").contentType(MediaType.APPLICATION_JSON).content("{\"id\":\"" + tournament.id() + "\",\"matchIndex\":1,\"winnerId\":\"9\"}"))
 				.andExpect(status().isBadRequest());
-		assertEquals(1, tournament.matches().size());
+		mvc.perform(get("/api/worldcup/current").param("id", tournament.id())).andExpect(jsonPath("$.left.contentId").value("3"));
+		mvc.perform(get("/api/worldcup/current").param("id", "other")).andExpect(status().isOk()).andExpect(content().string(""));
+		mvc.perform(post("/api/worldcup/report?id=other")).andExpect(status().isGone());
 		verify(service, never()).report(any());
+		mvc.perform(post("/api/worldcup/votes").contentType(MediaType.APPLICATION_JSON).content("{")).andExpect(status().isBadRequest());
+		assertEquals(1, tournament.matches().size());
 
-		// 되돌리기는 같은 세션의 같은 월드컵에서만
-		mvc.perform(post("/api/worldcup/undo").contentType(MediaType.APPLICATION_JSON).content("{\"id\":\"" + tournament.id() + "\"}")).andExpect(status().isGone());
-		mvc.perform(post("/api/worldcup/undo").session(session).contentType(MediaType.APPLICATION_JSON).content("{\"id\":\"other\"}")).andExpect(status().isConflict());
-		mvc.perform(post("/api/worldcup/undo").session(session).contentType(MediaType.APPLICATION_JSON).content("{\"id\":\"" + tournament.id() + "\"}"))
+		// 되돌리기도 id 로
+		mvc.perform(post("/api/worldcup/undo").contentType(MediaType.APPLICATION_JSON).content("{\"id\":\"other\"}")).andExpect(status().isGone());
+		mvc.perform(post("/api/worldcup/undo").contentType(MediaType.APPLICATION_JSON).content("{\"id\":\"" + tournament.id() + "\"}"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.completedMatches").value(0)).andExpect(jsonPath("$.left.contentId").value("1"));
 	}
 
