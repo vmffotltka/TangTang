@@ -7,6 +7,7 @@
  * - 콘텐츠 유형 버튼(여러 개 선택 가능)으로 원하는 유형만 보기. 아무것도 고르지 않으면 전체
  * 지도에는 유형별 색 · 아이콘 마커(가까운 마커는 묶음), 왼쪽 패널에는 목록 / 추천 사진 탭.
  * 마커 · 목록 · 검색 결과를 누르면 관광지 카드가 열리고, 상세보기와 여행계획에 추가(F104 연동)를 할 수 있음.
+ * 범례의 '전기차 충전소' 스위치를 켜면 지도에 보이는 지역의 충전소도 함께 표시 (F114)
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useUiStore } from '@/stores/ui'
@@ -22,6 +23,10 @@ import RegionSelect from '@/components/common/RegionSelect.vue'
 import TypeIcon from '@/components/attraction/TypeIcon.vue'
 import PlaceCard from '@/components/attraction/PlaceCard.vue'
 import AttractionDetailModal from '@/components/attraction/AttractionDetailModal.vue'
+import ChargerIcon from '@/components/charger/ChargerIcon.vue'
+import ChargerCard from '@/components/charger/ChargerCard.vue'
+import { chargerLayerLabel, createChargerLayer } from '@/utils/charger'
+import { useChargerCard } from '@/composables/useChargerCard'
 
 const CLUSTER_MIN_LEVEL = 6 // 이 축척부터 가까운 마커를 묶어서 표시
 const START_LEVEL = 5 // 첫 화면 축척 (마커가 묶이지 않고 보이는 정도)
@@ -35,6 +40,7 @@ let geocoder = null
 let clusterer = null
 let markers = []
 let unbindLayout = null
+let chargerLayer = null
 
 const mapEl = ref(null)
 const mapError = ref('')
@@ -404,6 +410,21 @@ function markSearched() {
   }, 350))
 }
 
+/* ---------- 전기차 충전소 스위치 (F114) ---------- */
+
+const chargerOn = ref(false)
+const chargerStatus = ref('off')
+const chargerCard = useChargerCard(() => map)
+
+function toggleCharger() {
+  chargerOn.value = !chargerOn.value
+  if (!chargerOn.value) {
+    chargerStatus.value = 'off'
+    chargerCard.close()
+  }
+  chargerLayer?.setVisible(chargerOn.value)
+}
+
 /* ---------- 시작 ---------- */
 
 const listEl = ref(null)
@@ -423,6 +444,11 @@ onMounted(async () => {
       calculator: [10, 30], // 10개 미만 / 30개 미만 / 그 이상 → CLUSTER_STYLES 순서
     })
     kakao.maps.event.addListener(map, 'idle', updateSearchHere)
+    chargerLayer = createChargerLayer({
+      map,
+      onStatus: (status, count, message) => (chargerStatus.value = chargerLayerLabel(status, count, message)),
+      onOpen: (station) => chargerCard.open(station, { small: true }),
+    })
     searchMapArea() // 첫 화면: 지도 주변 관광지
   } catch (e) {
     mapError.value = e.message
@@ -434,6 +460,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('storage', onStorage)
   unbindLayout?.()
   closeCard()
+  chargerCard.close()
+  chargerLayer?.destroy()
   searchMarkers.forEach((m) => m.setMap(null))
   clusterer?.clear()
   map = null
@@ -570,6 +598,12 @@ onBeforeUnmount(() => {
       </div>
       <!-- 지도에 표시되는 것 설명 -->
       <ul class="map-legend-float map-legend list-unstyled small" aria-label="지도 표시 설명">
+        <!-- 관광지와 함께 주변 전기차 충전소 보기 (F114) -->
+        <li class="legend-toggle-item">
+          <button type="button" class="legend-toggle" :aria-pressed="chargerOn" @click="toggleCharger">
+            <span class="legend-switch" aria-hidden="true"></span>전기차 충전소
+          </button>
+        </li>
         <li>
           <span class="legend-icons" aria-hidden="true">
             <TypeIcon v-for="id in ['12', '14', '39']" :key="id" :type-id="id" :size="16" :show-title="false" />
@@ -581,6 +615,10 @@ onBeforeUnmount(() => {
           <span class="legend-big-pin" aria-hidden="true"><TypeIcon type-id="12" :size="22" :show-title="false" /></span>
           <span>검색 결과에서 고른 곳</span>
         </li>
+        <li v-if="chargerOn">
+          <span class="legend-icons" aria-hidden="true"><ChargerIcon :size="16" /><ChargerIcon :available="false" :size="16" /></span>
+          <span>{{ chargerStatus === 'off' ? '전기차 충전소' : chargerStatus }}</span>
+        </li>
       </ul>
     </div>
 
@@ -589,6 +627,12 @@ onBeforeUnmount(() => {
       <div ref="cardHost" class="map-info-anchor" @wheel.stop @mousedown.stop @touchstart.stop>
         <PlaceCard v-if="card" :attraction="card.attraction" :large="card.large" :action="cardAction"
           @close="closeCard" @detail="openDetail(card.attraction)" @action="addToPlan(card.attraction)" />
+      </div>
+    </div>
+
+    <div hidden>
+      <div :ref="chargerCard.hostRef" class="map-info-anchor" @wheel.stop @mousedown.stop @touchstart.stop>
+        <ChargerCard v-if="chargerCard.station.value" :station="chargerCard.station.value" :small="chargerCard.small.value" @close="chargerCard.close" />
       </div>
     </div>
 

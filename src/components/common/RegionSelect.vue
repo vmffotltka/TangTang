@@ -25,7 +25,18 @@ function names() {
     gugunName: gugunList.value.find((g) => g.code === gugun.value)?.name ?? '',
   }
 }
-defineExpose({ names })
+
+/** 코드에서 시도 · 구군을 함께 맞춤 (예: 지도 중심 지역). 구군 목록을 다 받은 뒤 끝남 */
+let skipSidoWatch = false
+async function setRegion(sidoCode, gugunCode = '') {
+  if (sido.value !== sidoCode) {
+    skipSidoWatch = true
+    sido.value = sidoCode
+    await loadGugun(sidoCode, false)
+  }
+  gugun.value = gugunCode
+}
+defineExpose({ names, setRegion })
 
 async function loadGugun(code, keep) {
   gugunList.value = []
@@ -52,7 +63,13 @@ onMounted(async () => {
 })
 
 // 사용자가 시도를 바꾸면 구군 목록을 새로 (처음 값 채우기는 onMounted 에서 - 값이 있는 폼은 값을 채운 뒤 이 컴포넌트를 그림)
-watch(sido, (code) => loadGugun(code, false))
+watch(sido, (code) => {
+  if (skipSidoWatch) {
+    skipSidoWatch = false
+    return
+  }
+  loadGugun(code, false)
+})
 
 const selectClass = props.size === 'sm' ? 'form-select form-select-sm' : 'form-select'
 </script>
