@@ -28,6 +28,8 @@
   border-radius: var(--et-radius);
   background: linear-gradient(180deg, #f3fafc, #fff);
 }
+/* 본문용 최소 높이(.article-content)를 답변에는 쓰지 않음 */
+.qna-answer-card .article-content { min-height: 0; }
 .qna-answer-form {
   padding: 1rem;
   border: 1px dashed var(--et-line);

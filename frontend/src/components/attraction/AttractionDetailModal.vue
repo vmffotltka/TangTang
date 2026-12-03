@@ -92,6 +92,8 @@ const moveSlide = (step) => (slide.value = (slide.value + step + images.value.le
 </script>
 
 <template>
+  <!-- body 로 옮김: 화면(main)의 등장 애니메이션이 쌓임 맥락을 만들어 모달이 배경(backdrop) 아래에 깔리지 않도록 -->
+  <Teleport to="body">
   <div ref="el" class="modal fade detail-modal" tabindex="-1" aria-labelledby="detailModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
@@ -193,4 +195,5 @@ const moveSlide = (step) => (slide.value = (slide.value + step + images.value.le
       </div>
     </div>
   </div>
+  </Teleport>
 </template>
