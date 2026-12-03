@@ -29,17 +29,9 @@ const routes = [
   { path: '/plan', name: 'plan', component: () => import('@/views/plan/PlanView.vue'), meta: { title: '나의 여행계획', nav: 'plan', fullBleed: true } },
   { path: '/hotplace', name: 'hotplace', component: () => import('@/views/hotplace/HotplaceView.vue'), meta: { title: '핫플 자랑하기', nav: 'community', fullBleed: true } },
 
-  // 아직 Vue 로 옮기지 않은 화면 (2단계에서 전환)
-  ...[
-    ['/worldcup', 'worldcup', '여행지 월드컵', 'worldcup'],
-  ].map(([path, name, title, nav]) => ({
-    path, name, component: () => import('@/views/ComingSoonView.vue'), meta: { title, nav },
-    // 서버의 JSP 화면을 새로 불러옴 (개발 중에는 Vite 가 Spring 으로 넘김)
-    beforeEnter: (to) => {
-      window.location.assign(`${import.meta.env.BASE_URL.replace(/\/$/, '')}${to.fullPath}`)
-      return false
-    },
-  })),
+  // 여행지 월드컵 (AI 취향 분석) - 리포트는 /worldcup/report?id=
+  { path: '/worldcup', name: 'worldcup', component: () => import('@/views/worldcup/WorldcupView.vue'), meta: { title: '여행지 월드컵', nav: 'worldcup' } },
+  { path: '/worldcup/report', name: 'worldcup-report', component: () => import('@/views/worldcup/WorldcupView.vue'), meta: { title: '여행지 월드컵 리포트', nav: 'worldcup' } },
 
   { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { title: '페이지를 찾을 수 없음' } },
 ]
