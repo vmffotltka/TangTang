@@ -26,12 +26,12 @@ const routes = [
   { path: '/attraction/regist', name: 'attraction-regist', component: () => import('@/views/admin/AttractionRegistView.vue'), meta: { title: '관광지 등록', requiresAuth: true, requiresAdmin: true } },
   { path: '/charger', name: 'charger', component: () => import('@/views/charger/ChargerView.vue'), meta: { title: '전기차 충전소', nav: 'explore', fullBleed: true } },
   { path: '/news', name: 'news', component: () => import('@/views/news/NewsView.vue'), meta: { title: '관광지 뉴스', nav: 'explore' } },
+  { path: '/plan', name: 'plan', component: () => import('@/views/plan/PlanView.vue'), meta: { title: '나의 여행계획', nav: 'plan', fullBleed: true } },
   { path: '/hotplace', name: 'hotplace', component: () => import('@/views/hotplace/HotplaceView.vue'), meta: { title: '핫플 자랑하기', nav: 'community', fullBleed: true } },
 
   // 아직 Vue 로 옮기지 않은 화면 (2단계에서 전환)
   ...[
     ['/worldcup', 'worldcup', '여행지 월드컵', 'worldcup'],
-    ['/plan', 'plan', '나의 여행계획', 'plan'],
   ].map(([path, name, title, nav]) => ({
     path, name, component: () => import('@/views/ComingSoonView.vue'), meta: { title, nav },
     // 서버의 JSP 화면을 새로 불러옴 (개발 중에는 Vite 가 Spring 으로 넘김)
