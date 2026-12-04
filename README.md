@@ -117,6 +117,7 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | `db.url`, `db.username`, `db.password` | MySQL 접속 정보 |
 | `data.go.kr.service-key` | 공공데이터포털 인증키 (관광정보·관광사진·단기예보·출몰시각·충전소에 각각 활용신청) |
 | `kakao.js-key` | 카카오맵 JavaScript 키 (플랫폼 Web에 프론트엔드 주소 `http://localhost:5173` 등록) |
+| `kakao.rest-key` | (선택) 카카오 REST API 키 - 관광지 후기(F119)의 블로그 검색 · 카카오맵 장소 찾기. 비워 두면 후기 영역에 검색 링크만 보임 |
 | `naver.client-id`, `naver.client-secret` | (선택) 뉴스 검색 API. 비워 두면 Google 뉴스 RSS를 크롤링 |
 | `spring.ai.*` | (선택) 여행지 월드컵·관광지 AI 안내용 LLM. `spring.ai.model.chat=none`이면 AI 없이 동작 |
 | `jwt.secret` | (배포 시) 32자 이상 임의 문자열. 비워 두면 개발용 기본값 |
@@ -147,9 +148,9 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | **마이페이지** (정보 조회·수정, 비밀번호 변경, 탈퇴) | |
 | ![마이페이지: 회원 정보 수정과 탈퇴](docs/images/05-mypage.jpg) | |
 
-### 지역별 관광정보 (F101 ~ F103, F111 ~ F113)
+### 지역별 관광정보 (F101 ~ F103, F111 ~ F113, F119)
 
-시도·구군을 고르거나 지도를 움직여 관광지를 찾습니다. 유형 버튼은 여러 개를 함께 고를 수 있고, 가까운 마커는 숫자 묶음으로 보입니다. 목록이나 마커를 누르면 정보창, **상세보기**를 누르면 사진·소개·날씨·일출일몰·AI 안내가 있는 상세 창이 열립니다.
+시도·구군을 고르거나 지도를 움직여 관광지를 찾습니다. 유형 버튼은 여러 개를 함께 고를 수 있고, 가까운 마커는 숫자 묶음으로 보입니다. 목록이나 마커를 누르면 정보창, **상세보기**를 누르면 사진·소개·후기·날씨·일출일몰·AI 안내가 있는 상세 창이 열립니다.
 
 | F101 지역별 조회 (부산 해운대구, 전체 유형) | F102 관광지 · 숙박 · 음식점 |
 | --- | --- |
@@ -158,6 +159,8 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | ![문화시설·축제공연행사·여행코스·쇼핑만 골라 본 지도](docs/images/08-attraction-f103.jpg) | ![추천 사진 탭](docs/images/09-attraction-gallery.jpg) |
 | **관광지 상세** (사진 넘겨 보기, AI 여행 안내) | **F111 날씨 · F113 일출/일몰** (기상청 · 한국천문연구원) |
 | ![관광지 상세 창: 대표 사진, 주소, 전화, AI 여행 안내](docs/images/10-attraction-detail.jpg) | ![관광지 상세의 현재 날씨, 4일 예보, 일출·일몰 시각](docs/images/11-attraction-detail-weather.jpg) |
+| **F119 관광지 후기** (다음 블로그 후기 3개, 카카오맵 리뷰·별점 연결) | |
+| ![관광지 상세의 후기: 블로그 후기 3개와 카카오맵 리뷰·별점 보기, 블로그 후기 더 보기 버튼](docs/images/38-attraction-reviews.jpg) | |
 
 ### 나의 여행계획 (F104, F111, F113, F114)
 
@@ -243,6 +246,7 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | | `PUT · DELETE /api/boards/{no}/answer` 👑 | QnA 답변 등록·수정 · 삭제 |
 | 관광지 | `GET /api/attractions?sido=&gugun=&type=` | 지역별 조회 |
 | | `GET /api/attractions/nearby` · `/search?keyword=` · `/gallery` · `/{contentId}` | 주변 · 이름 검색 · 추천 사진 · 상세 |
+| | `GET /api/attractions/{contentId}/reviews` | 후기: 블로그 후기 3개 · 카카오맵 장소 주소 (F119) |
 | | `GET /api/attractions/admin` · `POST /api/attractions` · `DELETE /api/attractions/{id}` 👑 | 관리자 관광지 등록 |
 | 지역 | `GET /api/regions` · `/api/regions/{sidoCode}/guguns` | 시도 · 구군 |
 | 날씨 | `GET /api/weather/current` · `/forecast` · `/sun` | 현재 날씨 · 단기예보 · 일출일몰 |
@@ -261,7 +265,7 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 ./mvnw test     # MySQL 필요. 실제 API 키가 필요한 테스트는 자동으로 건너뜀
 ```
 
-2026-12-04 결과: **151개 실행, 실패 0**, 7개 건너뜀(실제 LLM·공공데이터 키가 필요한 연결 테스트).
+2026-12-04 결과: **157개 실행, 실패 0**, 7개 건너뜀(실제 LLM·공공데이터 키가 필요한 연결 테스트).
 화면은 실행한 앱에서 회원·관리자로 각 기능을 직접 조작해 확인했고, 위 실행 화면이 그 결과입니다.
 
 ---

@@ -20,6 +20,7 @@ import com.ssafy.enjoytrip.model.dto.AttractionDto;
 import com.ssafy.enjoytrip.model.dto.AttractionPage;
 import com.ssafy.enjoytrip.model.dto.MemberDto;
 import com.ssafy.enjoytrip.model.service.AttractionService;
+import com.ssafy.enjoytrip.model.service.ReviewService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -31,6 +32,7 @@ import lombok.RequiredArgsConstructor;
  *   GET /api/attractions/search?keyword=                        이름 검색
  *   GET /api/attractions/gallery?keyword=&limit=                관광공사 추천 사진
  *   GET /api/attractions/{contentId}                            상세 (소개 · 홈페이지 · 사진)
+ *   GET /api/attractions/{contentId}/reviews                    후기 (다음 블로그 후기 · 카카오맵 장소 링크, F119)
  * 관리자 관광지 등록 (F115)
  *   GET    /api/attractions/admin                               관리자가 등록한 관광지 목록
  *   POST   /api/attractions                                     등록 → 201 { contentId }
@@ -42,6 +44,7 @@ import lombok.RequiredArgsConstructor;
 public class AttractionRestController {
 
 	private final AttractionService attractionService;
+	private final ReviewService reviewService;
 
 	@GetMapping
 	public AttractionPage byRegion(@RequestParam(defaultValue = "") String sido, @RequestParam(defaultValue = "") String gugun,
@@ -76,6 +79,12 @@ public class AttractionRestController {
 	@GetMapping("/{contentId:A?\\d{1,15}}")
 	public AttractionDto detail(@PathVariable String contentId) {
 		return attractionService.getDetail(contentId);
+	}
+
+	/** 후기 (F119) - 카카오 API 가 실패해도 200 (빈 후기 + 검색 링크) */
+	@GetMapping("/{contentId:A?\\d{1,15}}/reviews")
+	public ReviewService.Reviews reviews(@PathVariable String contentId) {
+		return reviewService.getReviews(contentId);
 	}
 
 	/* ---------- 관리자 관광지 등록 ---------- */
