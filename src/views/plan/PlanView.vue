@@ -453,7 +453,7 @@ function chooseStart(option) {
 /* ---------- 범례 스위치: 주변 관광지 · 전기차 충전소 (경로를 볼 때 방해되지 않도록 처음에는 꺼둠) ---------- */
 
 const nearbyOn = ref(false)
-const nearbyLabel = ref('주변 관광지')
+const nearbyFar = ref(false) // 너무 넓게 보여 주변 관광지를 불러오지 않음
 const chargerOn = ref(false)
 const chargerStatus = ref('off')
 const chargerCard = useChargerCard(() => map)
@@ -818,7 +818,7 @@ onMounted(async () => {
       map,
       onSelect: (attraction) => openCard(attraction),
       onStatus: (status) => {
-        nearbyLabel.value = status === 'far' ? '주변 관광지 (지도를 확대하면 보여요)' : '주변 관광지'
+        nearbyFar.value = status === 'far'
       },
     })
     chargerLayer = createChargerLayer({
@@ -892,9 +892,9 @@ onBeforeUnmount(() => {
           <span class="legend-icons" aria-hidden="true"><TypeIcon v-for="id in ['12', '14', '39']" :key="id" :type-id="id" :size="16" :show-title="false" /></span>
           <span>검색 결과</span>
         </li>
-        <li v-if="nearbyOn">
+        <li v-if="nearbyOn && nearbyFar">
           <span class="legend-icons legend-small" aria-hidden="true"><TypeIcon v-for="id in ['12', '39']" :key="id" :type-id="id" :size="12" :show-title="false" /></span>
-          <span>{{ nearbyLabel }}</span>
+          <span>지도를 확대하면 주변 관광지가 보여요</span>
         </li>
         <li v-if="chargerOn">
           <span class="legend-icons" aria-hidden="true"><ChargerIcon :size="16" /><ChargerIcon :available="false" :size="16" /></span>

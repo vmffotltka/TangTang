@@ -75,10 +75,11 @@ enjoytrip-front/                Vue 3 SPA (Vite)
 │   ├── api/                    REST 호출 (http.js: axios 인스턴스, 토큰 · 자동 재발급 · 진행 표시줄)
 │   ├── stores/                 Pinia - auth(로그인 사용자 · 토큰), ui(로그인 창 · 알림)
 │   ├── router/                 화면 주소와 권한(requiresAuth / requiresAdmin)
-│   ├── views/                  화면 (attraction, plan, hotplace, board, member, charger, news, worldcup, admin)
+│   ├── views/                  화면 (attraction, plan, hotplace, doodle, board, member, charger, news, worldcup, admin)
 │   ├── components/             화면 조각 (layout, auth, attraction, map, charger, worldcup, common ...)
-│   ├── composables/            지도 정보창 · "이 지도에서 다시 찾기" 등 여러 화면이 쓰는 로직
-│   └── utils/                  카카오맵, 날씨 · 사진(EXIF) · 여행계획 임시 저장 등 도우미
+│   ├── composables/            지도 위 정보 카드(관광지 · 충전소) 등 여러 화면이 쓰는 로직
+│   └── utils/                  카카오맵, 도로 동선(routeLayer) · 주변 관광지 핀(nearbyLayer) · 낙서 모양(doodle),
+│                               날씨 · 사진(EXIF) · 여행계획 임시 저장 등 도우미
 └── vite.config.js              base /enjoytrip/, 개발 서버 → Spring 프록시, 빌드 결과는 dist/, BACKEND_URL 로 백엔드 주소 지정
 ```
 
@@ -138,23 +139,37 @@ pnpm preview    # 빌드 결과 확인 (http://localhost:4173/enjoytrip/, 같은
 | **F119 관광지 후기** (다음 블로그 후기 3개, 카카오맵 리뷰·별점 연결) | |
 | ![관광지 상세의 후기: 블로그 후기 3개와 카카오맵 리뷰·별점 보기, 블로그 후기 더 보기 버튼](docs/images/38-attraction-reviews.jpg) | |
 
-### 나의 여행계획 (F104, F111, F113, F114)
+### 나의 여행계획 (F104, F111, F113, F114, F120, F121)
 
-검색해서 담은 여행지를 왼쪽 목록에서 **드래그 앤 드롭**이나 ▲▼로 순서를 바꾸면 지도의 동선과 구간 거리가 바로 바뀝니다. 오른쪽에서 일정·경비·상세 계획을 입력해 저장하고, 일차별 날씨와 경로 주변 충전소를 확인합니다.
+화면 전체가 지도이고, 왼쪽에 떠 있는 여행 시트에서 계획을 짭니다. 담은 여행지는 **일차마다 다른 색**으로 **실제 도로를 따라** 이어지고, 구간마다 자동차 시간·거리가 붙습니다. 타임라인에서 **드래그 앤 드롭**이나 ▲▼로 순서를 바꾸고, 일차 탭에 끌어다 놓으면 그 일차로 옮겨집니다. 메모·경비, 날씨, 충전소, 저장한 계획은 시트 옆 서랍으로 열립니다.
 
-| 일정 작성 (동선, 구간 거리, 방문 일차, 경비, 상세 계획) | 일차별 날씨 · 일출/일몰 |
+| 처음 화면 (검색 · 지도에 그리기 · 월드컵으로 시작) | 1박 2일 계획 (일차별 색, 도로 동선, 구간 시간·거리) |
 | --- | --- |
-| ![여행계획: 여행지 4곳의 동선과 일정 정보](docs/images/14-plan.jpg) | ![일차별 날씨 탭](docs/images/15-plan-weather.jpg) |
-| **저장 목록** (불러오기 · 공유 링크 · 삭제) | **경로 주변 충전소** (여행지마다 2km 안) |
-| ![저장한 여행계획 목록](docs/images/17-plan-saved.jpg) | ![불러온 부산 계획의 여행지별 주변 충전소](docs/images/16-plan-chargers.jpg) |
+| ![여행계획 처음 화면: 세 가지 시작 방법](docs/images/39-plan-start.jpg) | ![서울 1박 2일 계획: 일차별 색으로 도로를 따라 그린 동선과 사진 타임라인](docs/images/14-plan.jpg) |
+| **2일차만 보기 + F121 주변 관광지** (화면 곳곳에 고르게) | **일차별 날씨 · 일출/일몰** (서랍) |
+| ![2일차 탭: 2일차 동선과 화면 곳곳에 퍼진 주변 관광지 핀](docs/images/40-plan-day.jpg) | ![일차별 날씨 서랍](docs/images/15-plan-weather.jpg) |
+| **저장한 계획** (불러오기 · 공유 링크 · 삭제) | **경로 주변 충전소** (여행지마다 2km 안) |
+| ![저장한 여행계획 서랍](docs/images/17-plan-saved.jpg) | ![불러온 부산 계획의 여행지별 주변 충전소](docs/images/16-plan-chargers.jpg) |
 
-### 핫플 자랑하기 (F105)
+### 낙서로 코스 만들기 (F122)
 
-사진을 올리면 사진 속 촬영 위치·날짜(EXIF)로 지도와 날짜를 채웁니다. 장소를 검색하거나 지도를 눌러 위치를 정하고, 장소 유형과 소개를 적어 등록합니다.
+지도 위에 손가락이나 마우스로 선을 쓱 그리거나 하트·별·원·물결 모양을 고르면, **그린 선을 따라** 가까운 관광지를 선의 순서대로 골라 코스를 만듭니다. 곳 수(3 ~ 8곳)와 테마(전체 · 볼거리 · 먹거리)를 바꿀 수 있고, 만든 코스는 **여행계획에 담기**로 바로 이어집니다.
 
-| 핫플 등록 | 등록된 핫플 |
+| 시작 (장소로 이동한 뒤 그리기) | 서울 시내에 그린 선 → 5곳 코스 |
 | --- | --- |
-| ![핫플 등록: 사진, 이름, 날짜, 장소 유형, 소개와 지도 위치](docs/images/18-hotplace.jpg) | ![등록한 핫플이 목록과 지도에 사진과 함께 표시](docs/images/19-hotplace-list.jpg) |
+| ![낙서 코스 시작 화면: 지도와 그리기 도구](docs/images/43-doodle-start.jpg) | ![서울에 그린 선(빨간 점선)을 따라 고른 5곳과 도로 동선](docs/images/44-doodle-course.jpg) |
+| **경주에 하트 모양** | |
+| ![경주에 그린 하트를 따라 고른 5곳](docs/images/45-doodle-heart.jpg) | |
+
+### 핫플 자랑하기 (F105, F121)
+
+**둘러보기**는 화면 전체가 모두의 핫플 지도입니다. 동그란 사진 핀과 아래쪽 폴라로이드 카드로 보고, 장소 유형으로 거릅니다. **자랑하기**는 한 화면에 한 질문씩 ① 사진 → ② 여기 맞나요? → ③ 이름·한 줄 자랑·유형 순서로 진행합니다. 사진 속 촬영 위치·날짜(EXIF)가 있으면 미리 채웁니다.
+
+| 둘러보기 (사진 핀 · 폴라로이드 카드) | ① 사진 한 장 |
+| --- | --- |
+| ![핫플 지도: 사진 핀과 폴라로이드 카드 줄, 고른 핫플 카드](docs/images/19-hotplace-list.jpg) | ![핫플 자랑하기 첫 질문: 사진 올리기](docs/images/18-hotplace.jpg) |
+| **② 여기 맞나요?** (장소 검색 · 지도 누르기 · 주변 관광지 핀) | **③ 이름 · 한 줄 자랑 · 유형 · 다녀온 날** |
+| ![두 번째 질문: 경복궁을 검색해 위치 고르기](docs/images/41-hotplace-place.jpg) | ![세 번째 질문: 이름, 소개, 장소 유형, 날짜 입력](docs/images/42-hotplace-about.jpg) |
 
 ### QnA 게시판 (F116) - 이번 PJT 필수 기능
 
@@ -193,11 +208,13 @@ pnpm preview    # 빌드 결과 확인 (http://localhost:4173/enjoytrip/, 같은
 | ![월드컵 시작 화면](docs/images/30-worldcup-intro.jpg) | ![취향 질문: 두 카드 중 하나 고르기](docs/images/31-worldcup-quiz.jpg) |
 | **대결** | **취향 리포트** |
 | ![16강 대결 화면](docs/images/32-worldcup-match.jpg) | ![우승지와 취향 리포트](docs/images/33-worldcup-report.jpg) |
-| **여행 코스** (나의 여행계획에 저장) | |
-| ![1박 2일 코스와 동선 미리보기](docs/images/34-worldcup-course.jpg) | |
+| **여행 코스** (일차별 도로 동선 미리보기 지도, 나의 여행계획에 저장) | |
+| ![1박 2일 코스와 일차별 도로 동선 미리보기 지도](docs/images/34-worldcup-course.jpg) | |
 
 ### 모바일 화면 (NF102)
 
 | 메인 | QnA | 지역별 관광정보 |
 | --- | --- | --- |
 | ![모바일 메인](docs/images/35-mobile-home.jpg) | ![모바일 QnA 목록](docs/images/36-mobile-qna.jpg) | ![모바일 지역별 관광정보: 패널 아래 지도](docs/images/37-mobile-attraction.jpg) |
+| **여행계획** (지도 아래 여행 시트) | **낙서 코스** (손가락으로 그리기) | **핫플 둘러보기** |
+| ![모바일 여행계획: 지도 위 도로 동선과 아래쪽 여행 시트](docs/images/46-mobile-plan.jpg) | ![모바일 낙서 코스: 물결 모양 코스](docs/images/47-mobile-doodle.jpg) | ![모바일 핫플 지도: 사진 핀과 폴라로이드 카드](docs/images/48-mobile-hotplace.jpg) |
