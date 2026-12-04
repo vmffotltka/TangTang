@@ -7,9 +7,10 @@ import { getMarkerImage } from './kakaoMap'
  * 지금 보이는 지도 화면 전체에 고르게 퍼진 대표 관광지를 작은 유형별 핀으로 보여 줌.
  * 화면을 약 CELL_PX 크기 칸으로 나눠 칸마다 한 곳 (서버가 고름) - 가운데에만 몰려 보이지 않도록.
  * 지도를 움직이거나 확대 · 축소하면 알아서 다시 불러옴 (바뀐 핀만 바꿔 깜빡이지 않음).
- * 너무 넓게 보이면(시 · 도 단위보다 축소) 조회하지 않음. onStatus('far' | 'loaded', count)
+ * 너무 넓게 보이면(시 · 도 단위보다 축소, 또는 반경 20km 넘음) 조회하지 않음. onStatus('far' | 'loaded', count)
  */
 const NEARBY_MAX_LEVEL = 8
+const MAX_RADIUS = 19_500 // 서버(TourAPI) 반경 한도 20km 보다 조금 작게 - 넓은 화면이면 레벨 8 에서도 넘음
 const CELL_PX = 84
 const RELOAD_DELAY = 350
 
@@ -44,15 +45,18 @@ export function createNearbyLayer({ map, onSelect, onStatus = () => {}, contentT
   const layer = {
     async load() {
       const current = ++token
-      if (map.getLevel() > NEARBY_MAX_LEVEL) {
+      const bounds = map.getBounds()
+      const sw = bounds.getSouthWest()
+      const ne = bounds.getNorthEast()
+      // 화면 가운데에서 모서리까지 (m)
+      const cos = Math.cos((((sw.getLat() + ne.getLat()) / 2) * Math.PI) / 180)
+      const radius = (Math.hypot(ne.getLat() - sw.getLat(), (ne.getLng() - sw.getLng()) * cos) / 2) * 111_320
+      if (map.getLevel() > NEARBY_MAX_LEVEL || radius > MAX_RADIUS) {
         lastQuery = ''
         setMarkers([])
         onStatus('far', 0)
         return false
       }
-      const bounds = map.getBounds()
-      const sw = bounds.getSouthWest()
-      const ne = bounds.getNorthEast()
       // 화면 CELL_PX 픽셀이 몇 m 인지 (지도 폭 기준)
       const metersPerPx = ((ne.getLng() - sw.getLng()) * 111_320 * Math.cos((sw.getLat() * Math.PI) / 180)) / map.getNode().clientWidth
       const query = {

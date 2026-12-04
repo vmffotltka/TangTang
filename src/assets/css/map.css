@@ -1835,20 +1835,6 @@ html.lightbox-open {
   opacity: 0.35;
 }
 
-.map-info.is-raised {
-  margin-bottom: 60px;
-}
-
-.legend-thumb {
-  display: inline-block;
-  width: 22px;
-  height: 22px;
-  background: linear-gradient(135deg, #8ec5fc, #e0c3fc);
-  border: 2px solid #fff;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px #adb5bd;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .place-pin {
     transition: none;
@@ -1955,74 +1941,6 @@ html.lightbox-open {
 /* 도로 경로를 받은 구간: 자동차 시간 · 도로 거리 */
 .route-label.is-road {
   color: #0f172a;
-}
-
-/* 핫플 */
-#photo-preview {
-  max-height: 160px;
-  object-fit: cover;
-}
-
-.hotplace-thumb {
-  display: block;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  overflow: hidden;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
-  cursor: pointer;
-}
-
-.hotplace-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* 등록된 핫플 목록 (패널 안 가로형 카드) */
-.hotplace-item {
-  display: flex;
-  gap: 0.875rem;
-  padding: 0.875rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-  transition: background-color 0.15s;
-  animation: et-fade-up 0.4s var(--et-ease, ease) both;
-}
-
-.hotplace-item:hover {
-  background: #f8fafc;
-}
-
-.hotplace-item-img {
-  flex-shrink: 0;
-  width: 84px;
-  height: 84px;
-  overflow: hidden;
-  border-radius: 12px;
-}
-
-.hotplace-item-img img {
-  transition: transform 0.4s var(--et-ease, ease);
-}
-
-.hotplace-item:hover .hotplace-item-img img {
-  transform: scale(1.06);
-}
-
-.hotplace-item-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hotplace-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  white-space: pre-line;
 }
 
 /* ---------- 지도 설명 (범례, 세 페이지 공통) ---------- */
