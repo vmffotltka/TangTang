@@ -31,7 +31,7 @@ Back-End(Spring Boot + MyBatis)는 화면을 그리지 않고 REST API만 제공
 | --- | --- |
 | Front-End | Vue 3 (`<script setup>`), Vite, Vue Router, Pinia, axios, Bootstrap 5.3, pnpm |
 | Front-End 라이브러리 | `jwt-decode` (토큰 만료·권한 확인), `nprogress` + `@vueuse/integrations` (요청 진행 표시줄) |
-| 지도 | Kakao Map JavaScript API (장소 검색, 좌표 ↔ 주소, 마커 클러스터) |
+| 지도 | Kakao Map JavaScript API (장소 검색, 좌표 ↔ 주소, 마커 클러스터, 지도 위 카드 · 핀). 자동차 도로 동선은 백엔드가 카카오모빌리티 길찾기로 찾아 줌 |
 | Back-End | 별도 저장소 enjoytrip-back (Spring Boot REST API) |
 
 ## 구조
