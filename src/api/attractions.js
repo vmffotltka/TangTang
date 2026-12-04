@@ -29,6 +29,17 @@ export const fetchByRegion = ({ sidoCode, gugunCode, contentTypeId }, max) =>
 export const fetchNearby = ({ lat, lng, radius, contentTypeId }, max) =>
   get('/api/attractions/nearby', { lat: lat.toFixed(6), lng: lng.toFixed(6), radius: Math.round(radius), type: contentTypeId, max })
 
+/** 지도 화면에 고르게 퍼진 대표 관광지 (칸 cell(m) 마다 한 곳) - 지도를 움직일 때마다 조용히 불러옴 */
+export const fetchSpread = ({ swLat, swLng, neLat, neLng, cell, contentTypeId = '' }) => {
+  const f = (v) => v.toFixed(5)
+  return http
+    .get('/api/attractions/spread', {
+      params: { swLat: f(swLat), swLng: f(swLng), neLat: f(neLat), neLng: f(neLng), cell, type: contentTypeId },
+      progress: false,
+    })
+    .then((r) => r.data)
+}
+
 /** 반경 안 여행코스 (여행코스는 대부분 지역 코드가 없어 좌표로 찾음) */
 export const fetchCoursesNear = ({ lat, lng, radius }, max = PAGE_SIZE) =>
   get('/api/attractions/courses', { lat: lat.toFixed(6), lng: lng.toFixed(6), radius: Math.round(radius), max })

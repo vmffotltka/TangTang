@@ -27,7 +27,6 @@ import { createNearbyLayer } from '@/utils/nearbyLayer'
 import { createRouteLayer, formatDrive, legMidpoint } from '@/utils/routeLayer'
 import { chargerLayerLabel, createChargerLayer } from '@/utils/charger'
 import { useMapCard } from '@/composables/useMapCard'
-import { useSearchHere } from '@/composables/useSearchHere'
 import { useChargerCard } from '@/composables/useChargerCard'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
@@ -324,20 +323,13 @@ function scrollPanelIntoView() {
 
 const nearbyOn = ref(false)
 const nearbyLabel = ref('주변 관광지')
-const searchHere = useSearchHere()
 const chargerOn = ref(false)
 const chargerStatus = ref('off')
 const chargerCard = useChargerCard(() => map)
 
 function toggleNearby() {
   nearbyOn.value = !nearbyOn.value
-  searchHere.setEnabled(nearbyOn.value)
-  nearbyLayer?.setVisible(nearbyOn.value) // 처음 켤 때 불러옴 (너무 축소돼 있으면 확대했을 때)
-}
-
-function loadNearby() {
-  searchHere.hide()
-  nearbyLayer?.load().catch(() => {})
+  nearbyLayer?.setVisible(nearbyOn.value) // 켜면 지금 화면을 불러오고, 지도를 움직이면 알아서 다시
 }
 
 function toggleCharger() {
@@ -662,14 +654,11 @@ onMounted(async () => {
         drawLegLabels()
       },
     })
-    searchHere.bind(map)
-    searchHere.setEnabled(false)
     nearbyLayer = createNearbyLayer({
       map,
       onSelect: (attraction) => openCard(attraction),
       onStatus: (status) => {
         nearbyLabel.value = status === 'far' ? '주변 관광지 (지도를 확대하면 보여요)' : '주변 관광지'
-        if (status === 'loaded') searchHere.markSearched()
       },
     })
     chargerLayer = createChargerLayer({
@@ -697,7 +686,6 @@ onBeforeUnmount(() => {
   legLabels.forEach((obj) => obj.setMap(null))
   routeLayer?.clear()
   searchMarkers.forEach((m) => m?.setMap(null))
-  searchHere.unbind()
   map = null
 })
 </script>
@@ -795,9 +783,6 @@ onBeforeUnmount(() => {
         </section>
         <button v-if="searchActive && !search.open" type="button" class="map-results-btn" aria-controls="search-panel" @click="setSearchOpen(true)">
           검색 결과 {{ search.results?.length ?? 0 }}건 보기
-        </button>
-        <button v-if="searchHere.visible.value" type="button" class="map-float-btn" @click="loadNearby">
-          <span aria-hidden="true">↻</span> 이 지도에서 다시 찾기
         </button>
       </div>
 

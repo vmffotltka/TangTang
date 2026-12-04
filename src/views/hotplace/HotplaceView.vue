@@ -16,7 +16,6 @@ import {
 } from '@/utils/kakaoMap'
 import { createNearbyLayer } from '@/utils/nearbyLayer'
 import { useMapCard } from '@/composables/useMapCard'
-import { useSearchHere } from '@/composables/useSearchHere'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import PlaceCard from '@/components/attraction/PlaceCard.vue'
@@ -305,7 +304,6 @@ function mapTopPadding() {
 const HOTPLACE_TYPE_OF_CONTENT = { 12: '관광지', 14: '문화시설', 15: '행사/공연/축제', 28: '레포츠', 32: '숙박', 38: '쇼핑', 39: '음식점' }
 const nearbyOn = ref(true)
 const nearbyLabel = ref('주변 관광지')
-const searchHere = useSearchHere()
 const detailModal = ref(null)
 const detailTarget = shallowRef(null)
 
@@ -334,14 +332,8 @@ function openDetail(attraction) {
 
 function toggleNearby() {
   nearbyOn.value = !nearbyOn.value
-  searchHere.setEnabled(nearbyOn.value)
-  nearbyLayer?.setVisible(nearbyOn.value)
+  nearbyLayer?.setVisible(nearbyOn.value) // 지도를 움직이면 알아서 다시 불러옴
   if (!nearbyOn.value) placeCard.close()
-}
-
-function loadNearby() {
-  searchHere.hide()
-  nearbyLayer?.load().catch(() => {})
 }
 
 /* ---------- 등록된 핫플 ---------- */
@@ -405,14 +397,12 @@ onMounted(async () => {
     map = createMap(mapEl.value, { ...DEFAULT_CENTER, level: 5 }) // 지역별 관광지와 같은 축척 (주변 관광지 핀이 묶이지 않고 보임)
     geocoder = new kakao.maps.services.Geocoder()
     placesService = new kakao.maps.services.Places()
-    searchHere.bind(map)
     // 첫 화면: 지도 주변 관광지 (작은 핀). 눌러서 바로 핫플 위치로 고를 수 있음
     nearbyLayer = createNearbyLayer({
       map,
       onSelect: openNearbyCard,
       onStatus: (status) => {
         nearbyLabel.value = status === 'far' ? '주변 관광지 (지도를 확대하면 보여요)' : '주변 관광지'
-        if (status === 'loaded') searchHere.markSearched()
       },
     })
     nearbyLayer.setVisible(true)
@@ -431,7 +421,6 @@ onBeforeUnmount(() => {
   nearbyLayer?.destroy()
   placeOverlays.forEach((o) => o.setMap(null))
   savedOverlays.forEach((o) => o.setMap(null))
-  searchHere.unbind()
   map = null
 })
 </script>
@@ -583,9 +572,6 @@ onBeforeUnmount(() => {
         </section>
         <button v-if="placeSearch.active && !placeSearch.open" type="button" class="map-results-btn" aria-controls="search-panel" @click="placeSearch.open = true">
           검색 결과 {{ places.length }}건 보기
-        </button>
-        <button v-if="searchHere.visible.value" type="button" class="map-float-btn" @click="loadNearby">
-          <span aria-hidden="true">↻</span> 이 지도에서 다시 찾기
         </button>
       </div>
 
