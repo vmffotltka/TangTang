@@ -2,7 +2,6 @@ package com.ssafy.enjoytrip.config;
 
 import java.util.Map;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
@@ -13,21 +12,17 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.ssafy.enjoytrip.exception.ServiceException;
 
-import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * 컨트롤러에서 발생한 예외 처리
- * - API(/api/**, 또는 Accept: application/json) → 상태 코드 + { message } (Vue 의 axios 가 message 를 보여줌)
- * - 그 밖의 주소에서 404 → Vue 화면(index.html)으로 넘겨 '페이지를 찾을 수 없음'을 보여줌 (상태 코드는 404 그대로)
- * - 그 밖의 오류 → 상태 코드 + { message }
+ * - 이 서버는 REST API 만 제공하므로 모든 오류를 상태 코드 + { message } 로 응답 (Vue 의 axios 가 message 를 보여줌)
  */
 @Slf4j
 @ControllerAdvice
@@ -80,18 +75,6 @@ public class MvcExceptionHandler {
 	}
 
 	private static Object fail(HttpServletRequest request, HttpServletResponse response, int status, String message) {
-		if (status == 404 && !wantsJson(request) && request.getAttribute(RequestDispatcher.FORWARD_REQUEST_URI) == null) {
-			// 이미 index.html 로 넘긴 요청이 다시 404 면 (Vue 를 빌드하지 않음) 무한 반복하지 않도록 아래 JSON 으로
-			ModelAndView mav = new ModelAndView("forward:/index.html");
-			mav.setStatus(HttpStatus.NOT_FOUND);
-			return mav;
-		}
 		return ResponseEntity.status(status).body(Map.of("message", message));
-	}
-
-	private static boolean wantsJson(HttpServletRequest request) {
-		if (request.getRequestURI().startsWith(request.getContextPath() + "/api/")) return true;
-		String accept = request.getHeader("Accept");
-		return accept != null && accept.contains("application/json");
 	}
 }

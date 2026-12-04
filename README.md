@@ -1,14 +1,21 @@
-# EnjoyTrip - Web Vue.js PJT
+# EnjoyTrip - Web Vue.js PJT (Back-End)
 
 공공데이터로 지역 관광지를 찾아보고, 여행 계획을 짜고, 다녀온 곳을 나누는 여행 서비스입니다.
 이번 단계에서는 **Front-End를 JSP에서 Vue 3(Vite) SPA로 전부 바꾸고**, **QnA 게시판**을 새로 만들었습니다.
 Back-End(Spring Boot + MyBatis)는 화면을 그리지 않고 REST API만 제공하며, 인증은 세션 대신 **JWT**를 씁니다.
 
+| 저장소 | 내용 |
+| --- | --- |
+| **enjoytrip-front** | Front-End: Vue 3 + Vite SPA |
+| **enjoytrip-back** | Back-End: Spring Boot REST API + MyBatis + MySQL |
+
+이 저장소는 **Back-End(REST API 서버)**입니다. 화면은 enjoytrip-front 저장소에 있습니다.
+
 | 산출물 (명세서 1.5) | 위치 |
 | --- | --- |
 | 1) README.md | 이 문서 |
 | 2) 개선된 요구사항 목록 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) |
-| 3) 구현한 소스코드 | Front-End [`frontend/`](frontend/) · Back-End [`src/`](src/) · DB [`db/`](db/) |
+| 3) 구현한 소스코드 | Spring Boot 소스 [`src/`](src/) · DB 스크립트 [`db/`](db/) (Vue 소스는 enjoytrip-front 저장소) |
 | 3) 실행 화면 캡처 | 아래 [실행 화면](#실행-화면) (원본: [`docs/images/`](docs/images/)) |
 
 ## 목차
@@ -24,13 +31,11 @@ Back-End(Spring Boot + MyBatis)는 화면을 그리지 않고 REST API만 제공
 
 | 구분 | 내용 |
 | --- | --- |
-| Front-End | Vue 3 (`<script setup>`), Vite, Vue Router, Pinia, axios, Bootstrap 5.3, pnpm |
-| Front-End 라이브러리 | `jwt-decode` (토큰 만료·권한 확인), `nprogress` + `@vueuse/integrations` (요청 진행 표시줄) |
 | Back-End | Java 21, Spring Boot 4.1 (Spring MVC), MyBatis, Spring AI 2.0 (AI 기능) |
 | 인증 | JWT (jjwt) - Access Token + Refresh Token(HttpOnly 쿠키) |
 | DB | MySQL |
-| 지도 | Kakao Map JavaScript API (장소 검색, 좌표 ↔ 주소, 마커 클러스터) |
 | 공공데이터 | 한국관광공사 국문 관광정보·관광사진, 기상청 단기예보, 한국천문연구원 출몰시각, 한국환경공단 전기차 충전소 |
+| Front-End | 별도 저장소 enjoytrip-front (Vue 3 + Vite SPA) |
 
 ## 구조
 
@@ -52,8 +57,7 @@ flowchart LR
   E --> P["공공데이터포털 API"]
 ```
 
-- **화면은 모두 Vue가 그립니다.** Spring은 `/api/**` 아래 REST API와 빌드된 Vue 파일(`index.html`, JS, CSS)만 내보냅니다.
-  주소창에 `/enjoytrip/plan`처럼 직접 들어와도 `SpaController`가 `index.html`을 돌려주고, 나머지는 Vue Router가 처리합니다.
+- **화면은 모두 Vue가 그립니다.** 백엔드는 `/api/**` 아래 REST API만 제공하고, 화면 이동은 Vue Router가 처리합니다.
 - **MVC 계층**: `Controller`(요청·응답, 입력 검사) → `Service`(업무 규칙, 권한) → `DAO`(MyBatis SQL)로 나눴습니다.
 
 ### 인증 흐름 (JWT)
@@ -69,19 +73,8 @@ flowchart LR
 ### 폴더 구조
 
 ```
-frontend/                       Vue 3 SPA (Vite)
-├── src/
-│   ├── api/                    REST 호출 (http.js: axios 인스턴스, 토큰 · 자동 재발급 · 진행 표시줄)
-│   ├── stores/                 Pinia - auth(로그인 사용자 · 토큰), ui(로그인 창 · 알림)
-│   ├── router/                 화면 주소와 권한(requiresAuth / requiresAdmin)
-│   ├── views/                  화면 (attraction, plan, hotplace, board, member, charger, news, worldcup, admin)
-│   ├── components/             화면 조각 (layout, auth, attraction, map, charger, worldcup, common ...)
-│   ├── composables/            지도 정보창 · "이 지도에서 다시 찾기" 등 여러 화면이 쓰는 로직
-│   └── utils/                  카카오맵, 날씨 · 사진(EXIF) · 여행계획 임시 저장 등 도우미
-└── vite.config.js              base /enjoytrip/, 개발 서버 → Spring 프록시, 빌드 결과는 src/main/resources/static
-
 src/main/java/com/ssafy/enjoytrip/
-├── controller/                 *RestController (REST API), SpaController (Vue 화면 주소 → index.html)
+├── controller/                 *RestController (REST API)
 ├── interceptor/                JwtAuthInterceptor, LoginInterceptor
 ├── auth/                       JwtProvider (토큰 발급 · 검증)
 ├── model/service/              업무 로직 (Board, Member, Auth, Plan, Hotplace, Attraction, Charger, News, Worldcup ...)
@@ -89,13 +82,12 @@ src/main/java/com/ssafy/enjoytrip/
 ├── model/dto/                  DTO
 ├── external/                   공공데이터 · 뉴스 크롤링 클라이언트
 └── config/                     MVC 설정(인터셉터 등록), 예외 → JSON 응답
-
 db/                             schema.sql, data-init.sql, data-dummy.sql, enjoytrip.sql(한 번에 실행), migration-vue.sql
 ```
 
 ## 실행 방법
 
-필요한 것: JDK 21, MySQL 8, Node.js 20.19 또는 22.12 이상(개발은 24), pnpm (개발은 12)
+필요한 것: JDK 21, MySQL 8
 
 ### 1. DB 준비
 
@@ -124,34 +116,20 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | --- | --- |
 | `db.url`, `db.username`, `db.password` | MySQL 접속 정보 |
 | `data.go.kr.service-key` | 공공데이터포털 인증키 (관광정보·관광사진·단기예보·출몰시각·충전소에 각각 활용신청) |
-| `kakao.js-key` | 카카오맵 JavaScript 키 (플랫폼 Web에 `http://localhost:8080`, `http://localhost:5173` 등록) |
+| `kakao.js-key` | 카카오맵 JavaScript 키 (플랫폼 Web에 프론트엔드 주소 `http://localhost:5173` 등록) |
 | `naver.client-id`, `naver.client-secret` | (선택) 뉴스 검색 API. 비워 두면 Google 뉴스 RSS를 크롤링 |
 | `spring.ai.*` | (선택) 여행지 월드컵·관광지 AI 안내용 LLM. `spring.ai.model.chat=none`이면 AI 없이 동작 |
 | `jwt.secret` | (배포 시) 32자 이상 임의 문자열. 비워 두면 개발용 기본값 |
+| `app.cors.allowed-origins` | (선택) 프론트엔드를 다른 출처에서 직접 호출할 때 허용할 주소. 기본값 `http://localhost:5173` |
 
-### 3-A. 개발 모드 (Vue 개발 서버 + Spring)
-
-```bash
-# 터미널 1 - Back-End (http://localhost:8080/enjoytrip/api)
-./mvnw spring-boot:run
-
-# 터미널 2 - Front-End (http://localhost:5173/enjoytrip/)
-cd frontend
-pnpm install
-pnpm dev
-```
-
-Vite 개발 서버가 `/enjoytrip/api` 요청을 8080으로 넘기므로(같은 출처) Refresh Token 쿠키가 그대로 오갑니다.
-접속 주소: **http://localhost:5173/enjoytrip/**
-
-### 3-B. 배포 모드 (Spring 하나로 실행)
+### 3. 실행
 
 ```bash
-cd frontend && pnpm install && pnpm build   # → src/main/resources/static 에 빌드
-cd .. && ./mvnw spring-boot:run              # 또는 ./mvnw package 후 war 실행
+./mvnw spring-boot:run        # http://localhost:8080/enjoytrip/api
+./mvnw package                # 배포용 war (target/)
 ```
 
-접속 주소: **http://localhost:8080/enjoytrip/**
+화면은 프론트엔드 저장소(enjoytrip-front)를 실행해 **http://localhost:5173/enjoytrip/** 로 접속합니다. 이 서버는 `/api/**`(REST API)와 `/hotplace/image/**`(핫플 사진)만 제공하고, 오류는 모두 `{ "message": "..." }` JSON으로 돌려줍니다.
 
 ## 실행 화면
 
