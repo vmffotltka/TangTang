@@ -35,6 +35,7 @@ Back-End(Spring Boot + MyBatis)는 화면을 그리지 않고 REST API만 제공
 | 인증 | JWT (jjwt) - Access Token + Refresh Token(HttpOnly 쿠키) |
 | DB | MySQL |
 | 공공데이터 | 한국관광공사 국문 관광정보·관광사진, 기상청 단기예보, 한국천문연구원 출몰시각, 한국환경공단 전기차 충전소 |
+| 카카오 API | 카카오맵(화면), 다음 블로그 검색 · 키워드 장소 검색(관광지 후기, F119), 카카오모빌리티 자동차 길찾기(도로 동선, F120) |
 | Front-End | 별도 저장소 enjoytrip-front (Vue 3 + Vite SPA) |
 
 ## 구조
