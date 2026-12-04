@@ -2,12 +2,12 @@
 /* global kakao */
 /**
  * 나의 여행계획 (F104)
- * 관광지 검색(지도 위 검색창) · 주변 관광지 → 왼쪽 여행지 목록에 담기 → 드래그앤드롭(또는 ▲▼)으로 동선 변경 → 지도에 번호 핀 · 경로선 · 구간 거리
+ * 관광지 검색(지도 위 검색창) · 주변 관광지 → 왼쪽 여행지 목록에 담기 → 드래그앤드롭(또는 ▲▼)으로 동선 변경 → 지도에 번호 핀 · 도로를 따라가는 경로선 · 구간 거리/시간
  * 일정(출발일 · 도착일, 여행지별 방문 일차), 예상 경비, 상세 계획과 함께 서버 DB 에 저장 (로그인 필요)
  * 오른쪽 패널: 일정 정보 · 일차별 일정/날씨/일출일몰(F111, F113) · 여행지 주변 충전소(F114) · 저장 목록(불러오기 · 공유 · 삭제)
  *
  * - 작성 중인 내용은 브라우저(localStorage)에 계속 저장 (새로고침해도 유지, 지역별 관광지 화면에서 '여행계획에 추가'한 곳도 여기로)
- * - 거리는 좌표 사이 직선거리 (서버가 저장할 때 다시 계산)
+ * - 경로선은 서버가 카카오 길찾기로 찾은 자동차 도로 (못 찾은 구간은 점선 직선). 저장하는 거리는 직선거리 (서버가 다시 계산)
  * - ?share=... : 공유받은 계획을 새 계획으로 불러옴, ?saved={id} : 여행지 월드컵에서 저장한 코스를 저장 목록에서 강조
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
@@ -24,6 +24,7 @@ import {
   markProgrammaticMove,
 } from '@/utils/kakaoMap'
 import { createNearbyLayer } from '@/utils/nearbyLayer'
+import { createRouteLayer, formatDrive, legMidpoint } from '@/utils/routeLayer'
 import { chargerLayerLabel, createChargerLayer } from '@/utils/charger'
 import { useMapCard } from '@/composables/useMapCard'
 import { useSearchHere } from '@/composables/useSearchHere'
@@ -49,7 +50,10 @@ const route = useRoute()
 const router = useRouter()
 
 let map = null
-let routeObjects = [] // 번호 핀, 경로선, 구간 거리 라벨
+let routeObjects = [] // 번호 핀
+let legLabels = [] // 구간 거리 · 시간 라벨
+let routeLayer = null // 경로선 (도로를 따라감)
+const ROUTE_COLOR = '#5b2bd8'
 let nearbyLayer = null
 let chargerLayer = null
 let unbindLayout = null
@@ -92,6 +96,17 @@ function distance(a, b) {
 
 const legDistances = computed(() => places.value.map((p, i) => (i === 0 ? 0 : distance(places.value[i - 1], p))))
 const totalDistance = computed(() => legDistances.value.reduce((sum, d) => sum + d, 0))
+
+// 도로 경로 (지금 동선과 같은 순서일 때만 받아 둠). 받기 전에는 직선거리로 보여 줌
+const roadRoute = shallowRef(null)
+const roadDistance = computed(() => roadRoute.value?.distance ?? totalDistance.value)
+// i 번째 여행지까지 오는 구간 설명: 지도 라벨 '🚗 12분 · 3.3km', 목록(좁음) '+3.3km·12분', 직선이면 '+1.4km'
+function legText(i, { short = false } = {}) {
+  const leg = roadRoute.value?.legs[i - 1]
+  const meters = formatMeters(leg?.distance ?? legDistances.value[i])
+  if (!leg?.road) return short ? `+${meters}` : meters
+  return short ? `+${meters}·${formatDrive(leg.duration)}` : `🚗 ${formatDrive(leg.duration)} · ${meters}`
+}
 
 function formatDuration(minutes) {
   const total = Math.round(minutes)
@@ -156,9 +171,9 @@ function drawRoute({ fit = true } = {}) {
   routeObjects.forEach((obj) => obj.setMap(null))
   routeObjects = []
   const path = places.value.map((p) => new kakao.maps.LatLng(p.lat, p.lng))
-  if (path.length > 1) {
-    routeObjects.push(new kakao.maps.Polyline({ path, strokeWeight: 4, strokeColor: '#5b2bd8', strokeOpacity: 0.8 }))
-  }
+  roadRoute.value = null
+  routeLayer.draw([{ points: places.value.map(({ lat, lng }) => ({ lat, lng })), color: ROUTE_COLOR }])
+  drawLegLabels()
   places.value.forEach((place, i) => {
     const pin = document.createElement('button')
     pin.type = 'button'
@@ -168,22 +183,30 @@ function drawRoute({ fit = true } = {}) {
     pin.setAttribute('aria-label', `${i + 1}번 여행지 ${place.title}`)
     pin.addEventListener('click', () => openCard(place))
     routeObjects.push(new kakao.maps.CustomOverlay({ position: path[i], content: pin, zIndex: 3, clickable: true }))
-    if (i > 0) {
-      // 구간 거리는 선분 가운데 살짝 위에 (가까운 핀끼리도 겹치지 않도록)
-      const prev = places.value[i - 1]
-      const label = document.createElement('div')
-      label.className = 'route-label'
-      label.textContent = formatMeters(legDistances.value[i])
-      routeObjects.push(new kakao.maps.CustomOverlay({
-        position: new kakao.maps.LatLng((prev.lat + place.lat) / 2, (prev.lng + place.lng) / 2),
-        content: label,
-        yAnchor: 1.9,
-        zIndex: 4,
-      }))
-    }
   })
   routeObjects.forEach((obj) => obj.setMap(map))
   if (fit && path.length) fitMapBounds(map, path, { padding: [mapTopPadding(), 60, 50, 50] })
+}
+
+// 구간마다 거리(도로를 받으면 자동차 시간 · 도로 거리)를 선 가운데에
+function drawLegLabels() {
+  legLabels.forEach((obj) => obj.setMap(null))
+  legLabels = []
+  places.value.forEach((place, i) => {
+    if (i === 0) return
+    const prev = places.value[i - 1]
+    const leg = roadRoute.value?.legs[i - 1]
+    const label = document.createElement('div')
+    label.className = leg?.road ? 'route-label is-road' : 'route-label'
+    label.textContent = legText(i)
+    legLabels.push(new kakao.maps.CustomOverlay({
+      map,
+      position: leg ? legMidpoint(leg) : new kakao.maps.LatLng((prev.lat + place.lat) / 2, (prev.lng + place.lng) / 2),
+      content: label,
+      yAnchor: 1.4,
+      zIndex: 4,
+    }))
+  })
 }
 
 // 지도 위쪽 가운데 검색창이 가리는 높이
@@ -633,6 +656,12 @@ onMounted(async () => {
   try {
     await loadKakaoMap()
     map = createMap(mapEl.value, { ...DEFAULT_CENTER, level: 12 })
+    routeLayer = createRouteLayer(map, {
+      onRoute: (road) => {
+        roadRoute.value = road
+        drawLegLabels()
+      },
+    })
     searchHere.bind(map)
     searchHere.setEnabled(false)
     nearbyLayer = createNearbyLayer({
@@ -665,6 +694,8 @@ onBeforeUnmount(() => {
   nearbyLayer?.destroy()
   chargerLayer?.destroy()
   routeObjects.forEach((obj) => obj.setMap(null))
+  legLabels.forEach((obj) => obj.setMap(null))
+  routeLayer?.clear()
   searchMarkers.forEach((m) => m?.setMap(null))
   searchHere.unbind()
   map = null
@@ -716,9 +747,10 @@ onBeforeUnmount(() => {
         </div>
         <p class="small text-secondary mb-2">끌어서 놓거나 ▲▼ 버튼으로 순서를 바꿀 수 있어요.</p>
         <dl v-if="places.length > 1" class="route-summary small mb-2">
-          <div><dt>총 거리 (직선)</dt><dd>{{ formatMeters(totalDistance) }}</dd></div>
-          <div><dt>도보</dt><dd>{{ formatDuration(totalDistance / WALK_METERS_PER_MIN) }}</dd></div>
-          <div><dt>자전거</dt><dd>{{ formatDuration(totalDistance / BIKE_METERS_PER_MIN) }}</dd></div>
+          <div><dt>총 거리 ({{ roadRoute ? '도로' : '직선' }})</dt><dd>{{ formatMeters(roadDistance) }}</dd></div>
+          <div v-if="roadRoute?.duration"><dt>자동차</dt><dd>{{ formatDrive(roadRoute.duration) }}</dd></div>
+          <div><dt>도보</dt><dd>{{ formatDuration(roadDistance / WALK_METERS_PER_MIN) }}</dd></div>
+          <div v-if="!roadRoute?.duration"><dt>자전거</dt><dd>{{ formatDuration(roadDistance / BIKE_METERS_PER_MIN) }}</dd></div>
         </dl>
         <div v-if="places.length === 0" class="et-empty">
           <span class="et-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" /></svg></span>
@@ -737,7 +769,7 @@ onBeforeUnmount(() => {
                 <select v-model.number="place.day" class="form-select form-select-sm w-auto" :aria-label="`${place.title} 방문 일차`">
                   <option v-for="d in dayCount" :key="d" :value="d">{{ d }}일차</option>
                 </select>
-                <span v-if="i > 0" class="small text-secondary text-nowrap" title="앞 여행지에서 직선거리">+{{ formatMeters(legDistances[i]) }}</span>
+                <span v-if="i > 0" class="small text-secondary text-nowrap" :title="roadRoute ? '앞 여행지에서 자동차 시간 · 도로 거리' : '앞 여행지에서 직선거리'">{{ legText(i, { short: true }) }}</span>
               </div>
             </div>
             <div class="btn-group-vertical btn-group-sm">
@@ -787,7 +819,7 @@ onBeforeUnmount(() => {
           </button>
         </li>
         <li><span class="plan-pin plan-pin-sm" aria-hidden="true">1</span><span>내 여행지 (방문 순서)</span></li>
-        <li><span class="legend-route" aria-hidden="true"></span><span class="route-label">1.2km</span><span>이동 경로 · 구간 거리(직선)</span></li>
+        <li><span class="legend-route" aria-hidden="true"></span><span class="route-label">1.2km</span><span>이동 경로 · 자동차 시간 · 거리</span></li>
         <li v-if="search.results?.length">
           <span class="legend-icons" aria-hidden="true"><TypeIcon v-for="id in ['12', '14', '39']" :key="id" :type-id="id" :size="16" :show-title="false" /></span>
           <span>검색 결과 (유형별 아이콘)</span>

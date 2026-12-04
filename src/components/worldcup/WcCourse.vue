@@ -6,6 +6,7 @@ import { toDateString } from '@/utils/format'
 import { dayColor, km } from '@/utils/worldcup'
 import { useUiStore } from '@/stores/ui'
 import WcPhoto from './WcPhoto.vue'
+import RouteMiniMap from '@/components/map/RouteMiniMap.vue'
 
 /**
  * 리포트의 여행 코스: 우승한 곳에서 출발해 상위 여행지와 근처 관광지를 가까운 순서로 이어 일차별 코스를 만들고,
@@ -72,30 +73,11 @@ const numberedPlan = computed(() => {
   return (course.value?.plan ?? []).map((day) => ({ ...day, stops: day.stops.map((s) => ({ ...s, n: ++n })) }))
 })
 
-/* ---------- 지도 타일 없이 좌표만으로 그린 동선 미리보기 (일차별 색) ---------- */
+/* ---------- 동선 지도 (일차별 색, 도로를 따라감) ---------- */
 
-const W = 320
-const H = 240
-const PAD = 26
-const route = computed(() => {
-  const plan = numberedPlan.value
-  const stops = plan.flatMap((d) => d.stops)
-  if (!stops.length) return { lines: [], dots: [] }
-  const lats = stops.map((s) => s.lat)
-  const midLat = (Math.min(...lats) + Math.max(...lats)) / 2
-  const cos = Math.cos((midLat * Math.PI) / 180)
-  const xs = stops.map((s) => s.lng * cos)
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...lats), Math.max(...lats)]
-  const scale = Math.min((W - PAD * 2) / Math.max(maxX - minX, 1e-4), (H - PAD * 2) / Math.max(maxY - minY, 1e-4))
-  const point = (s) => [
-    (PAD + (s.lng * cos - minX) * scale + (W - PAD * 2 - (maxX - minX) * scale) / 2).toFixed(1),
-    (PAD + (maxY - s.lat) * scale + (H - PAD * 2 - (maxY - minY) * scale) / 2).toFixed(1),
-  ]
-  return {
-    lines: plan.map((d) => ({ day: d.day, points: d.stops.map((s) => point(s).join(',')).join(' ') })),
-    dots: plan.flatMap((d) => d.stops.map((s) => ({ day: d.day, n: s.n, xy: point(s) }))),
-  }
-})
+const mapDays = computed(() =>
+  numberedPlan.value.map((d) => ({ day: d.day, color: dayColor(d.day), stops: d.stops.map(({ lat, lng, n, title }) => ({ lat, lng, n, title })) })),
+)
 
 /* ---------- 나의 여행계획에 저장 ---------- */
 
@@ -193,15 +175,8 @@ async function save() {
           </div>
           <aside class="wc-course-side">
             <div class="wc-course-map">
-              <svg :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="동선 미리보기: 번호 순서대로 이동">
-                <polyline v-for="line in route.lines" :key="line.day" :points="line.points" fill="none" :stroke="dayColor(line.day)" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round" class="wc-route-line" />
-                <g v-for="dot in route.dots" :key="dot.n" class="wc-route-dot">
-                  <circle :cx="dot.xy[0]" :cy="dot.xy[1]" r="11" :fill="dayColor(dot.day)" />
-                  <text :x="dot.xy[0]" :y="dot.xy[1]" dy="4" text-anchor="middle">{{ dot.n }}</text>
-                </g>
-              </svg>
-              <p>동선 미리보기 · 번호 순서대로 이동</p>
+              <RouteMiniMap :days="mapDays" />
+              <p>번호 순서대로 · 선은 자동차 도로 기준</p>
             </div>
             <div v-if="saveState.saved" ref="saveBoxEl" class="wc-course-save is-saved">
               <span class="wc-course-saved-icon" aria-hidden="true">✓</span>

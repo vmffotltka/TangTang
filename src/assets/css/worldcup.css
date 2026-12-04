@@ -261,12 +261,8 @@
 .wc-leg { margin-left: 11px; padding: 3px 0 3px 24px; border-left: 2px dashed #cfdacf; font-size: 11px; color: #7c8a80; }
 .wc-course-side { position: sticky; top: calc(var(--wc-header) + 16px); display: grid; gap: 14px; }
 .wc-course-map { background: #f4f7f2; border-radius: 16px; padding: 10px; text-align: center; }
-.wc-course-map svg { width: 100%; height: auto; display: block; }
+.wc-course-map .route-mini-map-canvas { height: 300px; border-radius: 12px; overflow: hidden; }
 .wc-course-map p { font-size: 11px; color: #83918a; margin: 4px 0 0; }
-.wc-route-line { stroke-dasharray: 900; stroke-dashoffset: 900; animation: wc-draw 1.6s var(--et-ease) .2s forwards; }
-.wc-route-dot circle { stroke: #fff; stroke-width: 2; }
-.wc-route-dot text { fill: #fff; font-size: 11px; font-weight: 800; }
-.wc-route-dot { animation: wc-fade .4s .3s both; }
 .wc-course-save { border: 1px solid #e3e9e0; border-radius: 16px; padding: 16px; display: grid; gap: 10px; scroll-margin-top: calc(var(--wc-header) + 16px); }
 .wc-course-result { scroll-margin-top: calc(var(--wc-header) + 16px); }
 /* 코스를 만들었다는 것이 바로 보이도록 결과 맨 위에 큰 완료 배너 */
@@ -353,7 +349,6 @@
 @keyframes wc-grow { from { width: 0; } }
 @keyframes wc-pulse { 0% { box-shadow: 0 0 0 0 rgba(23, 105, 88, .38); } 100% { box-shadow: 0 0 0 14px rgba(23, 105, 88, 0); } }
 @keyframes wc-shine { from { transform: translateX(-150%) skewX(-18deg); } to { transform: translateX(380%) skewX(-18deg); } }
-@keyframes wc-draw { to { stroke-dashoffset: 0; } }
 
 .wc-screen:not([hidden]) { animation: wc-fade .4s ease both; }
 .wc-message:not([hidden]) { animation: wc-fade-up .4s var(--et-ease) both; }
@@ -376,5 +371,4 @@
 @media (prefers-reduced-motion: reduce) {
   .worldcup *, .worldcup *::before, .worldcup *::after, .wc-sheet *, .wc-sheet *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .worldcup .wc-reveal { opacity: 1; transform: none; }
-  .worldcup .wc-route-line { stroke-dashoffset: 0; }
 }
