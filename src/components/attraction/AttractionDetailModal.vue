@@ -7,9 +7,10 @@ import { hostOf, toOverviewBlocks } from '@/utils/format'
 import TypeBadge from './TypeBadge.vue'
 import AiGuide from './AiGuide.vue'
 import DetailWeather from './DetailWeather.vue'
+import DetailReviews from './DetailReviews.vue'
 
 /**
- * 관광지 상세보기 모달 - 사진 슬라이드, 정보, AI 여행 안내, 소개(문단), 날씨 · 일출일몰
+ * 관광지 상세보기 모달 - 사진 슬라이드, 정보, AI 여행 안내, 소개(문단), 후기, 날씨 · 일출일몰
  * open(attraction) 으로 열고, 화면별 버튼(action: { label, doneLabel, done })은 props 로
  */
 const props = defineProps({ action: { type: Object, default: null } })
@@ -177,6 +178,11 @@ const moveSlide = (step) => (slide.value = (slide.value + step + images.value.le
                   @click="overviewExpanded = !overviewExpanded">{{ overviewExpanded ? '접기' : '전체 소개 보기' }}</button>
               </section>
 
+              <section class="detail-section" aria-labelledby="detail-reviews-title">
+                <h3 id="detail-reviews-title" class="detail-section-title">후기</h3>
+                <DetailReviews :content-id="detail.contentId" :title="detail.title" />
+              </section>
+
               <section class="detail-section" aria-labelledby="detail-weather-title">
                 <h3 id="detail-weather-title" class="detail-section-title">날씨 · 일출/일몰</h3>
                 <DetailWeather :lat="detail.lat" :lng="detail.lng" />
@@ -186,7 +192,7 @@ const moveSlide = (step) => (slide.value = (slide.value + step + images.value.le
         </div>
 
         <div class="modal-footer">
-          <small class="text-secondary me-auto">출처: 한국관광공사 TourAPI · 기상청 · 한국천문연구원</small>
+          <small class="text-secondary me-auto">출처: 한국관광공사 TourAPI · 카카오 · 기상청 · 한국천문연구원</small>
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">닫기</button>
           <button v-if="props.action" type="button" class="btn btn-primary" :disabled="props.action.done" @click="emit('action')">
             {{ props.action.done ? props.action.doneLabel : props.action.label }}

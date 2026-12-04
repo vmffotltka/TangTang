@@ -40,6 +40,12 @@ export const searchAttractions = (keyword) => get('/api/attractions/search', { k
 export const fetchDetail = (contentId) =>
   cached(`detail.${contentId}`, () => get(`/api/attractions/${encodeURIComponent(contentId)}`))
 
+/** 후기 (F119) - { blogs: [{ title, contents, url, blogName, thumbnail, datetime }], placeUrl, mapSearchUrl, moreUrl }
+ *  상세 창이 뜬 뒤 따로 불러오므로 화면 위 진행 표시줄은 띄우지 않음 */
+export const fetchReviews = (contentId) =>
+  cached(`reviews.${contentId}`, () =>
+    http.get(`/api/attractions/${encodeURIComponent(contentId)}/reviews`, { progress: false }).then((r) => r.data))
+
 /** 한국관광공사 추천 사진 (F112) - keyword 예: '부산 해운대구' */
 export const fetchGallery = (keyword, limit = 12) =>
   cached(`gallery.${keyword}.${limit}`, () => get('/api/attractions/gallery', { keyword, limit }))

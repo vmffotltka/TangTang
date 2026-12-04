@@ -1432,6 +1432,108 @@
   }
 }
 
+/* 후기 (F119) - 블로그 후기 3개 + 카카오맵 · 블로그 검색 링크 */
+.review-list li + li,
+.detail-reviews [role='status'] .review-item + .review-item {
+  margin-top: 0.5rem;
+}
+
+.review-item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.625rem;
+  border: 1px solid #e6eef5;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.25s var(--et-ease, ease);
+}
+
+a.review-item:hover {
+  border-color: #bfdbe3;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.review-thumb {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #f1f5f9;
+}
+
+.review-thumb-empty {
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+}
+
+.review-title,
+.review-summary,
+.review-meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-title {
+  color: var(--et-ink, #0f172a);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.review-summary {
+  margin: 0.15rem 0 0.25rem;
+  color: #475569;
+  font-size: 0.8125rem;
+}
+
+.review-meta {
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+.review-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.review-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--et-primary-soft, #e6f4f7);
+  border-radius: 2rem;
+  color: var(--et-primary-active, #095366);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.review-link:hover {
+  background: #d3ebf0;
+  color: var(--et-primary-active, #095366);
+}
+
+/* 카카오맵 연결은 카카오 노란색으로 구분 */
+.review-link-map {
+  background: #fee500;
+  color: #191919;
+}
+
+.review-link-map:hover {
+  background: #f5dc00;
+  color: #191919;
+}
+
 .plan-weather-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
