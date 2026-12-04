@@ -26,6 +26,14 @@
 .nav-feature-badge { padding: 1px 6px; border-radius: 999px; background: #176958; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; }
 .nav-feature.active .nav-feature-badge { background: #fff; color: #176958; }
 @keyframes nav-twinkle { 50% { transform: rotate(15deg) scale(1.12); } }
+/* 낙서 코스: 같은 모양, 낙서 주황색 */
+#header .nav-link.nav-feature.nav-doodle { color: #c2410c; background: linear-gradient(135deg, #fff1ea, #fff7e0); box-shadow: inset 0 0 0 1px #fbd5c2; }
+#header .nav-link.nav-feature.nav-doodle:hover { color: #9a3412; background: linear-gradient(135deg, #ffe6da, #fff0cc); box-shadow: inset 0 0 0 1px #f8b99b, 0 8px 18px -12px #ff5a3699; }
+#header .nav-link.nav-feature.nav-doodle.active { color: #fff; background: linear-gradient(135deg, #ff5a36, #f97316); box-shadow: 0 8px 18px -10px #ff5a36cc; }
+.nav-doodle .nav-feature-badge { background: #ff5a36; }
+.nav-doodle.active .nav-feature-badge { background: #fff; color: #ff5a36; }
+.nav-doodle .nav-feature-icon { animation-name: nav-scribble; }
+@keyframes nav-scribble { 25% { transform: translate(1px, -1px) rotate(-10deg); } 75% { transform: translate(-1px, 1px) rotate(8deg); } }
 
 /* 범주 버튼: 부트스트랩 기본 화살표 대신 아래 방향 표시, 열리면 뒤집힘 */
 #header .nav-mega > .dropdown-toggle {

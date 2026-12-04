@@ -50,6 +50,12 @@ async function logout() {
                 여행지 월드컵<span class="nav-feature-badge">AI</span>
               </RouterLink>
             </li>
+            <li class="nav-item">
+              <RouterLink class="nav-link nav-feature nav-doodle" active-class="active" to="/doodle">
+                <svg class="nav-feature-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 21l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L7.6 19.8z" /></svg>
+                낙서 코스<span class="nav-feature-badge">NEW</span>
+              </RouterLink>
+            </li>
 
             <li class="nav-item dropdown nav-mega">
               <button type="button" class="nav-link dropdown-toggle" :class="{ active: navGroup === 'explore' }"

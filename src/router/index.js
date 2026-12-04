@@ -29,6 +29,9 @@ const routes = [
   { path: '/plan', name: 'plan', component: () => import('@/views/plan/PlanView.vue'), meta: { title: '나의 여행계획', nav: 'plan', fullBleed: true } },
   { path: '/hotplace', name: 'hotplace', component: () => import('@/views/hotplace/HotplaceView.vue'), meta: { title: '핫플 자랑하기', nav: 'community', fullBleed: true } },
 
+  // 낙서로 코스 만들기 - 지도에 그린 선을 따라 코스
+  { path: '/doodle', name: 'doodle', component: () => import('@/views/doodle/DoodleView.vue'), meta: { title: '낙서로 코스 만들기', nav: 'doodle', fullBleed: true } },
+
   // 여행지 월드컵 (AI 취향 분석) - 리포트는 /worldcup/report?id=
   { path: '/worldcup', name: 'worldcup', component: () => import('@/views/worldcup/WorldcupView.vue'), meta: { title: '여행지 월드컵', nav: 'worldcup' } },
   { path: '/worldcup/report', name: 'worldcup-report', component: () => import('@/views/worldcup/WorldcupView.vue'), meta: { title: '여행지 월드컵 리포트', nav: 'worldcup' } },
