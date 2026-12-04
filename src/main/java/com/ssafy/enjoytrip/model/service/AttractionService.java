@@ -34,6 +34,12 @@ public interface AttractionService {
 	/** 지도 중심 반경 radius(m) 안 관광지, 가까운 순 (TourAPI 위치기반 + 관리자 등록 관광지) */
 	AttractionPage findNearby(double lat, double lng, int radius, String contentTypeId, int maxItems);
 
+	/**
+	 * 지도 화면 전체에 고르게 퍼진 대표 관광지 (여행계획 · 핫플 지도의 '주변 관광지')
+	 * 화면을 cell(m) 크기 칸으로 나눠 칸마다 한 곳 - 관광지 · 문화시설을 먼저, 사진이 있는 곳만
+	 */
+	AttractionPage findSpread(double swLat, double swLng, double neLat, double neLng, int cell, String contentTypeId);
+
 	/** 반경 안 여행코스 (여행코스는 대부분 지역 코드가 없어 전국 목록을 받아 두고 좌표로 고름) */
 	AttractionPage findCoursesNear(double lat, double lng, int radius, int maxItems);
 

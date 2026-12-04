@@ -214,6 +214,78 @@ public class AttractionServiceImpl implements AttractionService {
 		return new AttractionPage(merged, fromApi.totalCount() + merged.size() - fromApi.items().size(), fromApi.isTruncated(), fromApi.skipped());
 	}
 
+	/* ---------- 지도 화면에 고르게 퍼진 대표 관광지 ---------- */
+
+	/** 칸 나누기 기준 위도 (칸 위치가 지도를 움직여도 그대로 있도록 고정값) */
+	private static final double SPREAD_BASE_LAT = 36.5;
+
+	@Override
+	public AttractionPage findSpread(double swLat, double swLng, double neLat, double neLng, int cell, String contentTypeId) {
+		if (!(swLat < neLat && swLng < neLng)) throw ServiceException.badRequest("지도 범위가 올바르지 않습니다.");
+		double lat = (swLat + neLat) / 2, lng = (swLng + neLng) / 2;
+		if (!GeoUtil.inKorea(lat, lng)) throw ServiceException.badRequest("지도 위치가 국내 범위를 벗어났습니다.");
+		int radius = (int) Math.ceil(GeoUtil.distance(lat, lng, neLat, neLng));
+		if (radius > 20000) throw ServiceException.badRequest("지도를 조금 더 확대해 주세요."); // TourAPI 반경 최대 20km
+		int cellSize = Math.min(Math.max(cell, 50), 5000);
+		Integer typeId = parseType(contentTypeId);
+
+		// 지도를 조금씩 움직여도 캐시가 맞도록, 중심은 약 500m 단위 · 반경은 1km 단위로 넉넉히 잡아 받아 둠
+		double cLat = Math.round(lat * 200) / 200.0, cLng = Math.round(lng * 200) / 200.0;
+		int r = Math.min(20000, (radius / 1000 + 2) * 1000);
+		String key = String.format("spread:%.3f,%.3f,%d,%s", cLat, cLng, r, typeId);
+		AttractionPage pool = nearbyCache.get(key, () -> {
+			// Q: 수정일순 + 대표 이미지가 있는 곳만 (거리순이 아니라 반경 전체에 고루 섞임)
+			Map<String, String> params = new HashMap<>();
+			params.put("arrange", "Q");
+			params.put("mapX", String.format("%.6f", cLng));
+			params.put("mapY", String.format("%.6f", cLat));
+			params.put("radius", String.valueOf(r));
+			if (typeId != null) params.put("contentTypeId", String.valueOf(typeId));
+			AttractionPage page = fetchPages("locationBasedList2", params, MAX_ITEMS);
+			saveQuietly(page.items());
+			return page;
+		});
+
+		// 관리자가 등록한 관광지가 먼저 (우리 서비스에만 있는 곳)
+		List<AttractionDto> candidates = new ArrayList<>();
+		for (AttractionDto a : attractionDao.findAdminInBounds(swLat, neLat, swLng, neLng, typeId)) {
+			AttractionDto copy = a.copy();
+			stripDetail(copy);
+			candidates.add(copy);
+		}
+		candidates.addAll(pool.items());
+		List<AttractionDto> picked = pickSpread(candidates, swLat, swLng, neLat, neLng, cellSize);
+		return new AttractionPage(picked, pool.totalCount(), pool.isTruncated(), 0);
+	}
+
+	/**
+	 * 화면 안의 관광지를 cell(m) 칸마다 하나씩. 같은 칸이면 유형 우선순위(관광지 · 문화시설 → 레포츠 · 쇼핑 · 축제 → 음식점 → 숙박 → 코스),
+	 * 같은 유형이면 받은 순서. 칸은 위도 · 경도에 고정이라 지도를 옮겨도 같은 곳이 같은 칸에 남음
+	 */
+	static List<AttractionDto> pickSpread(List<AttractionDto> items, double swLat, double swLng, double neLat, double neLng, int cell) {
+		double metersPerLng = 111_320 * Math.cos(Math.toRadians(SPREAD_BASE_LAT));
+		Map<String, AttractionDto> best = new LinkedHashMap<>();
+		Set<String> seen = new LinkedHashSet<>();
+		for (AttractionDto a : items) {
+			if (a.getLat() < swLat || a.getLat() > neLat || a.getLng() < swLng || a.getLng() > neLng) continue;
+			if (!seen.add(a.getContentId())) continue;
+			String key = (long) Math.floor(a.getLng() * metersPerLng / cell) + ":" + (long) Math.floor(a.getLat() * 110_540 / cell);
+			AttractionDto current = best.get(key);
+			if (current == null || spreadRank(a) < spreadRank(current)) best.put(key, a);
+		}
+		return new ArrayList<>(best.values());
+	}
+
+	private static int spreadRank(AttractionDto a) {
+		return switch (a.getContentTypeId() == null ? "" : a.getContentTypeId()) {
+			case "12", "14" -> 0;
+			case "15", "28", "38" -> 1;
+			case "39" -> 2;
+			case "32" -> 3;
+			default -> 4;
+		};
+	}
+
 	// 여러 페이지를 한 번에 (최대 maxItems 건)
 	private AttractionPage fetchPages(String operation, Map<String, String> params, int maxItems) {
 		List<AttractionDto> fetched = new ArrayList<>();
