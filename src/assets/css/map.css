@@ -43,11 +43,6 @@
   grid-template-columns: 380px minmax(0, 1fr);
 }
 
-/* 여행계획: 여행지 목록 | 지도 | 일정·날씨·저장 목록 */
-.map-app-3col {
-  grid-template-columns: 340px minmax(0, 1fr) 380px;
-}
-
 .app-panel {
   display: flex;
   flex-direction: column;
@@ -291,25 +286,10 @@
   }
 }
 
-/* 1200px 미만: 여행계획의 오른쪽 패널을 아래로 */
-@media (max-width: 1199.98px) {
-  .map-app-3col {
-    grid-template-columns: 320px minmax(0, 1fr);
-    grid-template-rows: max(calc(100vh - var(--header-h, 56px) - 24px), 576px) auto;
-    height: auto;
-  }
-
-  .map-app-3col > .app-panel-side {
-    grid-column: 1 / -1;
-    max-height: 640px;
-  }
-}
-
 /* 992px 미만: 위아래로 쌓기 */
 @media (max-width: 991.98px) {
   .map-app,
-  .map-app-2col,
-  .map-app-3col {
+  .map-app-2col {
     display: flex;
     flex-direction: column;
     height: auto;
@@ -1875,38 +1855,6 @@ html.lightbox-open {
   }
 }
 
-.plan-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem;
-  border-color: #eef2f6 !important;
-  cursor: grab;
-  transition: background-color 0.15s, box-shadow 0.15s, opacity 0.15s;
-}
-
-.plan-item:hover {
-  background: #f8fafc;
-}
-
-.plan-item.dragging {
-  opacity: 0.4;
-}
-
-.plan-item.drag-over {
-  box-shadow: inset 0 3px 0 var(--et-primary);
-}
-
-#plan-list {
-  overflow: hidden;
-  border-radius: 12px;
-}
-
-.plan-handle {
-  color: #adb5bd;
-  letter-spacing: -0.2em;
-}
-
 .plan-pin {
   display: flex;
   align-items: center;
@@ -2007,27 +1955,6 @@ html.lightbox-open {
 /* 도로 경로를 받은 구간: 자동차 시간 · 도로 거리 */
 .route-label.is-road {
   color: #0f172a;
-}
-
-.route-summary {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.75rem 0.875rem;
-  background: linear-gradient(135deg, #f5f3ff, #eef6ff);
-  border-radius: 12px;
-  text-align: center;
-}
-
-.route-summary dt {
-  font-weight: 500;
-  color: #64748b;
-}
-
-.route-summary dd {
-  margin: 0.15rem 0 0;
-  font-size: 0.9375rem;
-  font-weight: 800;
-  color: #6d28d9;
 }
 
 /* 핫플 */
