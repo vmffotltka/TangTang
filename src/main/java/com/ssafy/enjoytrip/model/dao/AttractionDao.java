@@ -46,6 +46,10 @@ public interface AttractionDao {
 	/** 사진 저장 - 목록 순서대로 seq 1, 2, 3 ... (비어 있으면 호출하지 않음) */
 	int insertImages(@Param("contentId") String contentId, @Param("images") List<String> images);
 
+	/** 위경도 사각형 안 관광지 (저장된 모든 관광지, 소개 글 없이 가볍게) - 낙서 코스의 후보 */
+	List<AttractionDto> findInBounds(@Param("minLat") double minLat, @Param("maxLat") double maxLat,
+			@Param("minLng") double minLng, @Param("maxLng") double maxLng, @Param("limit") int limit);
+
 	/* ---------- 관리자 등록 관광지 ---------- */
 
 	/** 관리자 등록 관광지 중 위경도 사각형 안 */

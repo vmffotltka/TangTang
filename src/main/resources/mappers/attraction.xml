@@ -115,6 +115,14 @@
 
   <!-- ==================== 관리자 등록 관광지 ==================== -->
 
+  <select id="findInBounds" resultMap="attractionMap">
+    select content_id, content_type_id, title, addr, first_image, latitude, longitude, sido_code, gugun_code, source
+    from attraction
+    where latitude between #{minLat} and #{maxLat}
+      and longitude between #{minLng} and #{maxLng}
+    limit #{limit}
+  </select>
+
   <select id="findAdminInBounds" resultMap="attractionMap">
     <include refid="selectAttraction" />
     where source = 'ADMIN'
