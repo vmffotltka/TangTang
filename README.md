@@ -77,10 +77,10 @@ src/main/java/com/ssafy/enjoytrip/
 ├── controller/                 *RestController (REST API)
 ├── interceptor/                JwtAuthInterceptor, LoginInterceptor
 ├── auth/                       JwtProvider (토큰 발급 · 검증)
-├── model/service/              업무 로직 (Board, Member, Auth, Plan, Hotplace, Attraction, Charger, News, Worldcup ...)
+├── model/service/              업무 로직 (Board, Member, Auth, Plan, Hotplace, Attraction, Charger, News, Worldcup, Route, Doodle ...)
 ├── model/dao/                  MyBatis 매퍼 인터페이스 (SQL: src/main/resources/mappers/*.xml)
 ├── model/dto/                  DTO
-├── external/                   공공데이터 · 뉴스 크롤링 클라이언트
+├── external/                   공공데이터 · 뉴스 크롤링 · 카카오(검색 · 길찾기) 클라이언트
 └── config/                     MVC 설정(인터셉터 등록), 예외 → JSON 응답
 db/                             schema.sql, data-init.sql, data-dummy.sql, enjoytrip.sql(한 번에 실행), migration-vue.sql
 ```
@@ -117,7 +117,7 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | `db.url`, `db.username`, `db.password` | MySQL 접속 정보 |
 | `data.go.kr.service-key` | 공공데이터포털 인증키 (관광정보·관광사진·단기예보·출몰시각·충전소에 각각 활용신청) |
 | `kakao.js-key` | 카카오맵 JavaScript 키 (플랫폼 Web에 프론트엔드 주소 `http://localhost:5173` 등록) |
-| `kakao.rest-key` | (선택) 카카오 REST API 키 - 관광지 후기(F119)의 블로그 검색 · 카카오맵 장소 찾기. 비워 두면 후기 영역에 검색 링크만 보임 |
+| `kakao.rest-key` | (선택) 카카오 REST API 키 - 관광지 후기(F119)의 블로그 검색 · 카카오맵 장소 찾기, 여행 동선(F120)의 카카오모빌리티 자동차 길찾기. 비워 두면 후기 영역에 검색 링크만 보이고, 동선은 직선(점선)으로 그림 |
 | `naver.client-id`, `naver.client-secret` | (선택) 뉴스 검색 API. 비워 두면 Google 뉴스 RSS를 크롤링 |
 | `spring.ai.*` | (선택) 여행지 월드컵·관광지 AI 안내용 LLM. `spring.ai.model.chat=none`이면 AI 없이 동작 |
 | `jwt.secret` | (배포 시) 32자 이상 임의 문자열. 비워 두면 개발용 기본값 |
@@ -162,23 +162,37 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | **F119 관광지 후기** (다음 블로그 후기 3개, 카카오맵 리뷰·별점 연결) | |
 | ![관광지 상세의 후기: 블로그 후기 3개와 카카오맵 리뷰·별점 보기, 블로그 후기 더 보기 버튼](docs/images/38-attraction-reviews.jpg) | |
 
-### 나의 여행계획 (F104, F111, F113, F114)
+### 나의 여행계획 (F104, F111, F113, F114, F120, F121)
 
-검색해서 담은 여행지를 왼쪽 목록에서 **드래그 앤 드롭**이나 ▲▼로 순서를 바꾸면 지도의 동선과 구간 거리가 바로 바뀝니다. 오른쪽에서 일정·경비·상세 계획을 입력해 저장하고, 일차별 날씨와 경로 주변 충전소를 확인합니다.
+화면 전체가 지도이고, 왼쪽에 떠 있는 여행 시트에서 계획을 짭니다. 담은 여행지는 **일차마다 다른 색**으로 **실제 도로를 따라** 이어지고, 구간마다 자동차 시간·거리가 붙습니다. 타임라인에서 **드래그 앤 드롭**이나 ▲▼로 순서를 바꾸고, 일차 탭에 끌어다 놓으면 그 일차로 옮겨집니다. 메모·경비, 날씨, 충전소, 저장한 계획은 시트 옆 서랍으로 열립니다.
 
-| 일정 작성 (동선, 구간 거리, 방문 일차, 경비, 상세 계획) | 일차별 날씨 · 일출/일몰 |
+| 처음 화면 (검색 · 지도에 그리기 · 월드컵으로 시작) | 1박 2일 계획 (일차별 색, 도로 동선, 구간 시간·거리) |
 | --- | --- |
-| ![여행계획: 여행지 4곳의 동선과 일정 정보](docs/images/14-plan.jpg) | ![일차별 날씨 탭](docs/images/15-plan-weather.jpg) |
-| **저장 목록** (불러오기 · 공유 링크 · 삭제) | **경로 주변 충전소** (여행지마다 2km 안) |
-| ![저장한 여행계획 목록](docs/images/17-plan-saved.jpg) | ![불러온 부산 계획의 여행지별 주변 충전소](docs/images/16-plan-chargers.jpg) |
+| ![여행계획 처음 화면: 세 가지 시작 방법](docs/images/39-plan-start.jpg) | ![서울 1박 2일 계획: 일차별 색으로 도로를 따라 그린 동선과 사진 타임라인](docs/images/14-plan.jpg) |
+| **2일차만 보기 + F121 주변 관광지** (화면 곳곳에 고르게) | **일차별 날씨 · 일출/일몰** (서랍) |
+| ![2일차 탭: 2일차 동선과 화면 곳곳에 퍼진 주변 관광지 핀](docs/images/40-plan-day.jpg) | ![일차별 날씨 서랍](docs/images/15-plan-weather.jpg) |
+| **저장한 계획** (불러오기 · 공유 링크 · 삭제) | **경로 주변 충전소** (여행지마다 2km 안) |
+| ![저장한 여행계획 서랍](docs/images/17-plan-saved.jpg) | ![불러온 부산 계획의 여행지별 주변 충전소](docs/images/16-plan-chargers.jpg) |
 
-### 핫플 자랑하기 (F105)
+### 낙서로 코스 만들기 (F122)
 
-사진을 올리면 사진 속 촬영 위치·날짜(EXIF)로 지도와 날짜를 채웁니다. 장소를 검색하거나 지도를 눌러 위치를 정하고, 장소 유형과 소개를 적어 등록합니다.
+지도 위에 손가락이나 마우스로 선을 쓱 그리거나 하트·별·원·물결 모양을 고르면, **그린 선을 따라** 가까운 관광지를 선의 순서대로 골라 코스를 만듭니다. 곳 수(3 ~ 8곳)와 테마(전체 · 볼거리 · 먹거리)를 바꿀 수 있고, 만든 코스는 **여행계획에 담기**로 바로 이어집니다.
 
-| 핫플 등록 | 등록된 핫플 |
+| 시작 (장소로 이동한 뒤 그리기) | 서울 시내에 그린 선 → 5곳 코스 |
 | --- | --- |
-| ![핫플 등록: 사진, 이름, 날짜, 장소 유형, 소개와 지도 위치](docs/images/18-hotplace.jpg) | ![등록한 핫플이 목록과 지도에 사진과 함께 표시](docs/images/19-hotplace-list.jpg) |
+| ![낙서 코스 시작 화면: 지도와 그리기 도구](docs/images/43-doodle-start.jpg) | ![서울에 그린 선(빨간 점선)을 따라 고른 5곳과 도로 동선](docs/images/44-doodle-course.jpg) |
+| **경주에 하트 모양** | |
+| ![경주에 그린 하트를 따라 고른 5곳](docs/images/45-doodle-heart.jpg) | |
+
+### 핫플 자랑하기 (F105, F121)
+
+**둘러보기**는 화면 전체가 모두의 핫플 지도입니다. 동그란 사진 핀과 아래쪽 폴라로이드 카드로 보고, 장소 유형으로 거릅니다. **자랑하기**는 한 화면에 한 질문씩 ① 사진 → ② 여기 맞나요? → ③ 이름·한 줄 자랑·유형 순서로 진행합니다. 사진 속 촬영 위치·날짜(EXIF)가 있으면 미리 채웁니다.
+
+| 둘러보기 (사진 핀 · 폴라로이드 카드) | ① 사진 한 장 |
+| --- | --- |
+| ![핫플 지도: 사진 핀과 폴라로이드 카드 줄, 고른 핫플 카드](docs/images/19-hotplace-list.jpg) | ![핫플 자랑하기 첫 질문: 사진 올리기](docs/images/18-hotplace.jpg) |
+| **② 여기 맞나요?** (장소 검색 · 지도 누르기 · 주변 관광지 핀) | **③ 이름 · 한 줄 자랑 · 유형 · 다녀온 날** |
+| ![두 번째 질문: 경복궁을 검색해 위치 고르기](docs/images/41-hotplace-place.jpg) | ![세 번째 질문: 이름, 소개, 장소 유형, 날짜 입력](docs/images/42-hotplace-about.jpg) |
 
 ### QnA 게시판 (F116) - 이번 PJT 필수 기능
 
@@ -217,14 +231,16 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | ![월드컵 시작 화면](docs/images/30-worldcup-intro.jpg) | ![취향 질문: 두 카드 중 하나 고르기](docs/images/31-worldcup-quiz.jpg) |
 | **대결** | **취향 리포트** |
 | ![16강 대결 화면](docs/images/32-worldcup-match.jpg) | ![우승지와 취향 리포트](docs/images/33-worldcup-report.jpg) |
-| **여행 코스** (나의 여행계획에 저장) | |
-| ![1박 2일 코스와 동선 미리보기](docs/images/34-worldcup-course.jpg) | |
+| **여행 코스** (일차별 도로 동선 미리보기 지도, 나의 여행계획에 저장) | |
+| ![1박 2일 코스와 일차별 도로 동선 미리보기 지도](docs/images/34-worldcup-course.jpg) | |
 
 ### 모바일 화면 (NF102)
 
 | 메인 | QnA | 지역별 관광정보 |
 | --- | --- | --- |
 | ![모바일 메인](docs/images/35-mobile-home.jpg) | ![모바일 QnA 목록](docs/images/36-mobile-qna.jpg) | ![모바일 지역별 관광정보: 패널 아래 지도](docs/images/37-mobile-attraction.jpg) |
+| **여행계획** (지도 아래 여행 시트) | **낙서 코스** (손가락으로 그리기) | **핫플 둘러보기** |
+| ![모바일 여행계획: 지도 위 도로 동선과 아래쪽 여행 시트](docs/images/46-mobile-plan.jpg) | ![모바일 낙서 코스: 물결 모양 코스](docs/images/47-mobile-doodle.jpg) | ![모바일 핫플 지도: 사진 핀과 폴라로이드 카드](docs/images/48-mobile-hotplace.jpg) |
 
 ## REST API
 
@@ -247,12 +263,15 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | 관광지 | `GET /api/attractions?sido=&gugun=&type=` | 지역별 조회 |
 | | `GET /api/attractions/nearby` · `/search?keyword=` · `/gallery` · `/{contentId}` | 주변 · 이름 검색 · 추천 사진 · 상세 |
 | | `GET /api/attractions/{contentId}/reviews` | 후기: 블로그 후기 3개 · 카카오맵 장소 주소 (F119) |
+| | `GET /api/attractions/spread?swLat=&swLng=&neLat=&neLng=&cell=&type=` | 지도 화면을 칸으로 나눠 칸마다 대표 관광지 한 곳 (F121, 반경 20km 까지) |
 | | `GET /api/attractions/admin` · `POST /api/attractions` · `DELETE /api/attractions/{id}` 👑 | 관리자 관광지 등록 |
 | 지역 | `GET /api/regions` · `/api/regions/{sidoCode}/guguns` | 시도 · 구군 |
 | 날씨 | `GET /api/weather/current` · `/forecast` · `/sun` | 현재 날씨 · 단기예보 · 일출일몰 |
 | 충전소 | `GET /api/chargers?sido=&gugun=` | 충전소와 충전기 상태 |
 | 여행계획 | `GET · POST /api/plans` 🔒 · `GET · PUT · DELETE /api/plans/{id}` 🔒 | 내 여행계획 CRUD |
 | | `GET /api/plans/{id}/chargers` 🔒 | 여행지별 주변 충전소 |
+| 동선 | `GET /api/routes?points=위도,경도;위도,경도;...` | 방문 순서대로 자동차 도로 동선과 구간별 시간·거리 (F120, 못 찾은 구간은 `road=false` 직선) |
+| 낙서 코스 | `POST /api/doodle/course` `{ path, count, theme }` | 그린 선을 따라 관광지 3 ~ 8곳을 골라 순서대로 (F122) |
 | 핫플 | `GET /api/hotplaces/types` · `GET /api/hotplaces` · `POST /api/hotplaces` 🔒 · `DELETE /api/hotplaces/{id}` 🔒 | 핫플 (사진은 multipart) |
 | 뉴스 | `GET /api/news?region=` · `POST /api/news/collect` 👑 | 뉴스 조회 · 수집 |
 | 월드컵 | `GET /api/worldcup/options` · `GET /api/worldcup/current?id=` · `POST /api/worldcup` · `/votes` · `/undo` · `/report?id=` · `/course` | 여행지 월드컵 |
@@ -265,7 +284,7 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 ./mvnw test     # MySQL 필요. 실제 API 키가 필요한 테스트는 자동으로 건너뜀
 ```
 
-2026-12-04 결과: **157개 실행, 실패 0**, 7개 건너뜀(실제 LLM·공공데이터 키가 필요한 연결 테스트).
+2026-12-04 결과: **181개 실행, 실패 0**, 7개 건너뜀(실제 LLM·공공데이터 키가 필요한 연결 테스트).
 화면은 실행한 앱에서 회원·관리자로 각 기능을 직접 조작해 확인했고, 위 실행 화면이 그 결과입니다.
 
 ---
