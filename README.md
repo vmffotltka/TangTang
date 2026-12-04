@@ -6,8 +6,8 @@ Back-End(Spring Boot + MyBatis)는 화면을 그리지 않고 REST API만 제공
 
 | 저장소 | 내용 |
 | --- | --- |
-| **enjoytrip-front** | Front-End: Vue 3 + Vite SPA |
-| **enjoytrip-back** | Back-End: Spring Boot REST API + MyBatis + MySQL |
+| **[enjoytrip-front](https://lab.ssafy.com/s16/a10/02.mini-projects/12.vueproject/vueproject_yhs_kvv_frontend)** | Front-End: Vue 3 + Vite SPA |
+| **[enjoytrip-back](https://lab.ssafy.com/s16/a10/02.mini-projects/12.vueproject/vueproject_yhs_kvv_backend)** | Back-End: Spring Boot REST API + MyBatis + MySQL |
 
 이 저장소는 **Front-End**입니다. 실행하려면 백엔드(enjoytrip-back)가 함께 떠 있어야 합니다.
 
