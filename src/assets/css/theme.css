@@ -8,49 +8,7 @@
 
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 
-/* ---------- 색 · 모양 토큰 ---------- */
-:root {
-  --et-primary: #0e7490;
-  --et-primary-hover: #0b6178;
-  --et-primary-active: #095366;
-  --et-primary-soft: #e6f4f7;
-  --et-primary-rgb: 14, 116, 144;
-  --et-accent: #f59e0b;
-  --et-ink: #0f172a;
-  --et-text: #1e293b;
-  --et-muted: #64748b;
-  --et-line: #e2e8f0;
-  --et-surface: #fff;
-  --et-bg: #f5f7fa;
-  --et-radius: 14px;
-  --et-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.07);
-  --et-shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.28);
-  --et-shadow-lg: 0 30px 70px -24px rgba(15, 23, 42, 0.45);
-  --et-ease: cubic-bezier(0.16, 1, 0.3, 1);
-
-  /* Bootstrap 변수 */
-  --bs-body-font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
-  --bs-body-color: var(--et-text);
-  --bs-body-color-rgb: 30, 41, 59;
-  --bs-body-bg: var(--et-bg);
-  --bs-emphasis-color: var(--et-ink);
-  --bs-secondary-color: var(--et-muted);
-  --bs-tertiary-bg: #f1f5f9;
-  --bs-border-color: var(--et-line);
-  --bs-border-radius: 0.625rem;
-  --bs-border-radius-sm: 0.5rem;
-  --bs-border-radius-lg: 0.875rem;
-  --bs-primary: var(--et-primary);
-  --bs-primary-rgb: var(--et-primary-rgb);
-  --bs-primary-bg-subtle: var(--et-primary-soft);
-  --bs-primary-border-subtle: #b9e0e8;
-  --bs-primary-text-emphasis: #155e75;
-  --bs-link-color: var(--et-primary);
-  --bs-link-color-rgb: var(--et-primary-rgb);
-  --bs-link-hover-color: var(--et-primary-active);
-  --bs-link-hover-color-rgb: 9, 83, 102;
-  --bs-focus-ring-color: rgba(var(--et-primary-rgb), 0.22);
-}
+/* 공통 색상과 Bootstrap 변수는 tokens.css에서 관리합니다. */
 
 body {
   letter-spacing: -0.01em;

@@ -1,9 +1,6 @@
 /* 공통 스타일 */
 
-:root {
-  --et-primary: #1e88a8;
-  --et-accent: #f5a623;
-}
+
 
 body {
   display: flex;

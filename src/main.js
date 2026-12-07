@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 // Bootstrap (드롭다운 · 모달 · 탭 등은 data-bs-* 속성으로 동작) + 기존 EnjoyTrip 테마
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap'
+import '@/assets/css/tokens.css'
 import '@/assets/css/style.css'
 import '@/assets/css/map.css' // 지도 화면 (기존 JSP 와 같은 순서: map → theme → refine)
 import '@/assets/css/theme.css'
