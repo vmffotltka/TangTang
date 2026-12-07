@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { Collapse, Dropdown } from 'bootstrap'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { doneProgress, startProgress } from '@/utils/progress'
@@ -72,11 +71,8 @@ router.beforeEach((to, from) => {
   return from.matched.length > 0 ? false : { name: 'home' }
 })
 
-// 화면을 옮기면 펼쳐 둔 메뉴를 닫고 탭 제목을 바꿈
+// 화면을 옮기면 탭 제목을 바꿈 (메뉴 상태는 AppHeader에서 관리)
 router.afterEach((to) => {
-  document.querySelectorAll('#header [data-bs-toggle="dropdown"]').forEach((el) => Dropdown.getInstance(el)?.hide())
-  const nav = document.getElementById('mainNav')
-  if (nav?.classList.contains('show')) Collapse.getOrCreateInstance(nav, { toggle: false }).hide()
   if (to.meta.title) document.title = `EnjoyTrip - ${to.meta.title}`
   else if (to.name === 'home') document.title = 'EnjoyTrip'
 })
