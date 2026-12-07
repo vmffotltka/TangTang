@@ -101,7 +101,7 @@ function write() {
               <span class="qna-status" :class="a.answered ? 'is-answered' : 'is-waiting'">{{ a.answered ? '답변 완료' : '답변 대기' }}</span>
             </td>
             <td class="text-start">
-              <RouterLink :to="{ name: 'board-detail', params: { type, no: a.articleNo } }" class="link-dark text-decoration-none">
+              <RouterLink :to="{ name: 'board-detail', params: { type, no: a.articleNo } }" class="link-body-emphasis text-decoration-none">
                 <span v-if="a.secret" class="secret-mark" title="비밀글" aria-label="비밀글">🔒</span>{{ a.subject }}
               </RouterLink>
               <span v-if="a.commentCount > 0" class="text-primary small fw-semibold ms-1" :title="`댓글 ${a.commentCount}개`">[{{ a.commentCount }}]</span>

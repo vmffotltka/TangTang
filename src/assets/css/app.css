@@ -17,16 +17,16 @@
 }
 .qna-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .qna-status.is-answered { background: var(--et-primary-soft); color: var(--et-primary-active); }
-.qna-status.is-waiting { background: #fff7e6; color: #b45309; }
+.qna-status.is-waiting { background: var(--et-warning-soft); color: var(--et-warning); }
 
 .secret-mark { margin-right: 0.25rem; font-size: 0.85em; }
 
 .qna-answer-card {
   padding: 1rem 1.1rem;
-  border: 1px solid #b9e0e8;
+  border: 1px solid var(--et-primary-soft);
   border-left: 4px solid var(--et-primary);
   border-radius: var(--et-radius);
-  background: linear-gradient(180deg, #f3fafc, #fff);
+  background: linear-gradient(180deg, var(--et-primary-soft), var(--et-surface));
 }
 /* 본문용 최소 높이(.article-content)를 답변에는 쓰지 않음 */
 .qna-answer-card .article-content { min-height: 0; }
@@ -34,7 +34,7 @@
   padding: 1rem;
   border: 1px dashed var(--et-line);
   border-radius: var(--et-radius);
-  background: #fff;
+  background: var(--et-surface);
 }
 
 .board-blocked p { color: var(--et-muted); }

@@ -522,7 +522,7 @@ onBeforeUnmount(() => {
         <li class="nav-item" role="presentation">
           <button id="tab-list" class="nav-link" :class="{ active: tab === 'list' }" type="button" role="tab"
             aria-controls="pane-list" :aria-selected="tab === 'list'" @click="tab = 'list'">
-            관광지 목록 <span class="badge rounded-pill text-bg-light border">{{ attractions.length }}</span>
+            관광지 목록 <span class="badge rounded-pill bg-body-tertiary text-body border">{{ attractions.length }}</span>
           </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -592,7 +592,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div id="map" ref="mapEl">
-        <div v-if="mapError" class="h-100 d-flex align-items-center justify-content-center bg-light text-center p-3">
+        <div v-if="mapError" class="h-100 d-flex align-items-center justify-content-center bg-body-tertiary text-center p-3">
           <p class="text-danger mb-0">{{ mapError }}</p>
         </div>
       </div>

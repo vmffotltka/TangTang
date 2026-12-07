@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="app-panel-body">
-        <h3 class="h6 fw-bold px-3 pt-2 mb-1">충전소 목록 <span class="badge rounded-pill text-bg-light border">{{ visibleStations.length }}</span></h3>
+        <h3 class="h6 fw-bold px-3 pt-2 mb-1">충전소 목록 <span class="badge rounded-pill bg-body-tertiary text-body border">{{ visibleStations.length }}</span></h3>
         <div ref="listEl" class="list-group list-group-flush result-list">
           <p v-if="visibleStations.length === 0" class="small text-secondary text-center p-4 mb-0">
             <template v-if="stations.length === 0">충전소를 불러오면 여기에 목록이 나와요.<br />지도를 옮기거나 시도·구군을 골라 다른 지역도 찾아보세요.</template>
@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div id="map" ref="mapEl">
-        <div v-if="mapError" class="h-100 d-flex align-items-center justify-content-center bg-light text-center p-3">
+        <div v-if="mapError" class="h-100 d-flex align-items-center justify-content-center bg-body-tertiary text-center p-3">
           <p class="text-danger mb-0">{{ mapError }}</p>
         </div>
       </div>

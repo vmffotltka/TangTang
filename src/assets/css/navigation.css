@@ -1,0 +1,120 @@
+/* 내비게이션은 화면 테마 토큰을 공유하고, Bootstrap 메뉴 상태와 분리합니다. */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  border-bottom: 1px solid var(--et-line);
+  background: var(--et-header-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  width: min(100%, 1280px);
+  min-height: calc(var(--app-header-height) - 1px);
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+.header-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  min-height: 44px;
+  color: var(--et-ink);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  text-decoration: none;
+}
+.header-brand:hover { color: var(--et-ink); }
+.header-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 11px; background: #3182f6; color: #fff; }
+.header-brand-mark svg { width: 23px; height: 23px; stroke: currentColor; stroke-width: 1.8; }
+
+.header-navigation { flex: 1; min-width: 0; }
+.header-nav-list, .nav-subitems { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.nav-disclosure { position: relative; }
+.header-nav-link { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--et-muted); font-size: 14px; font-weight: 600; letter-spacing: -0.3px; text-decoration: none; white-space: nowrap; transition: color 150ms, background-color 150ms; }
+.header-nav-link:hover, .header-nav-link.is-expanded { background: var(--et-surface-alt); color: var(--et-ink); }
+.header-nav-link.is-active { background: var(--et-primary-soft); color: var(--et-primary); }
+.nav-chevron { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 180ms; }
+[aria-expanded='true'] > .nav-chevron { transform: rotate(180deg); }
+
+.nav-popover { position: absolute; top: calc(100% + 12px); left: 0; z-index: 2; width: 320px; padding: 8px; border: 1px solid var(--et-line); border-radius: 18px; background: var(--et-surface); box-shadow: var(--et-shadow-lg); animation: navigation-in 160ms ease-out; }
+.nav-subitems { flex-direction: column; align-items: stretch; gap: 2px; }
+.nav-subitem { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 12px; border-radius: 12px; color: var(--et-text); text-decoration: none; transition: background-color 150ms; }
+.nav-subitem:hover { background: var(--et-surface-hover); color: var(--et-ink); }
+.nav-subitem.is-active { background: var(--et-primary-soft); }
+.nav-subitem strong { display: block; color: var(--et-ink); font-size: 14px; font-weight: 650; line-height: 1.5; }
+.nav-subitem small { display: block; margin-top: 3px; color: var(--et-muted); font-size: 12px; line-height: 1.5; }
+.nav-subitem-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--et-primary-soft); color: var(--et-primary); }
+.nav-subitem-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.nav-subitem-arrow { flex: none; width: 15px; height: 15px; margin-left: auto; fill: none; stroke: var(--et-subtle-text); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.header-actions { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+.header-signup, .header-login, .header-user { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 9px 14px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background-color 150ms; }
+.header-signup { background: transparent; color: var(--et-muted); }
+.header-signup:hover { background: var(--et-surface-alt); color: var(--et-ink); }
+.header-login { background: var(--et-action); color: var(--et-on-action); }
+.header-login:hover { background: var(--et-action-hover); }
+.header-user { padding-inline: 6px; background: transparent; color: var(--et-text); }
+.header-user:hover { background: var(--et-surface-alt); }
+.header-user-name { max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+.header-avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--et-primary-soft); color: var(--et-primary); font-size: 13px; font-weight: 700; }
+.nav-account-popover { right: 0; left: auto; width: 232px; }
+.nav-account-heading { margin: 0; padding: 12px; color: var(--et-muted); font-size: 12px; overflow-wrap: anywhere; }
+.nav-account-link { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--et-text); font-size: 14px; text-align: left; text-decoration: none; }
+.nav-account-link:hover { background: var(--et-surface-hover); color: var(--et-ink); }
+.nav-account-link span { padding: 2px 6px; border-radius: 5px; background: var(--et-primary-soft); color: var(--et-primary); font-size: 10px; }
+.nav-account-popover hr { margin: 6px 8px; border-color: var(--et-line); opacity: 1; }
+
+.header-menu-toggle { display: none; place-items: center; width: 40px; height: 44px; padding: 8px; border: 0; border-radius: 10px; background: transparent; color: var(--et-text); }
+.header-menu-toggle:hover { background: var(--et-surface-alt); }
+.header-menu-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.header-scrim, .mobile-nav-heading, .mobile-nav-caption { display: none; }
+.app-header :is(a, button):focus-visible { outline: 3px solid var(--et-primary); outline-offset: 3px; }
+
+@keyframes navigation-in { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+
+@media (min-width: 1100px) and (max-width: 1240px) {
+  .header-inner { gap: 20px; padding-inline: 20px; }
+  .header-nav-list { gap: 0; }
+  .header-nav-link { padding-inline: 9px; }
+  .header-signup { padding-inline: 9px; }
+}
+
+@media (max-width: 1099px) {
+  .header-inner { gap: 12px; }
+  .header-menu-toggle { display: grid; }
+  .header-navigation { display: none; position: absolute; top: 100%; right: 0; left: 0; z-index: 2; max-height: calc(100dvh - var(--app-header-height)); overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 24px; border-bottom: 1px solid var(--et-line); border-radius: 0 0 20px 20px; background: var(--et-surface); box-shadow: var(--et-shadow); }
+  .header-navigation.is-open { display: block; animation: navigation-in 160ms ease-out; }
+  .header-nav-list { flex-direction: column; align-items: stretch; gap: 4px; }
+  .header-nav-link { justify-content: space-between; width: 100%; min-height: 52px; padding: 14px 12px; font-size: 16px; }
+  .mobile-nav-heading { display: block; margin: 0 12px 16px; color: var(--et-subtle-text); font-size: 13px; }
+  .mobile-nav-caption { display: block; margin: 24px 12px 0; color: var(--et-subtle-text); font-size: 12px; }
+  .header-navigation .nav-popover { position: static; width: auto; margin: 4px 0 8px; padding: 4px; border: 0; border-radius: 14px; background: var(--et-surface-hover); box-shadow: none; }
+  .nav-subitem { min-height: 64px; }
+  .header-scrim { display: block; position: fixed; inset: var(--app-header-height) 0 0; z-index: 1; width: 100%; height: calc(100dvh - var(--app-header-height)); padding: 0; border: 0; background: var(--et-overlay); }
+  .header-inner { position: relative; z-index: 2; background: var(--et-header-bg); }
+  .et-navigation-open body { overflow: hidden; }
+}
+
+@media (max-width: 599px) {
+  .header-inner { padding-inline: 16px; gap: 8px; }
+  .header-brand { gap: 7px; font-size: 19px; }
+  .header-brand-mark { width: 29px; height: 29px; border-radius: 10px; }
+  .header-brand-mark svg { width: 21px; height: 21px; }
+  .header-actions { gap: 4px; }
+  .header-signup, .header-user-name, .header-user > .nav-chevron { display: none; }
+  .header-login { min-height: 36px; padding: 8px 12px; font-size: 13px; }
+  .header-user { width: 38px; padding: 4px; }
+  .header-navigation { padding-inline: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header *, .app-header *::before { animation: none !important; transition: none !important; }
+}
