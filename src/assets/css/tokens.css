@@ -1,6 +1,7 @@
 /* 화면 전체가 함께 바뀌는 의미 기반 색상. 컴포넌트는 색상값 대신 이 변수를 사용합니다. */
 :root {
   color-scheme: light;
+  --app-header-height: 72px;
   --et-primary: #1b64da;
   --et-primary-hover: #1959c5;
   --et-primary-active: #164a9b;
@@ -29,6 +30,12 @@
   --et-warning-soft: #fff6df;
   --et-danger: #c9353e;
   --et-danger-soft: #ffedef;
+  --et-violet: #6f42c1;
+  --et-violet-soft: #f1edff;
+  --et-pink: #b62e5b;
+  --et-pink-soft: #fff1f5;
+  --et-orange: #b64221;
+  --et-orange-soft: #fff1ec;
   --et-radius: 16px;
   --et-shadow-sm: 0 2px 8px rgba(25, 31, 40, 0.04);
   --et-shadow: 0 8px 32px rgba(25, 31, 40, 0.09);
@@ -62,6 +69,12 @@
   --et-warning-soft: #3b301b;
   --et-danger: #ff929a;
   --et-danger-soft: #3d232a;
+  --et-violet: #b79aff;
+  --et-violet-soft: #2d2444;
+  --et-pink: #ff94b4;
+  --et-pink-soft: #3c2230;
+  --et-orange: #ffab8c;
+  --et-orange-soft: #3c2a24;
   --et-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.12);
   --et-shadow: 0 8px 32px rgba(0, 0, 0, 0.24);
   --et-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.4);
@@ -111,3 +124,14 @@
   --bs-secondary-bg-rgb: 36, 41, 48;
   --bs-tertiary-bg-rgb: 34, 38, 45;
 }
+
+@media (max-width: 1099px) {
+  :root { --app-header-height: 64px; }
+}
+
+/* 의미 색상 유틸리티는 배경용 RGB와 분리해 두 모드에서 대비를 유지합니다. */
+:root[data-theme] .text-danger { color: var(--et-danger) !important; }
+:root[data-theme] .text-success { color: var(--et-success) !important; }
+:root[data-theme] .text-warning { color: var(--et-warning) !important; }
+:root[data-theme] .text-bg-secondary { color: var(--et-text) !important; background-color: var(--et-surface-alt) !important; }
+:root[data-theme] .text-bg-primary { color: var(--et-on-action) !important; background-color: var(--et-action) !important; }

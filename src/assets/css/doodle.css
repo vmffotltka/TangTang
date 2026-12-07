@@ -2,11 +2,11 @@
 .doodle {
   --dd-ink: #ff5a36;
   --dd-route: #1d4ed8;
-  --dd-dark: #172033;
+  --dd-dark: var(--et-ink);
   position: relative;
-  height: max(calc(100vh - var(--header-h, 56px)), 560px);
+  height: max(calc(100vh - var(--header-h, var(--app-header-height))), 560px);
   overflow: hidden;
-  background: #eef2f6;
+  background: var(--et-surface-alt);
 }
 
 .doodle-stage,
@@ -39,7 +39,7 @@
   place-items: center;
   margin: 0;
   padding: 2rem;
-  color: #64748b;
+  color: var(--et-muted);
   text-align: center;
 }
 
@@ -55,8 +55,8 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 0.75rem 1.1rem;
-  background: #fff;
-  border: 1px solid #d8dee8;
+  background: var(--et-surface);
+  border: 1px solid var(--et-line-strong);
   border-radius: 12px;
   color: var(--dd-dark);
   font-size: 0.9375rem;
@@ -91,7 +91,7 @@
 }
 
 .doodle-eyebrow {
-  color: var(--dd-ink);
+  color: var(--et-orange);
   font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -106,7 +106,7 @@
   z-index: 5;
   width: min(370px, calc(100% - 76px));
   padding: 1.1rem 1.2rem 1rem;
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(var(--et-surface-rgb), 0.94);
   border-radius: 20px;
   box-shadow: 0 18px 40px -22px rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(10px);
@@ -124,7 +124,7 @@
 
 .doodle-intro p {
   margin: 0 0 0.8rem;
-  color: #5b6577;
+  color: var(--et-muted);
   font-size: 0.875rem;
 }
 
@@ -147,21 +147,21 @@
   flex: 1;
   min-width: 0;
   padding: 0.6rem 0.85rem;
-  background: #f3f5f9;
+  background: var(--et-surface-alt);
   border: 1px solid transparent;
   border-radius: 12px;
   font-size: 0.875rem;
 }
 
 .doodle-search input:focus {
-  background: #fff;
+  background: var(--et-surface);
   border-color: var(--dd-route);
   outline: none;
 }
 
 .doodle-search button {
   padding: 0 0.95rem;
-  background: var(--dd-dark);
+  background: var(--et-action);
   border: 0;
   border-radius: 12px;
   color: #fff;
@@ -189,7 +189,7 @@
 
 .doodle-hint {
   bottom: 104px;
-  background: var(--dd-dark);
+  background: var(--et-action);
   color: #fff;
   box-shadow: 0 14px 30px -16px rgba(15, 23, 42, 0.7);
   animation: dd-up-center 0.5s var(--et-ease, ease) both, dd-bob 2.4s ease-in-out 0.5s infinite;
@@ -202,7 +202,7 @@
 
 .doodle-finding {
   top: 46%;
-  background: #fff;
+  background: var(--et-surface);
   color: var(--dd-dark);
   box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.55);
   animation: dd-pop 0.35s var(--et-ease, ease) both;
@@ -236,7 +236,7 @@
   z-index: 4;
   width: min(380px, calc(100% - 32px));
   padding: 1.1rem 1.2rem;
-  background: #fff;
+  background: var(--et-surface);
   border-radius: 18px;
   box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.55);
   text-align: center;
@@ -246,7 +246,7 @@
 
 .doodle-error p {
   margin: 0 0 0.8rem;
-  color: #3f4a5c;
+  color: var(--et-text);
   font-size: 0.9375rem;
 }
 
@@ -263,7 +263,7 @@
   gap: 0.5rem 0.75rem;
   max-width: calc(100% - 32px);
   padding: 0.5rem;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(var(--et-surface-rgb), 0.96);
   border-radius: 18px;
   box-shadow: 0 18px 40px -20px rgba(15, 23, 42, 0.5);
   transform: translateX(-50%);
@@ -278,7 +278,7 @@
 
 .doodle-toolbar > div + div {
   padding-left: 0.75rem;
-  border-left: 1px solid #e5e9f0;
+  border-left: 1px solid var(--et-line);
 }
 
 .doodle-toolbar button {
@@ -286,7 +286,7 @@
   background: transparent;
   border: 0;
   border-radius: 12px;
-  color: #3f4a5c;
+  color: var(--et-text);
   font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
@@ -294,30 +294,30 @@
 }
 
 .doodle-toolbar button:not(:disabled):hover {
-  background: #f1f4f9;
+  background: var(--et-surface-alt);
 }
 
 .doodle-toolbar button[aria-checked='true'] {
-  background: var(--dd-dark);
+  background: var(--et-action);
   color: #fff;
 }
 
 .doodle-shapes button {
   width: 40px;
   padding: 0.4rem 0;
-  color: var(--dd-ink);
+  color: var(--et-orange);
   font-size: 1.25rem;
   line-height: 1;
 }
 
 .doodle-shapes button:not(:disabled):hover {
-  background: #fff1ec;
+  background: var(--et-orange-soft);
   transform: scale(1.12) rotate(-6deg);
 }
 
 .doodle-count span {
   min-width: 3.2em;
-  color: #5b6577;
+  color: var(--et-muted);
   font-size: 0.875rem;
   text-align: center;
 }
@@ -330,7 +330,7 @@
 .doodle-count button {
   width: 34px;
   padding: 0.35rem 0;
-  background: #f1f4f9;
+  background: var(--et-surface-alt);
   font-size: 1rem;
 }
 
@@ -345,7 +345,7 @@
   flex-direction: column;
   width: 380px;
   padding: 1.1rem;
-  background: #fff;
+  background: var(--et-surface);
   border-radius: 22px;
   box-shadow: 0 24px 60px -26px rgba(15, 23, 42, 0.6);
   animation: dd-slide 0.45s var(--et-ease, ease) both;
@@ -363,14 +363,14 @@
   align-items: center;
   gap: 0.85rem;
   padding-bottom: 0.9rem;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--et-line);
 }
 
 .doodle-thumb {
   flex: none;
   width: 56px;
   height: 56px;
-  background: #fff4ef;
+  background: var(--et-orange-soft);
   border-radius: 16px;
 }
 
@@ -395,7 +395,7 @@
 
 .doodle-result-head p {
   margin: 0;
-  color: #5b6577;
+  color: var(--et-muted);
   font-size: 0.8125rem;
 }
 
@@ -426,7 +426,7 @@
 }
 
 .doodle-stop button:hover {
-  background: #f4f6fa;
+  background: var(--et-surface-alt);
 }
 
 .doodle-stop-num {
@@ -447,7 +447,7 @@
   width: 56px;
   height: 56px;
   overflow: hidden;
-  background: linear-gradient(135deg, #ffe9df, #e5ecff);
+  background: linear-gradient(135deg, var(--et-orange-soft), var(--et-primary-soft));
   border-radius: 12px;
 }
 
@@ -475,21 +475,21 @@
 }
 
 .doodle-stop-text small {
-  color: #8590a2;
+  color: var(--et-muted);
   font-size: 0.75rem;
 }
 
 .doodle-leg {
   margin: 0 0 0 1.35rem;
   padding: 0.15rem 0 0.15rem 1.2rem;
-  border-left: 2px dashed #cdd5e1;
-  color: #8590a2;
+  border-left: 2px dashed var(--et-line-strong);
+  color: var(--et-muted);
   font-size: 0.75rem;
 }
 
 .doodle-result-note {
   margin: 0 0 0.6rem;
-  color: #a1612f;
+  color: var(--et-warning);
   font-size: 0.8125rem;
 }
 
@@ -517,7 +517,7 @@
   width: 50px;
   height: 50px;
   background: linear-gradient(135deg, #3b6ef0, var(--dd-route, #1d4ed8));
-  border: 3px solid #fff;
+  border: 3px solid var(--et-surface);
   border-radius: 50%;
   box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.55);
 }
@@ -528,7 +528,7 @@
   bottom: 0;
   left: 50%;
   border: 7px solid transparent;
-  border-top: 10px solid #fff;
+  border-top: 10px solid var(--et-surface);
   border-bottom: 0;
   transform: translateX(-50%);
 }
@@ -553,7 +553,7 @@
   height: 24px;
   padding: 0 5px;
   background: var(--dd-ink, #ff5a36);
-  border: 2px solid #fff;
+  border: 2px solid var(--et-surface);
   border-radius: 12px;
   color: #fff;
   font-size: 0.75rem;
