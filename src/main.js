@@ -14,9 +14,11 @@ import '@/assets/css/app.css'
 import App from './App.vue'
 import router from './router'
 import { useAuthStore } from './stores/auth'
+import { useThemeStore } from './stores/theme'
 
 const app = createApp(App)
 app.use(createPinia())
+useThemeStore()
 
 // 새로고침해도 로그인이 유지되도록, 화면을 그리기 전에 Refresh Token 쿠키로 Access Token 을 받아 둠
 useAuthStore()

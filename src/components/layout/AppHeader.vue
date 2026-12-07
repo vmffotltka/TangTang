@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
+import ThemeToggle from '@/components/layout/ThemeToggle.vue'
 import '@/assets/css/navigation.css'
 
 const route = useRoute()
@@ -174,6 +175,7 @@ onBeforeUnmount(() => {
       </nav>
 
       <div class="header-actions">
+        <ThemeToggle />
         <div v-if="auth.isLoggedIn" class="nav-disclosure header-account">
           <button id="nav-trigger-user" type="button" class="header-user" :aria-expanded="openMenu === 'user'" aria-controls="nav-user"
             @click="toggleDropdown('user', $event)" @keydown.down.prevent="toggleDropdown('user', $event, true)">
