@@ -96,6 +96,7 @@
 
 :root {
   --bs-body-color-rgb: 51, 61, 75;
+  --bs-secondary-rgb: 107, 118, 132;
   --bs-body-bg-rgb: 247, 248, 250;
   --bs-emphasis-color-rgb: 25, 31, 40;
   --bs-secondary-bg-rgb: 242, 244, 246;
@@ -104,6 +105,7 @@
 
 :root[data-theme='dark'] {
   --bs-body-color-rgb: 209, 214, 219;
+  --bs-secondary-rgb: 174, 182, 193;
   --bs-body-bg-rgb: 16, 18, 20;
   --bs-emphasis-color-rgb: 242, 244, 246;
   --bs-secondary-bg-rgb: 36, 41, 48;

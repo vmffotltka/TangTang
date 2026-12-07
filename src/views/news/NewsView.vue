@@ -88,7 +88,7 @@ watch(region, load, { immediate: true })
       <div v-for="n in data.news" :key="n.newsId" class="col-md-6 col-lg-4">
         <article class="card h-100 news-card" :data-region="n.region">
           <div class="card-body d-flex flex-column">
-            <span class="badge text-bg-light border align-self-start mb-2">{{ n.region }}</span>
+            <span class="badge bg-body-tertiary text-body border align-self-start mb-2">{{ n.region }}</span>
             <h3 class="h6 card-title fw-bold">{{ n.title }}</h3>
             <p class="card-text small text-secondary news-summary">{{ n.summary }}</p>
             <div class="d-flex justify-content-between align-items-center mt-auto small">

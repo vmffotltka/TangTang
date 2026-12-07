@@ -143,7 +143,7 @@ const isModified = computed(() => article.value && article.value.updateTime !== 
           <span v-if="article.qna" class="qna-status" :class="article.answered ? 'is-answered' : 'is-waiting'">
             {{ article.answered ? '답변 완료' : '답변 대기' }}
           </span>
-          <span v-if="article.secret" class="badge text-bg-light border">🔒 비밀글</span>
+          <span v-if="article.secret" class="badge bg-body-tertiary text-body border">🔒 비밀글</span>
         </div>
         <h3 class="h4 fw-bold">{{ article.subject }}</h3>
         <div class="d-flex flex-wrap gap-3 small text-secondary border-bottom pb-2 mb-3">
