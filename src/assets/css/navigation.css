@@ -14,7 +14,7 @@
   align-items: center;
   gap: 32px;
   width: min(100%, 1280px);
-  min-height: 72px;
+  min-height: calc(var(--app-header-height) - 1px);
   margin-inline: auto;
   padding-inline: 24px;
 }
@@ -88,9 +88,9 @@
 }
 
 @media (max-width: 1099px) {
-  .header-inner { min-height: 64px; gap: 12px; }
+  .header-inner { gap: 12px; }
   .header-menu-toggle { display: grid; }
-  .header-navigation { display: none; position: absolute; top: 100%; right: 0; left: 0; z-index: 2; max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 24px; border-bottom: 1px solid var(--et-line); border-radius: 0 0 20px 20px; background: var(--et-surface); box-shadow: var(--et-shadow); }
+  .header-navigation { display: none; position: absolute; top: 100%; right: 0; left: 0; z-index: 2; max-height: calc(100dvh - var(--app-header-height)); overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 24px; border-bottom: 1px solid var(--et-line); border-radius: 0 0 20px 20px; background: var(--et-surface); box-shadow: var(--et-shadow); }
   .header-navigation.is-open { display: block; animation: navigation-in 160ms ease-out; }
   .header-nav-list { flex-direction: column; align-items: stretch; gap: 4px; }
   .header-nav-link { justify-content: space-between; width: 100%; min-height: 52px; padding: 14px 12px; font-size: 16px; }
@@ -98,7 +98,7 @@
   .mobile-nav-caption { display: block; margin: 24px 12px 0; color: var(--et-subtle-text); font-size: 12px; }
   .header-navigation .nav-popover { position: static; width: auto; margin: 4px 0 8px; padding: 4px; border: 0; border-radius: 14px; background: var(--et-surface-hover); box-shadow: none; }
   .nav-subitem { min-height: 64px; }
-  .header-scrim { display: block; position: fixed; inset: 64px 0 0; z-index: 1; width: 100%; height: calc(100dvh - 64px); padding: 0; border: 0; background: var(--et-overlay); }
+  .header-scrim { display: block; position: fixed; inset: var(--app-header-height) 0 0; z-index: 1; width: 100%; height: calc(100dvh - var(--app-header-height)); padding: 0; border: 0; background: var(--et-overlay); }
   .header-inner { position: relative; z-index: 2; background: var(--et-header-bg); }
   .et-navigation-open body { overflow: hidden; }
 }

@@ -84,7 +84,7 @@
 
 /* 4. 게시판 */
 .home-boards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding-bottom: 88px; text-align: left; }
-.home-board { padding: 22px 24px; border: 1px solid var(--et-line); border-radius: 20px; background: var(--et-surface); }
+.home-board { min-width: 0; padding: 22px 24px; border: 1px solid var(--et-line); border-radius: 20px; background: var(--et-surface); }
 .home-board-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
 .home-board-head h2 { margin: 0; color: var(--et-ink); font-size: 18px; font-weight: 800; }
 .home-board-head a { color: var(--et-primary); font-size: 13px; font-weight: 600; text-decoration: none; }

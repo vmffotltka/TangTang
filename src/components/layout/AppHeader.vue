@@ -58,9 +58,13 @@ async function toggleDropdown(id, event, focusFirst = false) {
   }
 }
 
-function toggleMobile() {
+async function toggleMobile() {
   openMenu.value = null
   mobileOpen.value = !mobileOpen.value
+  if (mobileOpen.value) {
+    await nextTick()
+    header.value?.querySelector('.header-navigation .header-nav-link')?.focus()
+  }
 }
 
 function onEscape(event) {
