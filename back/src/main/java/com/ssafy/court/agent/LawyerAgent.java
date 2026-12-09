@@ -1,0 +1,142 @@
+package com.ssafy.court.agent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.ai.support.ToolCallbacks;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.ssafy.court.ai.AiException;
+import com.ssafy.court.ai.AiGateway;
+import com.ssafy.court.common.JsonUtil;
+import com.ssafy.court.common.TextSafety;
+import com.ssafy.court.domain.StatementItem;
+import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.service.TrialRecordService;
+import com.ssafy.court.tool.LawyerTools;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * 변론 변호사 에이전트 (F09, F10, F11).
+ * 양측은 같은 모델 · 같은 프롬프트 템플릿 · 같은 토큰 한도를 씁니다 (NF01). 국선변호인은 지시 한 줄만 다릅니다.
+ * 라운드마다 Tool(getStatement, getArguments, searchPrecedents)로 기록을 읽고 변론을 씁니다.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class LawyerAgent {
+
+	public record Draft(String content, String summary, boolean aiUsed) {
+	}
+
+	private final AiGateway ai;
+	private final Prompts prompts;
+	private final LawyerTools lawyerTools;
+	private final TrialRecordService recordService;
+
+	@Value("${court.ai.lawyer-max-tokens:700}")
+	private int maxTokens;
+	@Value("${court.ai.lawyer-temperature:0.7}")
+	private double temperature;
+
+	public Draft argue(TrialCase c, String side, int round, String instruction, boolean publicDefender) {
+		String system = prompts.render("lawyer", Map.of(
+				"side", TrialRecordService.sideLabel(side),
+				"round", String.valueOf(round),
+				"roundName", TrialRecordService.ROUND_NAMES.get(round),
+				"defenderNote", publicDefender ? "당신은 AI 국선변호인입니다. 피고가 응하지 않았으므로 원고 진술에서 피고에게 유리한 해석을 찾아라.\n" : "",
+				"instruction", instruction == null || instruction.isBlank() ? "" : "의뢰인의 보충 지시(이번 라운드에 반영): " + instruction));
+		Map<String, Object> context = new HashMap<>(AiGateway.context(c.getCaseId(), side));
+		context.put("category", c.getCategory());
+		for (int attempt = 0; attempt < 2; attempt++) { // NF05: 유해 표현이 나오면 한 번 재생성
+			try {
+				String answer = ai.call("LAWYER", c.getCaseId(), client -> client.prompt().system(system)
+						.user("사건 " + c.getCaseNo() + " 「" + c.getTitle() + "」의 " + round + "라운드 변론을 작성하세요.")
+						.toolCallbacks(ToolCallbacks.from(lawyerTools)).toolContext(context)
+						.options(AiGateway.options(temperature, maxTokens)).call().content());
+				Draft draft = parse(answer);
+				if (!TextSafety.isToxic(draft.content())) return draft;
+				log.warn("[변론] 유해 표현 감지 - 재생성 ({}번째)", attempt + 1);
+			} catch (AiException e) {
+				log.info("[변론] 규칙 기반 변론으로 대체: {}", e.getMessage());
+				break;
+			}
+		}
+		return fallback(c, side, round, instruction, publicDefender);
+	}
+
+	private Draft parse(String answer) {
+		String content;
+		String summary;
+		try {
+			JsonNode n = JsonUtil.tree(answer);
+			content = n.path("content").asText("");
+			List<String> lines = new ArrayList<>();
+			n.path("summary").forEach(s -> lines.add(s.asText()));
+			summary = String.join("\n", lines);
+		} catch (IllegalArgumentException e) { // JSON 이 아니면 본문 전체를 쓰고 앞 문장으로 요약
+			content = answer;
+			summary = String.join("\n", firstSentences(answer, 3));
+		}
+		if (content.isBlank()) throw new AiException("변론 본문이 비어 있습니다.");
+		return new Draft(TextSafety.mask(content), TextSafety.mask(cut(summary, 390)), true);
+	}
+
+	/** 규칙 기반 변론: 진술서 항목을 라운드 성격에 맞춰 배열합니다. */
+	Draft fallback(TrialCase c, String side, int round, String instruction, boolean publicDefender) {
+		List<String> lines = recordService.statementLines(c.getCaseId(), side);
+		String who = TrialRecordService.sideLabel(side);
+		StringBuilder sb = new StringBuilder();
+		switch (round) {
+		case 1 -> sb.append("존경하는 재판부, ").append(who).append(" 측 대리인입니다. 이 사건 「").append(c.getTitle()).append("」에서 ")
+				.append(who).append("의 입장을 말씀드리겠습니다. ");
+		case 2 -> sb.append("상대 측 변론을 잘 들었습니다만, 진술서에 비추어 보면 다르게 볼 여지가 있습니다. ");
+		default -> sb.append("마지막으로 핵심만 정리하겠습니다. ");
+		}
+		if (publicDefender) sb.append("피고가 출석하지 않아 국선변호인으로서 원고 진술 가운데 피고에게 유리한 사정을 짚겠습니다. ");
+		lines.stream().filter(l -> l.startsWith("[")).limit(round == 3 ? 2 : 3).forEach(l -> sb.append(l).append(". "));
+		if (instruction != null && !instruction.isBlank()) sb.append("특히 의뢰인이 강조한 점은 다음과 같습니다: ").append(instruction).append(". ");
+		sb.append(round == 3 ? "재판부와 배심원 여러분의 현명한 판단을 부탁드립니다." : "이상입니다.");
+		String content = TextSafety.mask(sb.toString());
+		String summary = who + " " + TrialRecordService.ROUND_NAMES.get(round) + "\n"
+				+ String.join("\n", lines.stream().filter(l -> l.startsWith("[")).limit(2).map(l -> cut(l, 60)).toList());
+		return new Draft(content, cut(summary, 390), false);
+	}
+
+	/** AI 국선변호인 진술서 (F10) - 원고 진술만 보고 피고 측 진술서를 작성 */
+	public List<StatementItem> defenderStatement(TrialCase c) {
+		List<String> plaintiff = recordService.statementLines(c.getCaseId(), "P");
+		try {
+			String answer = ai.call("DEFENDER", c.getCaseId(), client -> client.prompt().system(prompts.get("defender-statement"))
+					.user("사건: " + JsonUtil.write(recordService.caseSummary(c.getCaseId())) + "\n원고 진술서:\n" + String.join("\n", plaintiff))
+					.options(AiGateway.options(0.3, 600)).call().content());
+			List<StatementItem> items = ConsultAgent.parseItems(answer);
+			if (!items.isEmpty()) return items;
+		} catch (AiException | IllegalArgumentException e) {
+			log.info("[국선변호인] 규칙 기반 진술서로 대체: {}", e.getMessage());
+		}
+		return List.of(
+				StatementItem.of("FACT", null, "피고는 기한 안에 출석하지 않아 직접 사정을 밝히지 못했다."),
+				StatementItem.of("CLAIM", null, "원고 진술만으로는 피고에게 어떤 사정이 있었는지 확인되지 않는다."),
+				StatementItem.of("CLAIM", null, "일상적인 다툼인 만큼 피고에게 책임을 모두 지우기보다 양측이 기준을 다시 정하는 것이 합리적이다."));
+	}
+
+	static List<String> firstSentences(String text, int n) {
+		List<String> out = new ArrayList<>();
+		for (String s : text.split("(?<=[.!?。])\s+")) {
+			if (!s.isBlank()) out.add(cut(s.strip(), 80));
+			if (out.size() == n) break;
+		}
+		return out;
+	}
+
+	static String cut(String s, int max) {
+		return s == null || s.length() <= max ? s : s.substring(0, max);
+	}
+}

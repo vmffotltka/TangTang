@@ -1,0 +1,118 @@
+package com.ssafy.court.agent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.ai.support.ToolCallbacks;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.ssafy.court.ai.AiException;
+import com.ssafy.court.ai.AiGateway;
+import com.ssafy.court.common.JsonUtil;
+import com.ssafy.court.common.TextSafety;
+import com.ssafy.court.domain.ConsultMessage;
+import com.ssafy.court.domain.StatementItem;
+import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.service.FactSlotService;
+import com.ssafy.court.service.TrialRecordService;
+import com.ssafy.court.tool.ConsultTools;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
+
+/**
+ * 상담 변호사 에이전트 (F07, F08) - 필수 사실 슬롯이 찰 때까지 한 번에 하나씩 묻고 saveFact 로 저장합니다.
+ * 응답은 스트리밍(SSE)으로 보냅니다 (NF06). AI 를 쓸 수 없으면 슬롯 순서대로 묻는 규칙 기반 상담으로 대체합니다.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class ConsultAgent {
+
+	private static final Map<String, String> QUESTIONS = Map.of(
+			"WHAT", "어떤 일이 있었는지 상황을 편하게 말씀해 주세요.",
+			"WHEN", "그 일은 언제부터 있었나요? 한 번이었는지, 반복됐는지도 알려 주세요.",
+			"WHO", "상대방은 어떤 관계인가요? (룸메이트, 친구, 연인처럼 관계로만 말씀해 주세요)",
+			"QUOTE", "그때 상대방은 뭐라고 말했나요? 기억나는 말을 그대로 적어 주세요.",
+			"WANT", "이 재판으로 어떤 결과를 원하시나요? (예: 사과, 당번 다시 정하기, 커피 한 잔)");
+
+	private final AiGateway ai;
+	private final Prompts prompts;
+	private final ConsultTools consultTools;
+	private final FactSlotService factSlotService;
+	private final TrialRecordService recordService;
+
+	public Flux<String> stream(TrialCase c, String side, List<ConsultMessage> history, String userMessage) {
+		List<String> missing = factSlotService.missingSlots(c.getCaseId(), side);
+		String system = prompts.render("consult", Map.of("side", TrialRecordService.sideLabel(side),
+				"missing", missing.isEmpty() ? "없음 (모두 채워짐)" : missing.stream().map(FactSlotService.SLOTS::get).collect(Collectors.joining(", "))));
+		String user = "사건: " + JsonUtil.write(recordService.caseSummary(c.getCaseId()))
+				+ "\n\n지금까지의 상담 기록:\n" + transcript(history) + "\n\n의뢰인의 새 메시지: " + userMessage;
+		try {
+			return ai.stream("CONSULT", c.getCaseId(), client -> client.prompt().system(system).user(user)
+					.toolCallbacks(ToolCallbacks.from(consultTools))
+					.toolContext(AiGateway.context(c.getCaseId(), side))
+					.options(AiGateway.options(0.5, 400)).stream().content());
+		} catch (AiException e) {
+			log.info("[상담] 규칙 기반 상담으로 대체: {}", e.getMessage());
+			return Flux.just(fallbackReply(c, side, history, userMessage));
+		}
+	}
+
+	/** 규칙 기반 상담: 직전에 물은 슬롯에 답을 저장하고 다음 빈 슬롯을 묻습니다. */
+	public String fallbackReply(TrialCase c, String side, List<ConsultMessage> history, String userMessage) {
+		List<String> missing = factSlotService.missingSlots(c.getCaseId(), side);
+		boolean askedBefore = history.stream().anyMatch(m -> "AI".equals(m.getRole()));
+		if (!missing.isEmpty()) {
+			String answeredSlot = askedBefore ? missing.get(0) : "WHAT";
+			factSlotService.saveFact(c.getCaseId(), side, answeredSlot, userMessage);
+			missing = factSlotService.missingSlots(c.getCaseId(), side);
+		}
+		if (missing.isEmpty()) {
+			return "말씀해 주셔서 감사합니다. 필요한 사실(언제, 누가, 무엇을, 상대의 말, 원하는 결과)이 모두 모였어요. "
+					+ "오른쪽의 [진술서 만들기] 버튼을 눌러 진술서를 확인해 주세요.";
+		}
+		return "확인했습니다. " + QUESTIONS.get(missing.get(0));
+	}
+
+	/** 상담 기록 → 진술서 항목 (F08) */
+	public List<StatementItem> draftStatement(TrialCase c, String side, List<ConsultMessage> history) {
+		Map<String, String> slots = factSlotService.filledSlots(c.getCaseId(), side);
+		try {
+			String answer = ai.call("STATEMENT", c.getCaseId(), client -> client.prompt()
+					.system(prompts.render("statement", Map.of("side", TrialRecordService.sideLabel(side))))
+					.user("사건: " + JsonUtil.write(recordService.caseSummary(c.getCaseId())) + "\n저장된 사실 슬롯: " + JsonUtil.write(slots)
+							+ "\n상담 기록:\n" + transcript(history))
+					.options(AiGateway.options(0.2, 700)).call().content());
+			List<StatementItem> items = parseItems(answer);
+			if (!items.isEmpty()) return items;
+		} catch (AiException | IllegalArgumentException e) {
+			log.info("[진술서] 규칙 기반으로 대체: {}", e.getMessage());
+		}
+		List<StatementItem> items = new ArrayList<>();
+		slots.forEach((slot, content) -> items.add(StatementItem.of("WANT".equals(slot) ? "CLAIM" : "FACT", slot, content)));
+		if (items.isEmpty()) items.add(StatementItem.of("CLAIM", null, c.getSummary()));
+		return items;
+	}
+
+	static List<StatementItem> parseItems(String json) {
+		List<StatementItem> items = new ArrayList<>();
+		for (JsonNode n : JsonUtil.tree(json).path("items")) {
+			String type = n.path("type").asText("FACT").toUpperCase();
+			if (!List.of("FACT", "CLAIM", "EVIDENCE").contains(type)) type = "FACT";
+			String content = n.path("content").asText("").strip();
+			if (!content.isEmpty()) items.add(StatementItem.of(type, null, TextSafety.mask(content)));
+		}
+		return items;
+	}
+
+	static String transcript(List<ConsultMessage> history) {
+		if (history.isEmpty()) return "(없음)";
+		return history.stream().map(m -> ("AI".equals(m.getRole()) ? "변호사: " : "의뢰인: ") + m.getContent())
+				.collect(Collectors.joining("\n"));
+	}
+}
