@@ -42,6 +42,13 @@ public interface NewsDao {
 	@Update("UPDATE news_source SET status = 'FAILED', reject_reason = #{reason} WHERE news_id = #{id}")
 	int fail(@Param("id") long id, @Param("reason") String reason);
 
+	@Select("SELECT * FROM news_source WHERE news_id = #{id}")
+	NewsSource findById(long id);
+
+	/** 관리자 화면: 상태별 최근 후보 */
+	@Select("SELECT * FROM news_source WHERE status = #{status} ORDER BY run_date DESC, debate_score DESC LIMIT 50")
+	List<NewsSource> findRecentByStatus(String status);
+
 	@Update("UPDATE news_source SET status = 'REGISTERED' WHERE news_id = #{id}")
 	int markRegistered(long id);
 }

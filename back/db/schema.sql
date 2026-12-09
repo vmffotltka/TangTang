@@ -240,7 +240,7 @@ CREATE TABLE news_source (
   press            VARCHAR(60)  NULL,
   summary          TEXT         NULL COMMENT '정제한 본문 (HTML 제거)',
   published_at     DATETIME     NULL,
-  status           VARCHAR(12)  NOT NULL DEFAULT 'COLLECTED' COMMENT 'COLLECTED, FILTERED, REJECTED, CONVERTED, FAILED, REGISTERED',
+  status           VARCHAR(12)  NOT NULL DEFAULT 'COLLECTED' COMMENT 'COLLECTED, FILTERED, REJECTED, CONVERTED(AI 적합), REVIEW(규칙 후보 - 관리자 검토), FAILED, REGISTERED',
   reject_reason    VARCHAR(50)  NULL COMMENT '중복 / 광고 / 정치 / 본문 부족',
   issue_candidate  TEXT         NULL COMMENT 'AI 가 만든 생활 논쟁 후보 (JSON)',
   debate_score     INT          NULL COMMENT '찬반이 갈리는 정도 (0~100)',

@@ -70,7 +70,7 @@ public class WeeklyReportPdfRenderer {
 		StringBuilder h = new StringBuilder();
 		h.append("<html><head><meta charset='UTF-8'/><style>").append(CSS).append("</style></head><body>");
 		// 표지
-		h.append("<div class='cover'><div class='seal'>判</div><p class='org'>사소한 분쟁 재판소</p>")
+		h.append("<div class='cover'><div class='seal'>판</div><p class='org'>사소한 분쟁 재판소</p>")
 				.append("<h1>주간 판례집</h1><p class='issue'>").append(weekStart.getYear()).append("년 제").append(issueNo).append("호</p>")
 				.append("<p class='period'>선고 기간 ").append(weekStart.format(DATE)).append(" ~ ").append(weekStart.plusDays(6).format(DATE)).append("</p>")
 				.append("<p class='meta'>수록 사건 ").append(cases.size()).append("건 · 발행 ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy. M. d. HH:mm")))

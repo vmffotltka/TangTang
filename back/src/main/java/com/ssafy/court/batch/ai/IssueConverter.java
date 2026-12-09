@@ -59,7 +59,10 @@ public class IssueConverter {
 
 	/** AI 를 쓸 수 없는 환경: 기사 제목 · 본문으로 최소한의 후보를 만듭니다 (aiUsed=false). */
 	public IssueCandidate fallback(NewsSource news) {
-		String title = clean(news.getTitle().replaceAll("\\[[^]]*]", "").replaceAll("[\"'“”‘’…]", ""), 28) + " 사건";
+		// 제목의 [말머리] 를 떼고, 말줄임표 · 따옴표 앞의 첫 구절만 씁니다.
+		String head = news.getTitle().replaceAll("\\[[^]]*]", "").split("···|…|\\.\\.\\.|[\"“”]")[0].replaceAll("['‘’]", "").strip();
+		if (head.length() < 6) head = news.getTitle().replaceAll("[\\[\\]\"'“”‘’…·]", " ").replaceAll("\\s+", " ").strip();
+		String title = clean(head, 30) + " 논쟁";
 		String body = news.getSummary() == null ? news.getTitle() : news.getSummary();
 		String summary = clean(body, 150);
 		int score = Math.min(100, 40 + news.getRelevance() * 15);

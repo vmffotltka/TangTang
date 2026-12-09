@@ -52,7 +52,7 @@ public class RefineNewsTasklet implements Tasklet {
 				rejected++;
 				continue;
 			}
-			n.setRelevance(NewsRules.relevance(n.getTitle() + " " + n.getSummary()));
+			n.setRelevance(NewsRules.relevance(n.getTitle(), n.getSummary()));
 			seen.add(n.getTitle());
 			passed.add(n);
 		}

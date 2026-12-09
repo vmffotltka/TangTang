@@ -21,15 +21,20 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.court.auth.AuthMember;
 import com.ssafy.court.auth.Login;
+import com.ssafy.court.batch.dao.NewsDao;
 import com.ssafy.court.batch.dao.WeeklyReportDao;
+import com.ssafy.court.batch.domain.NewsSource;
 import com.ssafy.court.batch.domain.WeeklyReport;
 import com.ssafy.court.batch.pdf.BatchOutput;
 import com.ssafy.court.batch.scheduler.BatchLauncher;
+import com.ssafy.court.batch.service.TodayCaseRegistrar;
+import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.service.DebateService;
 import com.ssafy.court.common.ApiException;
 
 import lombok.RequiredArgsConstructor;
 
-/** 주간 판례집 목록 · 다운로드 (F25) · 관리자 배치 즉시 실행 */
+/** 주간 판례집 목록 · 다운로드 (F25) · 관리자 배치 즉시 실행 · 오늘의 사건 후보 검토 */
 @RestController
 @RequiredArgsConstructor
 public class BatchController {
@@ -37,6 +42,9 @@ public class BatchController {
 	private final WeeklyReportDao weeklyReportDao;
 	private final BatchOutput output;
 	private final BatchLauncher launcher;
+	private final NewsDao newsDao;
+	private final TodayCaseRegistrar registrar;
+	private final DebateService debateService;
 
 	@GetMapping("/api/reports/weekly")
 	public List<WeeklyReport> weeklyReports() {
@@ -69,5 +77,29 @@ public class BatchController {
 	@GetMapping("/api/admin/batch/output")
 	public Map<String, Object> outputDir(@Login(admin = true) AuthMember admin) {
 		return Map.of("dir", output.dir().toString());
+	}
+
+	/** 오늘의 사건 후보 - status: REVIEW(규칙 후보, 검토 대기) · CONVERTED · REGISTERED · REJECTED · FAILED */
+	@GetMapping("/api/admin/news")
+	public List<NewsSource> news(@Login(admin = true) AuthMember admin, @RequestParam(defaultValue = "REVIEW") String status) {
+		return newsDao.findRecentByStatus(status);
+	}
+
+	/** 검토 대기 후보를 공개 사건으로 등록하고 1라운드 변론을 시작합니다. */
+	@PostMapping("/api/admin/news/{id}/approve")
+	public Map<String, Object> approve(@PathVariable long id, @Login(admin = true) AuthMember admin) {
+		NewsSource n = newsDao.findById(id);
+		if (n == null) throw ApiException.notFound("뉴스 후보");
+		if (!List.of("REVIEW", "CONVERTED").contains(n.getStatus()) || n.getIssueCandidate() == null) {
+			throw ApiException.badRequest("검토 대기 중인 후보만 등록할 수 있습니다.");
+		}
+		TrialCase tc = registrar.register(n);
+		debateService.startAsync(tc.getCaseId());
+		return Map.of("caseId", tc.getCaseId(), "caseNo", tc.getCaseNo());
+	}
+
+	@PostMapping("/api/admin/news/{id}/reject")
+	public void rejectNews(@PathVariable long id, @Login(admin = true) AuthMember admin) {
+		newsDao.reject(id, "관리자 반려");
 	}
 }

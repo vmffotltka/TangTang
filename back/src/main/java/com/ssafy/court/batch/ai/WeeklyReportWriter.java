@@ -72,7 +72,7 @@ public class WeeklyReportWriter {
 	}
 
 	static String fallbackGist(WeeklyCase c) {
-		return "재판부는 " + rulingLabel(c.getRuling()) + "로 판단하여 \"" + c.getOrderText() + "\"고 선고하였다. 배심원 " + total(c) + "명 중 "
+		return "재판부는 " + withEuro(rulingLabel(c.getRuling())) + " 판단하여 \"" + c.getOrderText() + "\"고 선고하였다. 배심원 " + total(c) + "명 중 "
 				+ c.getJuryP() + "명이 원고, " + c.getJuryD() + "명이 피고, " + c.getJurySettle() + "명이 화해 권고를 택했다.";
 	}
 
@@ -85,6 +85,13 @@ public class WeeklyReportWriter {
 
 	static int total(WeeklyCase c) {
 		return c.getJuryP() + c.getJuryD() + c.getJurySettle();
+	}
+
+	/** 받침이 있으면 "으로", 없으면 "로" (원고 승으로 / 화해 권고로) */
+	static String withEuro(String word) {
+		char last = word.charAt(word.length() - 1);
+		boolean batchim = last >= '가' && last <= '힣' && (last - '가') % 28 != 0 && (last - '가') % 28 != 8;
+		return word + (batchim ? "으로" : "로");
 	}
 
 	public static String rulingLabel(String ruling) {
