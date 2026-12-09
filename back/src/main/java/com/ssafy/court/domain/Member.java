@@ -1,0 +1,19 @@
+package com.ssafy.court.domain;
+
+import java.time.LocalDateTime;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import lombok.Data;
+
+@Data
+public class Member {
+	private Long memberId;
+	private String email;
+	@JsonIgnore
+	private String password;
+	private String nickname;
+	private String role;
+	private int elo;
+	private LocalDateTime createdAt;
+}
