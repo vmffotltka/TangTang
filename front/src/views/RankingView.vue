@@ -35,7 +35,7 @@ onMounted(async () => {
       </section>
       <section class="card">
         <h2>배심원 논리력 (Elo)</h2>
-        <p class="muted small">최종 판결과 같은 표를 던지면 오르고, 다르면 내려갑니다. 의견이 팽팽했던 사건일수록 변동이 큽니다.</p>
+        <p class="muted small">배심원 다수 의견과 같은 표를 던지면 오르고, 다르면 내려갑니다. 의견이 팽팽했던 사건일수록 변동이 큽니다.</p>
         <ol class="rank">
           <li v-for="(m, i) in jurors" :key="m.memberId">
             <span class="no">{{ i + 1 }}</span><b class="spacer">{{ m.nickname }}</b><span class="score">{{ m.elo }}</span>
