@@ -22,6 +22,7 @@
     <spring-ai.version>2.0.3</spring-ai.version>
     <mybatis-spring-boot.version>4.0.1</mybatis-spring-boot.version>
     <jjwt.version>0.13.0</jjwt.version>
+    <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
     <start-class>com.ssafy.enjoytrip.EnjoyTripApplication</start-class>
     <!-- mvnw -q compile exec:java 로 실행할 콘솔 main. 전국 관광지 적재는 -Dexec.mainClass 로 바꿔 실행 -->
     <exec.mainClass>com.ssafy.enjoytrip.EnjoyTripApp</exec.mainClass>
@@ -97,6 +98,18 @@
       <version>1.18.1</version>
     </dependency>
 
+    <!-- Spring Batch PJT (F901 ~ F905): 뉴스 수집 → AI 요약 → PDF 리포트. JobRepository 는 MySQL(BATCH_* 테이블) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-batch-jdbc</artifactId>
+    </dependency>
+    <!-- HTML → PDF (F904). 한글은 resources/fonts 의 나눔고딕(OFL)을 내장 -->
+    <dependency>
+      <groupId>com.openhtmltopdf</groupId>
+      <artifactId>openhtmltopdf-pdfbox</artifactId>
+      <version>${openhtmltopdf.version}</version>
+    </dependency>
+
     <!-- JWT 인증 (Access Token 서명 · 검증) -->
     <dependency>
       <groupId>io.jsonwebtoken</groupId>
@@ -131,6 +144,11 @@
       <groupId>org.mybatis.spring.boot</groupId>
       <artifactId>mybatis-spring-boot-starter-test</artifactId>
       <version>${mybatis-spring-boot.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.batch</groupId>
+      <artifactId>spring-batch-test</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

@@ -45,6 +45,8 @@ Thumbs.db
 
 ### 과제 명세서 (對外秘 - 저장소에 올리지 않음) ###
 *.pdf
+# Spring Batch PJT 산출물 (배치가 만든 리포트 PDF 예시)
+!docs/batch/*.pdf
 
 ### IDE 확장 도구 기록 ###
 .github/modernize/

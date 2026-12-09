@@ -40,5 +40,9 @@ naver.client-secret=
 # 핫플 사진 저장 폴더 (비워 두면 사용자 홈/enjoytrip-upload)
 upload.dir=
 
+# 여행 뉴스 데일리 리포트(Spring Batch) PDF · 데이터셋 저장 폴더 (비워 두면 사용자 홈/enjoytrip-report)
+# 실행 주기는 application.properties 의 batch.news-report.cron (기본 매일 07:00)
+report.dir=
+
 # JWT 서명 키 (32자 이상 임의 문자열) - 비워 두면 application.properties 의 개발용 기본값을 씁니다.
 # jwt.secret=
