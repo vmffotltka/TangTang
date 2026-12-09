@@ -1,8 +1,11 @@
 # EnjoyTrip - Web Vue.js PJT (Back-End)
 
 공공데이터로 지역 관광지를 찾아보고, 여행 계획을 짜고, 다녀온 곳을 나누는 여행 서비스입니다.
-이번 단계에서는 **Front-End를 JSP에서 Vue 3(Vite) SPA로 전부 바꾸고**, **QnA 게시판**을 새로 만들었습니다.
+Vue PJT에서 **Front-End를 JSP에서 Vue 3(Vite) SPA로 전부 바꾸고**, **QnA 게시판**을 새로 만들었습니다.
 Back-End(Spring Boot + MyBatis)는 화면을 그리지 않고 REST API만 제공하며, 인증은 세션 대신 **JWT**를 씁니다.
+
+**Spring Batch PJT**에서는 지역 여행 뉴스를 매일 수집하고 생성형 AI로 요약·번역해 PDF 리포트로 만드는
+**여행 뉴스 데일리 리포트** 배치를 추가했습니다. → [Spring Batch](#spring-batch---여행-뉴스-데일리-리포트) · [고찰 보고서](docs/BATCH_REPORT.md)
 
 | 저장소 | 내용 |
 | --- | --- |
@@ -18,20 +21,30 @@ Back-End(Spring Boot + MyBatis)는 화면을 그리지 않고 REST API만 제공
 | 3) 구현한 소스코드 | Spring Boot 소스 [`src/`](src/) · DB 스크립트 [`db/`](db/) (Vue 소스는 enjoytrip-front 저장소) |
 | 3) 실행 화면 캡처 | 아래 [실행 화면](#실행-화면) (원본: [`docs/images/`](docs/images/)) |
 
+| 산출물 (Spring Batch PJT 1.6) | 위치 |
+| --- | --- |
+| 1) 구현 소스코드 | [`src/main/java/com/ssafy/enjoytrip/batch/`](src/main/java/com/ssafy/enjoytrip/batch/) (config · tasklet · scheduler · ai · pdf · domain · dao) |
+| 1) 수집한 데이터셋 | [`docs/batch/enjoytrip-news-20261209-2.json`](docs/batch/enjoytrip-news-20261209-2.json) (리포트에 담은 기사 32건 + AI 요약) |
+| 1) 생성된 PDF 문서 | [`docs/batch/enjoytrip-news-20261209-2.pdf`](docs/batch/enjoytrip-news-20261209-2.pdf) |
+| 2) 고찰 보고서 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) - 배치 처리 흐름, 데이터 수집 방식, 장점·한계, 데이터 품질과 AI 결과, 운영 개선점 |
+| 3) README.md | 이 문서의 [Spring Batch](#spring-batch---여행-뉴스-데일리-리포트) - 개요, 실행 방법, 기능 설명. 요구사항은 [REQUIREMENTS.md 1.6](docs/REQUIREMENTS.md#16-여행-뉴스-데일리-리포트-spring-batch-pjt) |
+
 ## 목차
 
 1. [기술 스택](#기술-스택)
 2. [구조](#구조)
 3. [실행 방법](#실행-방법)
-4. [실행 화면](#실행-화면)
-5. [REST API](#rest-api)
-6. [테스트](#테스트)
+4. [Spring Batch - 여행 뉴스 데일리 리포트](#spring-batch---여행-뉴스-데일리-리포트)
+5. [실행 화면](#실행-화면)
+6. [REST API](#rest-api)
+7. [테스트](#테스트)
 
 ## 기술 스택
 
 | 구분 | 내용 |
 | --- | --- |
 | Back-End | Java 21, Spring Boot 4.1 (Spring MVC), MyBatis, Spring AI 2.0 (AI 기능) |
+| 배치 | Spring Batch 6 (JobRepository: MySQL `BATCH_*` 테이블), Spring Scheduler, Jsoup(RSS 파싱), Openhtmltopdf 1.0.10 (HTML → PDF, 나눔고딕 내장) |
 | 인증 | JWT (jjwt) - Access Token + Refresh Token(HttpOnly 쿠키) |
 | DB | MySQL |
 | 공공데이터 | 한국관광공사 국문 관광정보·관광사진, 기상청 단기예보, 한국천문연구원 출몰시각, 한국환경공단 전기차 충전소 |
@@ -82,8 +95,16 @@ src/main/java/com/ssafy/enjoytrip/
 ├── model/dao/                  MyBatis 매퍼 인터페이스 (SQL: src/main/resources/mappers/*.xml)
 ├── model/dto/                  DTO
 ├── external/                   공공데이터 · 뉴스 크롤링 · 카카오(검색 · 길찾기) 클라이언트
-└── config/                     MVC 설정(인터셉터 등록), 예외 → JSON 응답
-db/                             schema.sql, data-init.sql, data-dummy.sql, enjoytrip.sql(한 번에 실행), migration-vue.sql
+├── config/                     MVC 설정(인터셉터 등록), 예외 → JSON 응답
+└── batch/                      Spring Batch - 여행 뉴스 데일리 리포트
+    ├── config/                 Job · Step 설정, Step 간 데이터 승격, Job 결과 리스너
+    ├── tasklet/                Step 작업: 수집(Collect) → 요약(Summarize) → PDF(RenderPdf)
+    ├── scheduler/              @EnableScheduling, cron 스케줄러, Job 실행기(Launcher)
+    ├── ai/                     생성형 AI 호출 · 응답 검사 · 규칙 기반 대체
+    ├── pdf/                    HTML+CSS → PDF (Openhtmltopdf), 데이터셋 JSON
+    ├── domain/                 NewsReport · NewsReportRegion · NewsReportItem
+    └── dao/                    MyBatis 매퍼 (SQL: mappers/news-report.xml)
+db/                             schema.sql, data-init.sql, data-dummy.sql, enjoytrip.sql(한 번에 실행), migration-vue.sql, migration-batch.sql
 ```
 
 ## 실행 방법
@@ -102,7 +123,11 @@ mysql -u ssafy -p < db/enjoytrip.sql      # 스키마 + 기본 데이터 + 예�
 
 ```bash
 mysql -u ssafy -p enjoytrip < db/migration-vue.sql
+mysql -u ssafy -p enjoytrip < db/migration-batch.sql   # Spring Batch PJT: 뉴스 리포트 테이블
 ```
+
+> MySQL 클라이언트 버전에 따라 `enjoytrip.sql` 안의 `SOURCE` 줄이 동작하지 않으면 `schema.sql` → `data-init.sql` → `data-dummy.sql` 순서로 따로 실행합니다.
+> Spring Batch의 실행 기록 테이블(`BATCH_*`)은 서버가 처음 뜰 때 자동으로 만듭니다.
 
 | 예시 계정 | 비밀번호 | 권한 |
 | --- | --- | --- |
@@ -132,6 +157,55 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 ```
 
 화면은 프론트엔드 저장소(enjoytrip-front)를 실행해 **http://localhost:5173/enjoytrip/** 로 접속합니다. 이 서버는 `/api/**`(REST API)와 `/hotplace/image/**`(핫플 사진)만 제공하고, 오류는 모두 `{ "message": "..." }` JSON으로 돌려줍니다.
+
+## Spring Batch - 여행 뉴스 데일리 리포트
+
+매일 아침 6개 지역(서울·부산·제주·강원·경북·전남광주)의 여행 뉴스를 모아 **AI가 요약·번역한 PDF 리포트**를 만듭니다.
+관리자가 버튼으로 하던 뉴스 수집(F106)을 배치가 대신하고, 여행자가 한눈에 볼 수 있는 문서로 정리합니다.
+
+```mermaid
+flowchart LR
+  S["@Scheduled cron<br/>매일 07:00"] --> J
+  A["POST /api/reports/run<br/>(관리자)"] --> J
+  subgraph J["newsReportJob"]
+    direction LR
+    C["① collectNewsStep<br/>크롤링 · 정제 · 저장"] -- "reportId<br/>(ExecutionContext)" --> M["② summarizeNewsStep<br/>AI 요약 · 영어 번역"]
+    M --> P["③ renderPdfStep<br/>PDF · 데이터셋 JSON"]
+  end
+  J --> DB[(MySQL<br/>news · news_report_*<br/>BATCH_*)]
+  P --> F["report.dir/*.pdf"]
+```
+
+| 요구사항 | 구현 |
+| --- | --- |
+| F901 데이터 수집 | `CollectNewsTasklet` - 지역별 "○○ 여행" 뉴스 검색 (네이버 뉴스 API, 키가 없으면 Google 뉴스 RSS를 Jsoup으로 파싱). 실패해도 저장된 기사로 계속 |
+| F902 데이터 저장 | 태그·엔티티 제거 → 지역 무관·사건사고 기사 제외 → 제목 유사도로 같은 사건 중복 제거 → `news` 저장 → 최근 7일 기사를 지역마다 6건 리포트에 담음 |
+| F903 AI 요약/번역 | `NewsSummarizer` - Spring AI(GMS `gpt-4o-mini`)에 JSON Schema 고정 응답으로 전체·지역·기사별 요약, 핵심어, **영어 번역**. 항목별 검사, 실패 시 2회 재시도 후 **규칙 기반 요약**으로 대체, 결과는 DB 저장 |
+| F904 PDF 생성 | `NewsReportPdfRenderer` - HTML+CSS → Openhtmltopdf. 숫자 요약, 영어 요약, 지역별 기사 수 막대그래프, 지역 요약·핵심어, 기사 표(원문 링크), 쪽 번호. 나눔고딕 내장 |
+| F905 자동 실행 | `NewsReportScheduler` - `batch.news-report.cron` (기본 `0 0 7 * * *`, 서울 시간). 관리자 API로도 실행, 동시에 하나만 |
+| F906 고찰 보고서 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) |
+
+결과물 예시: [PDF](docs/batch/enjoytrip-news-20261209-2.pdf) · [데이터셋 JSON](docs/batch/enjoytrip-news-20261209-2.json) (2026-12-09 스케줄러 실행, 기사 601건 수집 → 36건 저장 → 32건 요약, 22초)
+
+### 실행하기
+
+AI 요약을 쓰려면 `config.properties`(또는 환경변수)에 GMS 키를 넣습니다. 키가 없으면 규칙 기반 요약으로 PDF를 만듭니다.
+
+```properties
+spring.ai.model.chat=openai
+spring.ai.openai.api-key=발급받은_GMS_키
+spring.ai.openai.base-url=https://gms.ssafy.io/gmsapi/api.openai.com/v1
+```
+
+| 방법 | 명령 |
+| --- | --- |
+| 스케줄 (기본 매일 07:00) | 서버만 띄우면 됩니다: `./mvnw spring-boot:run` |
+| 스케줄 주기 바꾸기 (예: 매분) | `NEWS_REPORT_CRON="0 * * * * *" ./mvnw spring-boot:run` (PowerShell: `$env:NEWS_REPORT_CRON="0 * * * * *"`) |
+| 지금 바로 (관리자) | `POST /enjoytrip/api/reports/run` (선택: `?date=2026-12-09`) - Job이 끝나면 `{ jobExecutionId, status, reportId, pdfFile }` |
+| 결과 보기 | `GET /enjoytrip/api/reports` → `GET /enjoytrip/api/reports/{id}/pdf` |
+
+PDF와 데이터셋 JSON은 `report.dir`(기본: 사용자 홈의 `enjoytrip-report`)에 `enjoytrip-news-날짜-번호.pdf`로 저장됩니다.
+실행 기록은 `BATCH_JOB_EXECUTION` · `BATCH_STEP_EXECUTION`(Step별 read / filter / write 건수), 리포트 상태는 `news_report.status`(COLLECTED → SUMMARIZED → COMPLETED / FAILED)에서 확인합니다.
 
 ## 실행 화면
 
@@ -277,6 +351,9 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 | 뉴스 | `GET /api/news?region=` · `POST /api/news/collect` 👑 | 뉴스 조회 · 수집 |
 | 월드컵 | `GET /api/worldcup/options` · `GET /api/worldcup/current?id=` · `POST /api/worldcup` · `/votes` · `/undo` · `/report?id=` · `/course` | 여행지 월드컵 |
 | AI 안내 | `POST /api/ai/trips/planned` · `/planned/stream` | 관광지 AI 안내 |
+| 뉴스 리포트 | `GET /api/reports?limit=` · `GET /api/reports/{id}` | 리포트 목록(실행 중 여부) · 상세(지역 요약 · 기사) |
+| | `GET /api/reports/{id}/pdf` | 리포트 PDF (브라우저에서 열림) |
+| | `POST /api/reports/run?date=` 👑 | newsReportJob 바로 실행 (수십 초, 실행 중이면 409) |
 | 설정 | `GET /api/config` | 화면에서 쓰는 공개 설정 (카카오맵 키) |
 
 ## 테스트
@@ -287,6 +364,11 @@ mysql -u ssafy -p enjoytrip < db/migration-vue.sql
 
 2026-12-04 결과: **181개 실행, 실패 0**, 7개 건너뜀(실제 LLM·공공데이터 키가 필요한 연결 테스트).
 화면은 실행한 앱에서 회원·관리자로 각 기능을 직접 조작해 확인했고, 위 실행 화면이 그 결과입니다.
+
+Spring Batch PJT에서 16개를 더했습니다. `NewsReportJobTest`는 크롤러와 AI만 mock으로 바꾸고 **실제 Job을 MySQL · JobRepository와 함께 끝까지 실행**해, 정상 흐름 · 크롤링 실패 시 계속 진행 · PDF 실패 시 FAILED 표시를 확인합니다.
+`NewsSummarizerTest`(AI 응답 검사 · 재시도 · 규칙 기반 대체), `NewsReportPdfRendererTest`(PDF · 데이터셋), `NewsReportRestControllerTest`(권한)도 있습니다.
+
+2026-12-09 결과: **197개 실행**, 배치 테스트 16개 모두 통과. 실패 2개는 `WorldcupDaoTest`로, 전국 관광지(`AttractionBulkLoader`)를 적재하지 않은 새 DB(예시 관광지 22곳)에서 부산 해수욕장 8곳 이상을 기대하는 테스트입니다. 전국 관광지를 적재한 DB에서는 통과합니다.
 
 ---
 
