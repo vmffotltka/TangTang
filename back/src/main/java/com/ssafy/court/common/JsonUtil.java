@@ -38,6 +38,19 @@ public final class JsonUtil {
 		}
 	}
 
+	/**
+	 * 응답용: JSON 문자열을 Map · List · 기본형으로 바꿉니다. 비었거나 깨졌으면 fallback.
+	 * (응답 직렬화는 Spring Boot 4 의 Jackson 3 가 맡으므로 Jackson 2 JsonNode 를 그대로 넘기면 안 됩니다.)
+	 */
+	public static Object plain(String json, Object fallback) {
+		if (json == null || json.isBlank()) return fallback;
+		try {
+			return MAPPER.readValue(stripFence(json), Object.class);
+		} catch (JsonProcessingException e) {
+			return fallback;
+		}
+	}
+
 	public static <T> T read(String json, Class<T> type) {
 		try {
 			return MAPPER.readValue(stripFence(json), type);

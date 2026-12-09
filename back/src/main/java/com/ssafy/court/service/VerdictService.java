@@ -124,11 +124,11 @@ public class VerdictService {
 		m.put("instance", v.getInstance());
 		m.put("ruling", v.getRuling());
 		m.put("orderText", v.getOrderText());
-		m.put("reasons", JsonUtil.tree(v.getReason()));
+		m.put("reasons", JsonUtil.plain(v.getReason(), List.of()));
 		m.put("penalty", v.getPenalty());
 		m.put("citedPrecedents", JsonUtil.readStrings(v.getCitedPrecedents()));
-		m.put("publicStats", v.getPublicStats() == null ? List.of() : JsonUtil.tree(v.getPublicStats()));
-		m.put("planner", v.getPlannerTrace() == null ? null : JsonUtil.tree(v.getPlannerTrace()));
+		m.put("publicStats", JsonUtil.plain(v.getPublicStats(), List.of()));
+		m.put("planner", JsonUtil.plain(v.getPlannerTrace(), null));
 		m.put("jury", Map.of("P", v.getJuryP(), "D", v.getJuryD(), "SETTLE", v.getJurySettle(), "result", v.getJuryResult() == null ? "" : v.getJuryResult()));
 		m.put("isMatched", v.getIsMatched());
 		m.put("createdAt", v.getCreatedAt());

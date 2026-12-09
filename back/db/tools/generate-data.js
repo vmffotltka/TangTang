@@ -258,13 +258,14 @@ cases.forEach((cs) => {
   const max = Math.max(P, D, S);
   const jury = P === max ? 'P' : D === max ? 'D' : 'SETTLE';
   const reasons = cs.rs.map(([issue, judgment]) => ({ issue, judgment }));
+  // JudgePlanner 가 남기는 형식과 같게 (단계별 문자열)
   const trace = [
-    { step: 1, tool: 'getCaseSummary', note: '사건 개요 확인' },
-    { step: 2, tool: 'getStatement', note: '원고 · 피고 진술서 확인 (A/B 익명화)' },
-    { step: 3, tool: 'getArguments', note: '3라운드 변론 요약 확인' },
-    { step: 4, tool: 'extractIssues', note: `쟁점 ${reasons.length}개 추출` },
-    { step: 5, tool: 'searchPrecedents', note: '같은 카테고리 유사 판례 검색 (TF-IDF 코사인 상위 3)' },
-    { step: 6, tool: 'judge', note: '판결문 작성' },
+    '1. getCaseSummary, getStatement(A/B 익명), getArguments',
+    `2. extractIssues → ${reasons.length}개 [TASTE, PROMISE]`,
+    `3. searchPrecedents x${reasons.length} → 판례 0건`,
+    '4. [TASTE] 취향 · 약속 쟁점 - webSearch, getPublicStats 건너뜀',
+    '5. getCategoryStats(' + cs.c + ')',
+    '6. judge → 판결문 작성',
   ];
   verdictRows.push(`(${id}, 1, '${cs.r}', ${q(cs.o)}, ${J(reasons)}, ${q(cs.pen)}, '[]', '[]', ${J(trace)}, '${jury}', ${P}, ${D}, ${S}, ${jury === cs.r ? 1 : 0}, ${sent})`);
   ['재밌는 사건이네요', '저도 비슷한 일 있었어요', '판결 납득됩니다', '민심이랑 판사가 갈렸네', '다음 사건도 기대됩니다'].slice(0, 2 + Math.floor(rnd() * 3))
