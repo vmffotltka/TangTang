@@ -1,0 +1,696 @@
+/* 낙서로 코스 만들기 - 지도가 화면을 채우고, 그 위에 떠 있는 카드 · 도구 · 결과 */
+.doodle {
+  --dd-ink: #ff5a36;
+  --dd-route: #1d4ed8;
+  --dd-dark: var(--et-ink);
+  position: relative;
+  height: max(calc(100vh - var(--header-h, var(--app-header-height))), 560px);
+  overflow: hidden;
+  background: var(--et-surface-alt);
+}
+
+.doodle-stage,
+.doodle-map,
+.doodle-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.doodle-canvas {
+  z-index: 2;
+  /* canvas 는 inset 만으로 늘어나지 않음 (기본 300×150) */
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  /* 연필 모양 커서 (끝이 왼쪽 아래) */
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24'%3E%3Cpath d='M3 21l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L7.6 19.8z' fill='%23ff5a36' stroke='%23fff' stroke-width='1.4'/%3E%3C/svg%3E") 2 26, crosshair;
+}
+
+.mode-move .doodle-canvas,
+.is-finding .doodle-canvas {
+  pointer-events: none;
+}
+
+.doodle-map-error {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  color: var(--et-muted);
+  text-align: center;
+}
+
+/* 버튼 공통 */
+.doodle button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.doodle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.1rem;
+  background: var(--et-surface);
+  border: 1px solid var(--et-line-strong);
+  border-radius: 12px;
+  color: var(--dd-dark);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  transition: transform 0.2s var(--et-ease, ease), border-color 0.2s, background 0.2s;
+}
+
+.doodle-btn:hover {
+  border-color: var(--dd-dark);
+  transform: translateY(-1px);
+}
+
+.doodle-btn-primary {
+  flex: 1;
+  background: var(--dd-route);
+  border-color: var(--dd-route);
+  color: #fff;
+  box-shadow: 0 12px 24px -14px var(--dd-route);
+}
+
+.doodle-btn-primary:hover {
+  background: #1e40af;
+  border-color: #1e40af;
+}
+
+.doodle-btn-primary span {
+  transition: transform 0.25s var(--et-ease, ease);
+}
+
+.doodle-btn-primary:hover span {
+  transform: translateX(4px);
+}
+
+.doodle-eyebrow {
+  color: var(--et-orange);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+/* ── 위: 소개 카드 ───────────────────────────── */
+.doodle-intro {
+  position: absolute;
+  top: 16px;
+  /* 왼쪽 확대 · 축소 버튼 옆 */
+  left: 60px;
+  z-index: 5;
+  width: min(370px, calc(100% - 76px));
+  padding: 1.1rem 1.2rem 1rem;
+  background: rgba(var(--et-surface-rgb), 0.94);
+  border-radius: 20px;
+  box-shadow: 0 18px 40px -22px rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(10px);
+  animation: dd-up 0.5s var(--et-ease, ease) both;
+}
+
+.doodle-intro h1 {
+  margin: 0.35rem 0 0.4rem;
+  color: var(--dd-dark);
+  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.doodle-intro p {
+  margin: 0 0 0.8rem;
+  color: var(--et-muted);
+  font-size: 0.875rem;
+}
+
+.doodle-intro.is-compact {
+  padding: 0.6rem;
+}
+
+.doodle-intro.is-compact h1,
+.doodle-intro.is-compact p,
+.doodle-intro.is-compact .doodle-eyebrow {
+  display: none;
+}
+
+.doodle-search {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.doodle-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.85rem;
+  background: var(--et-surface-alt);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 0.875rem;
+}
+
+.doodle-search input:focus {
+  background: var(--et-surface);
+  border-color: var(--dd-route);
+  outline: none;
+}
+
+.doodle-search button {
+  padding: 0 0.95rem;
+  background: var(--et-action);
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* ── 가운데: 안내 · 찾는 중 · 못 찾음 ───────────── */
+.doodle-hint,
+.doodle-finding {
+  position: absolute;
+  left: 50%;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.15rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.doodle-hint {
+  bottom: 104px;
+  background: var(--et-action);
+  color: #fff;
+  box-shadow: 0 14px 30px -16px rgba(15, 23, 42, 0.7);
+  animation: dd-up-center 0.5s var(--et-ease, ease) both, dd-bob 2.4s ease-in-out 0.5s infinite;
+}
+
+.doodle-hint-pen {
+  display: inline-block;
+  animation: dd-scribble 1.2s ease-in-out infinite;
+}
+
+.doodle-finding {
+  top: 46%;
+  background: var(--et-surface);
+  color: var(--dd-dark);
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.55);
+  animation: dd-pop 0.35s var(--et-ease, ease) both;
+}
+
+.doodle-finding-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.doodle-finding-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dd-ink);
+  animation: dd-dot 0.9s ease-in-out infinite;
+}
+
+.doodle-finding-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.doodle-finding-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.doodle-error {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  z-index: 4;
+  width: min(380px, calc(100% - 32px));
+  padding: 1.1rem 1.2rem;
+  background: var(--et-surface);
+  border-radius: 18px;
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.55);
+  text-align: center;
+  transform: translateX(-50%);
+  animation: dd-pop 0.35s var(--et-ease, ease) both;
+}
+
+.doodle-error p {
+  margin: 0 0 0.8rem;
+  color: var(--et-text);
+  font-size: 0.9375rem;
+}
+
+/* ── 아래: 도구 ─────────────────────────────── */
+.doodle-toolbar {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  max-width: calc(100% - 32px);
+  padding: 0.5rem;
+  background: rgba(var(--et-surface-rgb), 0.96);
+  border-radius: 18px;
+  box-shadow: 0 18px 40px -20px rgba(15, 23, 42, 0.5);
+  transform: translateX(-50%);
+  animation: dd-up-center 0.5s var(--et-ease, ease) 0.1s both;
+}
+
+.doodle-toolbar > div {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.doodle-toolbar > div + div {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--et-line);
+}
+
+.doodle-toolbar button {
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  color: var(--et-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, transform 0.2s var(--et-ease, ease);
+}
+
+.doodle-toolbar button:not(:disabled):hover {
+  background: var(--et-surface-alt);
+}
+
+.doodle-toolbar button[aria-checked='true'] {
+  background: var(--et-action);
+  color: #fff;
+}
+
+.doodle-shapes button {
+  width: 40px;
+  padding: 0.4rem 0;
+  color: var(--et-orange);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.doodle-shapes button:not(:disabled):hover {
+  background: var(--et-orange-soft);
+  transform: scale(1.12) rotate(-6deg);
+}
+
+.doodle-count span {
+  min-width: 3.2em;
+  color: var(--et-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.doodle-count strong {
+  color: var(--dd-dark);
+  font-size: 1.05rem;
+}
+
+.doodle-count button {
+  width: 34px;
+  padding: 0.35rem 0;
+  background: var(--et-surface-alt);
+  font-size: 1rem;
+}
+
+/* ── 결과 ──────────────────────────────────── */
+.doodle-result {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  padding: 1.1rem;
+  background: var(--et-surface);
+  border-radius: 22px;
+  box-shadow: 0 24px 60px -26px rgba(15, 23, 42, 0.6);
+  animation: dd-slide 0.45s var(--et-ease, ease) both;
+}
+
+.is-result .doodle-toolbar {
+  left: 16px;
+  right: 412px;
+  max-width: none;
+  transform: none;
+}
+
+.doodle-result-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--et-line);
+}
+
+.doodle-thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  background: var(--et-orange-soft);
+  border-radius: 16px;
+}
+
+.doodle-thumb path {
+  fill: none;
+  stroke: var(--dd-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+  animation: dd-draw 1.2s var(--et-ease, ease) 0.2s forwards;
+}
+
+.doodle-result-head h2 {
+  margin: 0.15rem 0;
+  color: var(--dd-dark);
+  font-size: 1.2rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.doodle-result-head p {
+  margin: 0;
+  color: var(--et-muted);
+  font-size: 0.8125rem;
+}
+
+.doodle-stops {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0.75rem 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.doodle-stop {
+  animation: dd-up 0.4s var(--et-ease, ease) both;
+}
+
+.doodle-stop button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.doodle-stop button:hover {
+  background: var(--et-surface-alt);
+}
+
+.doodle-stop-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--dd-route);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.doodle-stop-photo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--et-orange-soft), var(--et-primary-soft));
+  border-radius: 12px;
+}
+
+.doodle-stop-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.doodle-stop-text {
+  min-width: 0;
+}
+
+.doodle-stop-text strong,
+.doodle-stop-text small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doodle-stop-text strong {
+  color: var(--dd-dark);
+  font-size: 0.9375rem;
+}
+
+.doodle-stop-text small {
+  color: var(--et-muted);
+  font-size: 0.75rem;
+}
+
+.doodle-leg {
+  margin: 0 0 0 1.35rem;
+  padding: 0.15rem 0 0.15rem 1.2rem;
+  border-left: 2px dashed var(--et-line-strong);
+  color: var(--et-muted);
+  font-size: 0.75rem;
+}
+
+.doodle-result-note {
+  margin: 0 0 0.6rem;
+  color: var(--et-warning);
+  font-size: 0.8125rem;
+}
+
+.doodle-result-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* ── 지도 위 코스 핀 (사진 + 번호, 위에서 톡 떨어짐) ── */
+.doodle-pin {
+  position: relative;
+  width: 50px;
+  height: 60px;
+  padding: 0;
+  background: none;
+  border: 0;
+  animation: dd-drop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.doodle-pin::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, #3b6ef0, var(--dd-route, #1d4ed8));
+  border: 3px solid var(--et-surface);
+  border-radius: 50%;
+  box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.55);
+}
+
+.doodle-pin::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  border: 7px solid transparent;
+  border-top: 10px solid var(--et-surface);
+  border-bottom: 0;
+  transform: translateX(-50%);
+}
+
+.doodle-pin img {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.doodle-pin span {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  background: var(--dd-ink, #ff5a36);
+  border: 2px solid var(--et-surface);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.doodle-pin:hover {
+  z-index: 5;
+  transform: translateY(-3px);
+}
+
+/* ── 좁은 화면: 결과는 아래에서 올라오는 시트 ── */
+@media (max-width: 991.98px) {
+  .doodle-result {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 48%;
+    border-radius: 22px 22px 0 0;
+    animation-name: dd-sheet;
+  }
+
+  .is-result .doodle-toolbar {
+    display: none;
+  }
+
+  .doodle-toolbar {
+    bottom: 12px;
+    width: calc(100% - 24px);
+    max-width: none;
+  }
+
+  .doodle-toolbar > div + div {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .doodle-hint {
+    bottom: 150px;
+    font-size: 0.8125rem;
+  }
+
+  .doodle-intro {
+    top: 10px;
+    left: 10px;
+    width: calc(100% - 20px);
+  }
+
+  .doodle-intro h1 {
+    font-size: 1.15rem;
+  }
+}
+
+@keyframes dd-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* translateX(-50%) 로 가운데 둔 요소용 */
+@keyframes dd-up-center {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+}
+
+.is-result .doodle-toolbar {
+  animation: none;
+}
+
+@keyframes dd-bob {
+  50% {
+    transform: translate(-50%, -6px);
+  }
+}
+
+@keyframes dd-scribble {
+  25% {
+    transform: translate(3px, -2px) rotate(-8deg);
+  }
+  75% {
+    transform: translate(-3px, 2px) rotate(6deg);
+  }
+}
+
+@keyframes dd-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.9);
+  }
+}
+
+@keyframes dd-dot {
+  50% {
+    opacity: 0.3;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes dd-slide {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+}
+
+@keyframes dd-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes dd-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) scale(0.6);
+  }
+}
+
+@keyframes dd-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doodle *,
+  .doodle-pin {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .doodle-thumb path {
+    stroke-dashoffset: 0;
+  }
+}

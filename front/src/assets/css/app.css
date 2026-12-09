@@ -1,0 +1,60 @@
+/**
+ * Vue 화면에서 새로 쓰는 스타일 (기존 theme.css · refine.css 위에 덧씀)
+ * - QnA 답변 상태 · 비밀글 표시 · 관리자 답변
+ * - 알림(토스트)
+ */
+
+/* ---------- QnA ---------- */
+.qna-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.qna-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.qna-status.is-answered { background: var(--et-primary-soft); color: var(--et-primary-active); }
+.qna-status.is-waiting { background: var(--et-warning-soft); color: var(--et-warning); }
+
+.secret-mark { margin-right: 0.25rem; font-size: 0.85em; }
+
+.qna-answer-card {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--et-primary-soft);
+  border-left: 4px solid var(--et-primary);
+  border-radius: var(--et-radius);
+  background: linear-gradient(180deg, var(--et-primary-soft), var(--et-surface));
+}
+/* 본문용 최소 높이(.article-content)를 답변에는 쓰지 않음 */
+.qna-answer-card .article-content { min-height: 0; }
+.qna-answer-form {
+  padding: 1rem;
+  border: 1px dashed var(--et-line);
+  border-radius: var(--et-radius);
+  background: var(--et-surface);
+}
+
+.board-blocked p { color: var(--et-muted); }
+
+/* ---------- 홈: 최신글 3칸 ---------- */
+@media (min-width: 992px) {
+  .home-boards.home-boards-3 { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---------- 알림(토스트) ---------- */
+.toast-container { z-index: 2000; }
+.et-toast { border: 0; box-shadow: var(--et-shadow); border-left: 4px solid var(--et-primary); }
+.et-toast-success { border-left-color: #16a34a; }
+.et-toast-danger { border-left-color: #dc2626; }
+.toast-fade-enter-active, .toast-fade-leave-active { transition: opacity 0.25s, transform 0.25s var(--et-ease); }
+.toast-fade-enter-from, .toast-fade-leave-to { opacity: 0; transform: translateY(8px); }
+
+/* 버튼 모양 메뉴 항목 (로그아웃) */
+.dropdown-item { cursor: pointer; }
+
+/* ---------- 화면 위쪽 진행 표시줄 (nprogress) ---------- */
+#nprogress .bar { background: var(--bs-primary); height: 3px; z-index: 2000; }
+#nprogress .peg { box-shadow: 0 0 10px var(--bs-primary), 0 0 5px var(--bs-primary); }

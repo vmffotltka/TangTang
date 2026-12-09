@@ -1,0 +1,76 @@
+/* 공통 스타일 */
+
+
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1;
+}
+
+.page-title {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.page-title::after {
+  content: '';
+  display: block;
+  width: 120px;
+  height: 4px;
+  margin: 0.5rem auto 0;
+  background: #ccc;
+}
+
+/* 게시판 */
+#board-list td {
+  word-break: keep-all;
+}
+
+.article-content {
+  min-height: 200px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.comment-content {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 뉴스 */
+.news-card {
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.news-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+}
+
+.news-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 메인 */
+.hero {
+  background: linear-gradient(135deg, var(--et-primary), #0d4f63);
+  color: #fff;
+}
+
+.feature-card {
+  border-top: 4px solid var(--et-accent);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.feature-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+}
