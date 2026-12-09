@@ -1,0 +1,219 @@
+# 사소한 분쟁 재판소
+
+> 탕수육 소스, 더치페이, 카톡 읽씹 같은 사소한 다툼을 AI 변호사 · 배심원 · AI 판사가 재판으로 가려 주는 서비스
+> SSAFY 최종 관통 프로젝트 · Spring Batch 과제(F901 ~ F906) 결과물
+
+![메인 화면](docs/screenshots/01-home.png)
+
+## 제출물
+
+| 제출물 | 위치 |
+|---|---|
+| Spring Batch 전체 소스 | [back/src/main/java/com/ssafy/court/batch](back/src/main/java/com/ssafy/court/batch) (config · tasklet · scheduler · pdf · ai · domain · dao) |
+| 수집한 데이터셋 | [docs/batch/news-dataset-20261209.csv](docs/batch/news-dataset-20261209.csv) - 2026-12-09 사회면 기사 369건과 가공 결과 |
+| 생성된 PDF 문서 | [docs/batch/weekly-precedents-20261130.pdf](docs/batch/weekly-precedents-20261130.pdf) - 주간 판례집 (중간 데이터: [JSON](docs/batch/weekly-precedents-20261130.json)) |
+| 배치 실행 기록 | [docs/batch/RUN_LOG.md](docs/batch/RUN_LOG.md) - Job · Step 별 read/write 수, 걸린 시간, 가공 결과 분포 |
+| 고찰 보고서 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) - 배치 처리 흐름, 데이터 수집 방식, 장점 · 한계, F906 데이터 품질과 AI 결과, 운영 개선 |
+| README | 이 문서 - 프로젝트 개요, 실행 방법, 전체 기능 |
+
+## 프로젝트 개요
+
+사건을 접수하면 상대방에게 초대 링크가 갑니다. 양측은 각자의 AI 변호사와 상담해 진술서를 만들고, AI 변호사들이 3라운드(모두진술 · 반박 · 최종변론) 변론을 합니다. 변론이 끝나면 다른 사용자들이 배심원으로 블라인드 투표를 하고, AI 판사가 당사자 이름을 가린 채 쟁점을 나누어 판결문을 씁니다. 선고 화면에서는 AI 판결과 배심원 민심을 나란히 보여 줍니다.
+
+사건 상태: `FILED(접수) → CONSULTING(상담) → ARGUING(변론) → DELIBERATING(배심원 심리) → JUDGING(판결 작성) → SENTENCED(선고)`, 판결에 실패하면 `RECESS(휴정)` 후 재시도
+
+Spring Batch 는 "사람의 요청 없이 정해진 때에 돌아야 하는 일"을 맡습니다.
+
+- 매일 아침 뉴스를 모아 생활 논쟁 사건을 만들고 (오늘의 사건)
+- 매주 월요일 화제의 판결을 PDF 판례집으로 엮고 (주간 판례집)
+- 24시간 답이 없는 피고에게 AI 국선변호인을 배정하고 변론을 진행하고
+- 투표가 마감된 사건을 판결하고
+- 배심원 논리력(Elo) · 인기 순위(Wilson) · 일치율 · 판례 벡터를 정산합니다.
+
+## 기술 스택
+
+| 구분 | 사용 |
+|---|---|
+| Backend | Java 17, Spring Boot 4.1, Spring Batch 6.0 (`spring-boot-starter-batch-jdbc`), Spring Scheduler, MyBatis 4.0, MySQL 8 |
+| AI | Spring AI 2.0 (OpenAI 호환, SSAFY GMS `gpt-4o-mini`), `@Tool` 9종, 판사 Planner |
+| 배치 라이브러리 | Jsoup 1.18 (RSS · 본문 수집), Openhtmltopdf 1.0.10 (PDF), 나눔고딕(OFL) 임베드 |
+| 인증 | JWT (jjwt 0.13), BCrypt |
+| Frontend | Vue 3.5, Vite 8, Vue Router 5, Pinia 4, Axios |
+| 외부 API | 언론사 RSS 6곳, 통계청 KOSIS Open API, NAVER 검색 API (판사 사실 확인 Tool) |
+
+## 폴더 구조
+
+```
+.
+├─ back/                         Spring Boot (포트 8080)
+│  ├─ db/schema.sql              DDL - 23개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
+│  ├─ db/data.sql                시연 데이터 (회원 41, 사건 22, 투표 335) - db/tools/generate-data.js 로 생성
+│  └─ src/main/java/com/ssafy/court
+│     ├─ batch/                  ★ Spring Batch
+│     │  ├─ config/              Job 5종 정의 (BatchJobsConfig), Job 실행 기록 리스너 (BatchLogListener)
+│     │  ├─ tasklet/             Step 18개의 Tasklet, 뉴스 수집기(NewsCrawler), 가공 규칙(NewsRules)
+│     │  ├─ scheduler/           @Scheduled 실행 (BatchScheduler), 중복 실행 방지 실행기 (BatchLauncher)
+│     │  ├─ ai/                  뉴스 → 논쟁 후보 변환 (IssueConverter), 판례집 요약 (WeeklyReportWriter)
+│     │  ├─ pdf/                 판례집 PDF (WeeklyReportPdfRenderer), 데이터셋 CSV (DatasetExporter)
+│     │  ├─ domain/ · dao/       NewsSource, WeeklyReport ... / MyBatis 매퍼
+│     │  └─ service/             후보 → 공개 사건 등록 (TodayCaseRegistrar)
+│     ├─ agent/ · tool/ · planner/   AI 변호사 · 판사 에이전트, Tool 9종, 판사 Planner
+│     ├─ algorithm/              Wilson score, Elo, TF-IDF + 최소 힙 top-k, 층화 무작위 추출
+│     ├─ controller/ · service/ · dao/ · domain/
+│     └─ external/               KOSIS, NAVER 검색
+├─ front/                        Vue 3 (포트 5173, /api → 8080 프록시)
+└─ docs/
+   ├─ BATCH_REPORT.md            고찰 보고서
+   ├─ batch/                     데이터셋 CSV, 판례집 PDF · JSON, 실행 기록
+   └─ screenshots/
+```
+
+## 실행 방법
+
+필요한 것: JDK 17 이상, MySQL 8 이상, Node.js 20.19 이상
+
+### 1. DB
+
+```bash
+mysql -u root -p < back/db/schema.sql        # court DB 와 테이블
+mysql -u root -p < back/db/create-user.sql   # ssafy / ssafy 계정
+mysql -u root -p court < back/db/data.sql    # 시연 데이터 (선택)
+```
+
+시연 데이터의 날짜는 적재한 날 기준 상대값입니다. 지난주(월~일)에 선고된 사건이 들어가므로, 적재 직후 주간 판례집 Job 을 바로 돌려 볼 수 있습니다.
+
+### 2. 설정 (API 키)
+
+```bash
+cp back/src/main/resources/config.properties.example back/src/main/resources/config.properties
+```
+
+`config.properties` 는 `.gitignore` 에 있어 커밋되지 않습니다. 넣을 값:
+
+- `spring.ai.openai.api-key` - SSAFY GMS 키. **키가 없으면 `spring.ai.model.chat=none` 으로 두세요.** 이때 AI 변호사 · 판사 · 배치 요약은 규칙 기반 대체 응답으로 동작합니다 (화면과 PDF 에 "AI 미사용"으로 표시).
+- `kosis.api-key`, `naver.client-id/secret` - 선택. 없으면 판사의 통계 · 검색 Tool 이 "설정되지 않음"을 돌려주고, 통계를 지어내지 않습니다.
+- DB 접속 정보가 다르면 `db.url / db.username / db.password`
+
+### 3. 백엔드
+
+```bash
+cd back
+./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+```
+
+스케줄 실행을 끄고 싶으면 `--batch.schedule-enabled=false` 를 붙입니다 (관리자 수동 실행만 가능).
+
+### 4. 프론트엔드
+
+```bash
+cd front
+npm install
+npm run dev                     # http://localhost:5173
+```
+
+### 5. 시연 계정
+
+| 역할 | 이메일 | 비밀번호 |
+|---|---|---|
+| 관리자 | admin@court.kr | admin1234 |
+| 배심원 | user01@court.kr ~ user40@court.kr | pass1234 |
+
+### 6. 배치 바로 실행하기
+
+관리자로 로그인 → 관리자 → **배치 실행** 탭에서 Job 별 "지금 실행". 또는 API 로:
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"admin@court.kr","password":"admin1234"}' | jq -r .accessToken)
+curl -X POST "localhost:8080/api/admin/batch/todayCaseJob/run" -H "Authorization: Bearer $TOKEN"
+curl -X POST "localhost:8080/api/admin/batch/weeklyReportJob/run?date=2026-11-30" -H "Authorization: Bearer $TOKEN"
+```
+
+결과 파일은 `back/report-output/` (설정 `batch.output-dir`) 에 생깁니다. 판례집 PDF 는 판례 메뉴 → 주간 판례집에서도 열 수 있습니다.
+
+### 7. 테스트
+
+```bash
+cd back && ./mvnw test          # 알고리즘 4종(AlgorithmTest), 뉴스 가공 규칙(NewsRulesTest)
+```
+
+## Spring Batch 구현
+
+### 요구사항 대응
+
+| 요구사항 | 구현 | 위치 |
+|---|---|---|
+| F901 Batch 데이터 수집 | 언론사 사회면 RSS 6곳을 Jsoup 으로 읽어 `news_source` 에 저장. URL SHA-256 유니크 키로 중복 없이 적재 | `tasklet/CollectNewsTasklet`, `tasklet/NewsCrawler` |
+| F902 가공 후 DB 저장 | 광고 · 정치 · 사건사고 · 민감 사안 제외, 생활 장면 + 논쟁 신호 키워드 검사, 제목 2-gram 중복 제거, 본문 정제(사진 설명 · 바이라인 · 이메일 · 저작권 문구 제거), 적합도 정렬. 제외한 기사도 사유와 함께 저장 | `tasklet/RefineNewsTasklet`, `tasklet/NewsRules` |
+| F903 AI 요약 · 변환 + 실패 처리 | 기사 → "양쪽 입장이 갈리는 생활 논쟁" JSON 변환, 판례집 요지 · 총평 요약. 3회 재시도 후 실패한 항목만 skip 하고 `batch_log` · `llm_call_log` 에 기록. 판례집은 규칙 기반 요약으로 대체 | `ai/IssueConverter`, `ai/WeeklyReportWriter`, `tasklet/ConvertIssueTasklet`, `tasklet/StepSupport.skip` |
+| F904 PDF 자동 생성 | HTML/CSS → Openhtmltopdf. 표지, 이번 주 민심, 사건 일람표, 사건별 판결문(주문 · 이유 · 형량 · 배심원 평결 막대 · 판결 요지 · 인용 판례). PDF 구성은 생성형 AI 로 초안을 잡고 법원 판결문 양식에 맞춰 다듬음 | `pdf/WeeklyReportPdfRenderer`, `tasklet/RenderWeeklyPdfTasklet` |
+| F905 스케줄러 | `@Scheduled` cron 5개 (Asia/Seoul). 기준일을 identifying JobParameter 로 넣어 같은 날 중복 실행 방지 | `scheduler/BatchScheduler`, `scheduler/BatchLauncher` |
+| F906 결과 분석 | 데이터 품질 문제와 AI 결과에 미친 영향, 규칙 버전별 후보 비교 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) 4장 |
+
+### Job 5종
+
+| Job | 주기 (cron) | Step | 하는 일 |
+|---|---|---|---|
+| todayCaseJob | 매일 07:00 `0 0 7 * * *` | collectNews → refineNews → convertIssue → registerCase → exportDataset | 뉴스 수집 · 가공 → AI 논쟁 후보 → 공개 사건 등록 → 데이터셋 CSV |
+| weeklyReportJob | 매주 월 06:00 `0 0 6 * * MON` | selectWeeklyCases → summarizeWeekly → renderWeeklyPdf → saveWeeklyReport | 지난주 화제 판결 5건 → AI 요지 · 총평 → PDF |
+| publicDefenderJob | 10분마다 `0 */10 * * * *` | assignDefender → advanceDebate | 24시간 무응답 사건에 AI 국선변호인 진술서 배정, 멈춘 변론 다음 라운드 진행 |
+| verdictJob | 매시 정각 `0 0 * * * *` | findVerdictTargets → judgeCases | 투표 마감 사건 판결 · 선고, 실패하면 휴정 후 재시도 |
+| rankingJob | 매일 04:00 `0 0 4 * * *` | eloSettle → wilsonRecalc → matchRate → precedentVector | 배심원 Elo, 인기 순위, AI vs 민심 일치율, 판례 TF-IDF 벡터 |
+
+Step 사이에는 id 목록 · 파일 이름만 `ExecutionContextPromotionListener` 로 넘기고, 큰 데이터는 DB · 파일에 둡니다. AI 호출이 긴 Step 이 DB 트랜잭션을 오래 잡지 않도록 Tasklet 은 `ResourcelessTransactionManager` 로 돌고 항목 단위로 저장합니다. 자세한 흐름과 이유는 [고찰 보고서](docs/BATCH_REPORT.md) 1장에 있습니다.
+
+### 안전장치 - 규칙 후보는 사람 검토 후 공개
+
+AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 자동 공개하지 않고 `REVIEW` 상태로 둡니다. 관리자 → **오늘의 사건 후보** 탭에서 원문을 보고 등록하거나 반려합니다. 실행 중 규칙이 실제 유족이 있는 법원 기사를 1위 후보로 고른 일이 있어서 넣은 단계입니다 (보고서 4.2).
+
+## 전체 기능
+
+| 화면 | 기능 |
+|---|---|
+| S01 메인 | 오늘의 사건, 배심원을 기다리는 사건(투표 수 층화 추출), 화제의 판결, AI vs 민심 일치율 |
+| S02 로그인 · 회원가입 | JWT 로그인 / 로그아웃(토큰 블랙리스트), 회원가입, 임시 비밀번호 발급 |
+| S03 사건 접수 | 제목 · 분야 · 한 줄 요약, 초대 링크 발급, 개인정보(실명 · 연락처) 자동 가림 |
+| S04 초대 수락 | 소환장 화면, 응답 기한 안내, 수락 후 상담실로 이동 |
+| S05 상담실 | AI 변호사와 실시간 상담(SSE 스트리밍). 언제 · 누가 · 무엇을 · 한 말 · 원하는 것 사실 체크리스트를 Tool 로 채움 |
+| S06 진술서 | 상담 내용으로 AI 초안 작성, 사실 · 주장 · 증거 항목 편집, 확정 (양측 확정 시 변론 시작) |
+| S07 법정 | 진술서 · 3라운드 변론(라운드별 3줄 요약 + 전문), 당사자 보충 지시 1회, 배심원 블라인드 투표 + 한 줄 의견(Wilson 정렬), 흥미 추천, 방청석 댓글, 신고 |
+| S08 선고 | 판결문(주문 · 이유 · 형량), AI 판결 vs 배심원 민심, 인용 판례 · 공공 통계, 판사 Planner 단계, 패소 측 항소(2심) |
+| S09 사건 목록 · 판례 | 상태 · 분야 · 오늘의 사건 필터, 최신 / 인기순, 판례 검색(TF-IDF 코사인), 주간 판례집 PDF 목록 |
+| S10 랭킹 | 인기 사건(Wilson score), 배심원 논리력(Elo), 분야별 AI vs 민심 일치율 |
+| S11 마이페이지 | 내 사건, 재판 전적, 배심원 적중률, Elo 변화 그래프, 정보 수정 · 탈퇴 |
+| S12 공지 | 공지 목록 · 상세, 관리자 작성 · 고정 |
+| S13 자유게시판 | 글 · 댓글 CRUD, 검색, 신고 |
+| S14 관리자 | 대시보드(사건 현황, LLM 호출 · 실패율, 배치 실행 기록), 배치 즉시 실행, 오늘의 사건 후보 승인, 신고 처리(가리기 / 기각) |
+| S15 QnA | 질문 작성, 관리자 답변 |
+
+### AI 구성
+
+- **AI 변호사** (상담 · 진술서 · 변론) - 원고 · 피고가 같은 모델 · 같은 프롬프트 · 같은 토큰 한도를 씁니다. 유해 표현이 나오면 한 번 다시 씁니다.
+- **AI 국선변호인** - 응답이 없는 쪽의 진술서를 상대 진술서와 사건 요약만으로 씁니다.
+- **AI 판사** - Planner 가 정한 순서로 Tool 을 부릅니다: 사건 요약 · 진술서(당사자를 A/B 로 익명화) · 변론 → 쟁점 추출(사실 / 취향 / 약속) → 쟁점별 유사 판례 검색 → 사실 쟁점만 웹 검색 · KOSIS 공공 통계 → 분야 통계 → 판결. 원고 / 피고와 A / B 의 대응은 무작위로 섞어 위치 편향을 줄입니다.
+- 모든 호출은 3회 재시도, 사건당 호출 상한, `llm_call_log` 기록. 키가 없으면 규칙 기반 대체 응답.
+
+### 알고리즘
+
+| 알고리즘 | 쓰는 곳 |
+|---|---|
+| Wilson score 하한 | 인기 사건 순위, 한 줄 의견 정렬 - 표가 적은 항목이 우연히 1위가 되지 않게 |
+| Elo (K=32, 사건 난이도 = 1500 + 400(1 - \|2p - 1\|)) | 배심원 논리력 - 배심원 다수 의견과 같은 표를 던지면 오르고 다르면 내려감. 의견이 팽팽했던 사건일수록 난이도가 높게 잡힘 |
+| TF-IDF + 코사인 유사도 + 최소 힙 top-k | 판례 검색, 판사 searchPrecedents Tool |
+| 층화 무작위 추출 (5:3:2, Fisher-Yates) | 메인의 "배심원을 기다리는 사건" - 투표가 적은 사건도 노출 |
+
+## 화면
+
+| 상담실 (SSE) | 법정 · 블라인드 투표 |
+|---|---|
+| ![상담](docs/screenshots/05-consult.png) | ![법정](docs/screenshots/07-court-voted.png) |
+| **선고 - AI vs 민심** | **관리자 - 배치 실행 기록** |
+| ![선고](docs/screenshots/08-verdict.png) | ![관리자](docs/screenshots/14-admin-dashboard.png) |
+
+나머지 화면: [docs/screenshots](docs/screenshots)
+
+## 알려 둘 점
+
+- 제출한 데이터셋 · PDF 는 AI 키 없이 만든 결과입니다 (규칙 기반 대체 경로). AI 를 켜고 다시 만드는 방법과 측정할 지표는 [보고서 4.4](docs/BATCH_REPORT.md#44-ai-를-켰을-때-측정할-지표) 에 있습니다.
+- 시연 데이터의 회원 · 사건은 생성기로 만든 가상 데이터입니다. 실제 인물 · 사건과 관계없습니다.
+- 판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다.
