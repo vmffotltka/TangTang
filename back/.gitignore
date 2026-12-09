@@ -1,0 +1,28 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### 비밀 값 (config.properties.example 을 복사해서 사용) ###
+src/main/resources/config.properties
+config/config.properties
+.env
+
+### 배치 산출물 (실행 때마다 생성 - 제출용 예시는 ../docs/batch 에 따로 보관) ###
+report-output/
+
+### IDE ###
+.idea/
+*.iws
+*.iml
+*.ipr
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+.vscode/
+.DS_Store
+Thumbs.db
