@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.enjoytrip.model.dao.BoardDao">
+
+  <!-- v_board: board + 작성자 이름 + 댓글 수 + QnA 답변 여부 (schema.sql 의 뷰) -->
+  <sql id="selectBoard">
+    select article_no, board_type, member_id, member_name, subject, content, hit, secret,
+           register_time, update_time, comment_count, answered
+    from v_board b
+  </sql>
+
+  <!-- 목록에는 본문을 보내지 않음 (QnA 비밀글 본문 보호 + 응답 크기) -->
+  <sql id="selectBoardSummary">
+    select article_no, board_type, member_id, member_name, subject, hit, secret,
+           register_time, update_time, comment_count, answered
+    from v_board b
+  </sql>
+
+  <!-- 게시판 종류 + 검색 (word 가 비어 있으면 전체) -->
+  <sql id="searchCondition">
+    where b.board_type = #{boardType}
+    <if test="word != null and word.trim() != ''">
+      <choose>
+        <when test="key == 'writer'">
+          and (b.member_id like concat('%', #{word}, '%') or b.member_name like concat('%', #{word}, '%'))
+        </when>
+        <otherwise>
+          and b.subject like concat('%', #{word}, '%')
+        </otherwise>
+      </choose>
+    </if>
+  </sql>
+
+  <insert id="writeArticle" useGeneratedKeys="true" keyProperty="articleNo">
+    insert into board (board_type, member_id, subject, content, secret, register_time, update_time)
+    values (#{boardType}, #{memberId}, #{subject}, #{content}, #{secret}, now(), now())
+  </insert>
+
+  <select id="listArticle" resultType="BoardDto">
+    <include refid="selectBoardSummary" />
+    <include refid="searchCondition" />
+    order by b.article_no desc
+    limit #{offset}, #{size}
+  </select>
+
+  <select id="getTotalArticleCount" resultType="int">
+    select count(*) from v_board b
+    <include refid="searchCondition" />
+  </select>
+
+  <select id="getArticle" resultType="BoardDto">
+    <include refid="selectBoard" />
+    where b.article_no = #{articleNo}
+  </select>
+
+  <update id="updateHit">
+    update board set hit = hit + 1 where article_no = #{articleNo}
+  </update>
+
+  <update id="modifyArticle">
+    update board set subject = #{subject}, content = #{content}, secret = #{secret}, update_time = now()
+    where article_no = #{articleNo}
+  </update>
+
+  <!-- 댓글 · QnA 답변은 FK ON DELETE CASCADE 로 함께 삭제 -->
+  <delete id="deleteArticle">
+    delete from board where article_no = #{articleNo}
+  </delete>
+</mapper>

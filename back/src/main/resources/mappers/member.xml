@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.enjoytrip.model.dao.MemberDao">
+
+  <select id="idCheck" resultType="int">
+    select count(*) from members where member_id = #{memberId}
+  </select>
+
+  <!-- 구군은 선택 안 함('')이면 NULL (gugun FK) -->
+  <insert id="joinMember">
+    insert into members (member_id, member_name, member_password, email_id, email_domain, sido_code, gugun_code, role)
+    values (#{memberId}, #{memberName}, #{memberPassword}, #{emailId}, #{emailDomain}, #{sidoCode}, nullif(#{gugunCode}, ''), 'user')
+  </insert>
+
+  <!-- 컬럼 이름 → 필드 이름은 map-underscore-to-camel-case (member_id → memberId) -->
+  <select id="getMember" resultType="MemberDto">
+    select m.member_id, m.member_name, m.member_password, m.email_id, m.email_domain,
+           m.sido_code, s.sido_name, m.gugun_code, g.gugun_name, m.role, m.join_date
+    from members m
+    join sido s on s.sido_code = m.sido_code
+    left join gugun g on g.sido_code = m.sido_code and g.gugun_code = m.gugun_code
+    where m.member_id = #{memberId}
+  </select>
+
+  <!-- 새 비밀번호를 입력했을 때만 비밀번호도 변경 -->
+  <update id="updateMember">
+    update members
+    <set>
+      member_name = #{memberName},
+      email_id = #{emailId},
+      email_domain = #{emailDomain},
+      sido_code = #{sidoCode},
+      gugun_code = nullif(#{gugunCode}, ''),
+      <if test="memberPassword != null">member_password = #{memberPassword},</if>
+    </set>
+    where member_id = #{memberId}
+  </update>
+
+  <update id="updatePassword">
+    update members set member_password = #{passwordHash} where member_id = #{memberId}
+  </update>
+
+  <delete id="deleteMember">
+    delete from members where member_id = #{memberId}
+  </delete>
+</mapper>

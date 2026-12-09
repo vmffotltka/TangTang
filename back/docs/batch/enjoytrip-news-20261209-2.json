@@ -1,0 +1,339 @@
+{
+  "reportId" : 2,
+  "reportDate" : "2026-12-09",
+  "sourceName" : "Google 뉴스 RSS",
+  "collectMessage" : "",
+  "foundCount" : 36,
+  "insertedCount" : 36,
+  "headline" : "서울과 제주, 겨울 여행 소개",
+  "overview" : "오늘은 서울과 제주에서 특별한 여행 소식이 많이 전해졌습니다. 서울에서는 연말 패키지와 크리스마스 관련 행사, 그리고 서울 마음 쉼표 여행 등 다양한 관광 기획이 소개되었습니다. 제주에서는 겨울에 맞춘 관광 홍보와 자연 경관 명소 소식이 돋보입니다. 각 지역마다 매력적인 아이디어가 가득하니 참고해보세요.",
+  "overviewEn" : "Today, special travel news is highlighted from Seoul and Jeju. In Seoul, various tourism planning has been introduced, including year-end packages and Christmas events. Jeju is notable for its winter tourism promotions and natural scenic spots. Each region is filled with attractive ideas, so be sure to check them out.",
+  "aiUsed" : true,
+  "aiMessage" : "",
+  "regions" : [ {
+    "summary" : "서울과 관련된 흥미로운 관광 소식들이 많습니다. 크리스마스와 연말 특별 행사로 방문해보세요.",
+    "region" : "서울",
+    "keywords" : [ "연말 패키지", "관광트렌드", "서울관광" ],
+    "sidoCode" : "11",
+    "articleCount" : 6
+  }, {
+    "summary" : "부산은 외국인 관광을 위한 편의성이 개선되고 있습니다. 다양한 새로운 여행 경험을 기대해보세요.",
+    "region" : "부산",
+    "keywords" : [ "관광편의성", "원도심여행", "부산관광" ],
+    "sidoCode" : "26",
+    "articleCount" : 6
+  }, {
+    "summary" : "강원도에서 제공하는 특별한 철도 여행 상품들이 있습니다. 자연을 만끽하며 여행하기 좋은 지역입니다.",
+    "region" : "강원",
+    "keywords" : [ "철도여행", "웰니스", "기차운임" ],
+    "sidoCode" : "51",
+    "articleCount" : 6
+  }, {
+    "summary" : "전남광주에서는 대학생들이 개발한 관광 콘텐츠가 주목받고 있습니다. 여행 아이디어가 풍부합니다.",
+    "region" : "전남광주",
+    "keywords" : [ "가을여행", "전남관광", "아이디어" ],
+    "sidoCode" : "12",
+    "articleCount" : 2
+  }, {
+    "summary" : "경북은 APEC을 통해 관광 시장에서 새로운 기회를 모색하고 있습니다. 문화와 미식 여행이 돋보입니다.",
+    "region" : "경북",
+    "keywords" : [ "APEC", "문화관광", "미식여행" ],
+    "sidoCode" : "47",
+    "articleCount" : 6
+  }, {
+    "summary" : "제주는 아름다운 자연 명소와 함께 겨울 관광을 홍보하고 있습니다. 풍부한 체험형 관광이 기대됩니다.",
+    "region" : "제주",
+    "keywords" : [ "사려니숲길", "겨울관광", "체험형관광" ],
+    "sidoCode" : "50",
+    "articleCount" : 6
+  } ],
+  "articles" : [ {
+    "newsId" : 73,
+    "region" : "서울",
+    "publishDate" : "2026-12-09",
+    "title" : "몬드리안 서울 이태원, ‘셀러브레이션 앳 몬드리안’ 연말 패키지",
+    "summary" : "",
+    "oneLine" : "몬드리안 서울 이태원에서 연말 패키지를 이용해보세요.",
+    "source" : "싱글리스트",
+    "url" : "https://news.google.com/rss/articles/CBMiZkFVX3lxTE03VHZsUzhub3B5UmFELUZTeXBkai10cTNDbjkzaC1XVjk1MmF0Y2ZuWEVuQ0V4UE1BYXNONFV1STZ4MXlNZU1QeEoxMXUyQkFpM2J3UDRfd1hkelhWTHRocHRWclBaUQ?oc=5"
+  }, {
+    "newsId" : 37,
+    "region" : "서울",
+    "publishDate" : "2026-12-09",
+    "title" : "서울서 회의하고, 지역으로 여행…발길 넓히는 '상생형 마이스'",
+    "summary" : "",
+    "oneLine" : "서울 MICE 산업과 연계된 여행의 새로운 트렌드입니다.",
+    "source" : "이데일리",
+    "url" : "https://news.google.com/rss/articles/CBMigAFBVV95cUxORXRCTEJ3bkE4NmxzZlZTT203X1dyUmhZLTN3aWtvUEc3a2tRTDNaTzhXNkFPQzhqRUVMdlQ2YlhBMjNJY2x0VXhsc3Z1dk5rSnBtTHlmUWwzdnhKMVdWYy15REFsZXlwUkFDN0pTQUx5aHZlUEZNaW1oZmRYWE9ncw?oc=5"
+  }, {
+    "newsId" : 80,
+    "region" : "서울",
+    "publishDate" : "2026-12-08",
+    "title" : "창덕궁 후원, 600년 왕실의 비밀 정원… 유네스코가 인정한 서울의 궁궐",
+    "summary" : "",
+    "oneLine" : "창덕궁 후원, 유네스코 인정 궁궐의 아름다움을 경험하세요.",
+    "source" : "여행레저신문",
+    "url" : "https://news.google.com/rss/articles/CBMiekFVX3lxTFBBWWVXaklhTkNnWXpvaUU5bEJGUU1LeW9zQ1VFUUZEdTR2S3hUcTUxV1hSSHhOSzI0T2xvckF3bFhKZGJtV09IOW10UWs0ZzFRdm93dERUNl9yeE1aTjU0QVlMTGc1NEVjRGpYRlB6dHlJYk5xT1haUlBB?oc=5"
+  }, {
+    "newsId" : 78,
+    "region" : "서울",
+    "publishDate" : "2026-12-08",
+    "title" : "'명동 넘어 성수, 서울 넘어 부산'...'카카오T'로 본 외국인 여행 트렌드",
+    "summary" : "",
+    "oneLine" : "'카카오T'를 통한 외국인 여행 트렌드가 인상적입니다.",
+    "source" : "테크M",
+    "url" : "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBfN0tsVGlKbVBkeExHYUNiVmpaTGFyRGFxeGJBZEJabnZNU2pTcTNvbWhfNjhnWXZvRXZ1ZVFQQTNDbFZnYzFESXFJd0UzSEZwYllfTE54Vnc0ampWMnhNZlV4STgtQdIBakFVX3lxTE9LWTdmZkxmYmdXYWhHZXVmSWdZOGt2NVBrS2RIc2tBYktGOU15UjRrZkNWZFhrMWE3MTBaM1VTNEtRRjF6NnR3aC04cDZ0azJjN2MtbGZVU3pKT2dEWjVNRmQwei1UV3ROUHc?oc=5"
+  }, {
+    "newsId" : 51,
+    "region" : "서울",
+    "publishDate" : "2026-12-08",
+    "title" : "서울관광재단, 한부모가족 위한 ‘서울 마음 쉼표 여행’ 선물",
+    "summary" : "",
+    "oneLine" : "한부모 가족을 위한 특별한 여행 프로그램이 마련됐습니다.",
+    "source" : "천지일보",
+    "url" : "https://news.google.com/rss/articles/CBMiakFVX3lxTFBzaGlCdUV5X05UOXJrTXpwQnNwX28wTU42Vm1peHFfcEFNcTd2Nm1kUmRxanZBOTIwR2dMRDJWcURBcUJ2dzJXQ3E1NFFBX3BaYlRKWTRLTFlYYlFMSzRsYUh1LXN4ZkJPd0E?oc=5"
+  }, {
+    "newsId" : 47,
+    "region" : "서울",
+    "publishDate" : "2026-12-08",
+    "title" : "[주말여행가이드] 12월 크리스마스 여행 어디로 갈까…서울 빛축제·부산 온천·대천해수욕장",
+    "summary" : "",
+    "oneLine" : "서울에서 즐길 수 있는 크리스마스 여행 정보를 확인하세요.",
+    "source" : "강릉뉴스",
+    "url" : "https://news.google.com/rss/articles/CBMib0FVX3lxTE9odk1GX1gtcmNkWkg0NWFlcTFOU1A0c0NQV2tfRDNHRnVnVU9kWUtZRHg0aUUyM2wwbnVPeldzY3djWFR1TXN4R2xtcG1qRk8xYml4Z0lBMmloSWVsbGZyMGM2YV9aZGN2WmRmTEhsRQ?oc=5"
+  }, {
+    "newsId" : 75,
+    "region" : "부산",
+    "publishDate" : "2026-12-09",
+    "title" : "레고랜드·부산아쿠아리움, 개인정보 유출도 판박이",
+    "summary" : "",
+    "oneLine" : "부산에서 개인정보 유출 사건이 발생했다는 소식입니다.",
+    "source" : "내외경제TV",
+    "url" : "https://news.google.com/rss/articles/CBMia0FVX3lxTE9nYkNSa0ZLZDB4OEF4NlVoZWJuMVJjQS1tYzFKUUtScTFMdFZBT3VtbXBHMXN5RUlSR2xBLXdjYld4VXpsMlNOanFEV00yZ1lQM1ZuYk1nYnpHZHRVSEMzVkJtQXQtVk9vQ05B?oc=5"
+  }, {
+    "newsId" : 77,
+    "region" : "부산",
+    "publishDate" : "2026-12-08",
+    "title" : "GKL, 벡스코 맞손…부산 찾는 외국인 관광 편의 높인다",
+    "summary" : "",
+    "oneLine" : "부산의 외국인 관광 편의성이 높아집니다.",
+    "source" : "머니투데이",
+    "url" : "https://news.google.com/rss/articles/CBMia0FVX3lxTE9FTDVadWtRNVpYNGpKQjh4UWRRQWQ2dUlONVVqMXNnMXV6VVpvbzhnSFZqRE0zQU9YMF9iZTROQXRTcm96cTFtTnlRbHE3dmJ1WGttZWRtZTFGdnRHd3diRGRNTW5KY2Zxc3B30gFwQVVfeXFMTjRyZmJNSFBMVnJaOS1QVTRnN2tlTWFNU2pHX01JLW9CdEw2ZnBab3lLS0JlREZSckZVaHp4Ylhld0FISkYtekd3ZHNjTlhLYlloZ3BNOFZhODBUajBsUXNZY1k3VUE3T2FjQkxSNjlmeQ?oc=5"
+  }, {
+    "newsId" : 59,
+    "region" : "부산",
+    "publishDate" : "2026-12-08",
+    "title" : "부산 원도심 골목에 머무는 여행…‘모디하우스’ 5곳으로 확대",
+    "summary" : "",
+    "oneLine" : "부산 원도심 골목에서의 여행 경험을 확대해보세요.",
+    "source" : "국민일보",
+    "url" : "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5XZTgzZm9GX21oYkM3eDlNWTltem9RN09Id3QzaHVYalpPNnNzX2xXTXd6TFlzT3ZKcWZDUV9fWjFGRlA5MVA0Q09ZbGlkbjdDSWJRWVBnUTk?oc=5"
+  }, {
+    "newsId" : 58,
+    "region" : "부산",
+    "publishDate" : "2026-12-08",
+    "title" : "곽튜브, 붕어빵子과 첫 부산 여행…기차에서도 '유니콘 순둥이' ('슈돌')",
+    "summary" : "",
+    "oneLine" : "부산에서 유명 인사의 여행 이야기가 전해집니다.",
+    "source" : "조선일보",
+    "url" : "https://news.google.com/rss/articles/CBMijwFBVV95cUxPZm81MGp2VkNTQWE1Z01IN01aZTNwUXRHWTJRb2lYSTQ1LW5uZGl2WXpHOU5rZlFpcDVqa2g4TWZTTGx3RHgxeW9BRkpFRlcxNC12RExoZ05sbEdqUTBTeXFCNzk3b291cTRRajhqZnJ3RzM3TGVnU1dla3pRT0dtN1FKYXpnZExGSGtRZEhRMA?oc=5"
+  }, {
+    "newsId" : 49,
+    "region" : "부산",
+    "publishDate" : "2026-12-08",
+    "title" : "부산관광공사, 지역 사회공헌 인정제 4년 연속 획득",
+    "summary" : "",
+    "oneLine" : "부산관광공사가 지역 사회 공헌에 대해 인정받았습니다.",
+    "source" : "서울신문",
+    "url" : "https://news.google.com/rss/articles/CBMib0FVX3lxTE9iS3pUeC1pRExaMlQ1NDF2OW1xLXpoaVk1WVRubFZDR2J4aTBYOTdHLUpKYXVhOFhmN29wMzVNZ3BGR29VU2J6c0E3NU04ZUtHRUxwY3d3bDFTUlVqQXFaZU5hVHZ0bF93M2JjQlIySQ?oc=5"
+  }, {
+    "newsId" : 44,
+    "region" : "부산",
+    "publishDate" : "2026-12-08",
+    "title" : "부산 '500만 관광' 눈앞…하지만 겨울엔 절반 뚝?",
+    "summary" : "",
+    "oneLine" : "부산의 겨울 관광객이 절반으로 줄어들고 있습니다.",
+    "source" : "LG헬로비전",
+    "url" : "https://news.google.com/rss/articles/CBMickFVX3lxTE9SN3htX2lIQ0V3Xzd5QWJQSV94WjZDaFZlUHVVVUJ5Rmd5TG1Fa0hQSGtFRGVfc1dSOUVzdEswa1hXMU5xMzdTdUw5QWkzRGhwclBKbjBFSFNoTm5UQ3pZaW5HYkMxWE5UeVV4QkJIX3dRd9IBdkFVX3lxTE5ncnU5V2YtdXU5bjZEQmdvT1kyVnpINzU1RDNLeXVwZE1yWG1XTlZCUFJwdHZxN3ZPVGRuV3VrQnVjeDYzX18zNXcwN1RpNFhsN0IxQjNjNE5YSFU3d25CT3lpRzNGWml3aHduenF6a2VwNElYUHc?oc=5"
+  }, {
+    "newsId" : 53,
+    "region" : "강원",
+    "publishDate" : "2026-12-08",
+    "title" : "한국철도 강원본부, 지역사랑 철도여행 평창 자유여행상품 운영",
+    "summary" : "",
+    "oneLine" : "평창으로 떠나는 철도 여행 상품이 새롭게 운영됩니다.",
+    "source" : "참뉴스",
+    "url" : "https://news.google.com/rss/articles/CBMia0FVX3lxTE1GdzBOTTNWNjAxUlItNUI5a0NVeVBEaEM2UkFKNnFmUlVyRFQ1UE1GOThjQXo3aXlfcDVjMjNmbmJpWW1jR1ltclVmMFltcjFnQU9nbWFOM2FId3Ztam9aNDU0cy1MOTBFb05j?oc=5"
+  }, {
+    "newsId" : 52,
+    "region" : "강원",
+    "publishDate" : "2026-12-08",
+    "title" : "강원도, 지자체 유일 ‘웰니스 브랜드 대상’ 쾌거",
+    "summary" : "",
+    "oneLine" : "강원도, 웰니스 브랜드에서 큰 성과를 거두었습니다.",
+    "source" : "천지일보",
+    "url" : "https://news.google.com/rss/articles/CBMiakFVX3lxTE5iSzR5U3ZOc1RtQWdCYy1KXzE4MWdjNjlPOTI0NXJJNFJoT1BCQU9sSU14Q1N3NFJ6dVBqSWFEdkFyTUhkXzdjbTRDaXJlWnBncXNmOE82bjRnck9iZGNLcHFfM0ZZNXJaX3c?oc=5"
+  }, {
+    "newsId" : 50,
+    "region" : "강원",
+    "publishDate" : "2026-12-08",
+    "title" : "강원 평창 기차여행 떠나면 열차운임 50% 돌려받는다",
+    "summary" : "",
+    "oneLine" : "기차여행 떠나면 운임 할인 혜택이 제공됩니다.",
+    "source" : "강원신문",
+    "url" : "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9qMm01aS1BYlBHVENmRmJjaF9yVU9NdE5SOEw4aG8weHJOa19ZY0Z5UkYyM2l3X2xLRi02WVRBR2MtcGlGcFdZcEJmZDhGbnhsbExzaU5kY3FzNzhZcGdyZzlpVWdfSFg5?oc=5"
+  }, {
+    "newsId" : 82,
+    "region" : "강원",
+    "publishDate" : "2026-12-07",
+    "title" : "코레일관광네트웍스, 강원도 해돋이 열차 운행…31일 출발",
+    "summary" : "",
+    "oneLine" : "해돋이를 감상할 수 있는 열차가 운행됩니다.",
+    "source" : "뉴스1",
+    "url" : "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBsX2NsaF9aeHR0U0o3aldldGZCSV85aUV2Y1N0UjljRWM5bnI5VlRSeG1wZTVvaG94ZnJRQTVqc3FtM3FRaHZVY2FhMG1FZ1BoWWlqV05VWlJBMXc?oc=5"
+  }, {
+    "newsId" : 64,
+    "region" : "강원",
+    "publishDate" : "2026-12-07",
+    "title" : "\"강원도, 2027년 꼭 가봐야 할 세계 여행지\"…英 BBC 20선 선정",
+    "summary" : "",
+    "oneLine" : "강원도가 BBC에 꼭 가봐야 할 여행지로 선정되었습니다.",
+    "source" : "뉴스1",
+    "url" : "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5zSjVuTThEMTcweGpQM2k3ajRObk1tOWpjRUx3cm1FSGF4LVRadGtucU5iWXZJR0w1SUFicVE5WTJfN0JQOVhtZG9oM0VmM2V6OWtlZg?oc=5"
+  }, {
+    "newsId" : 62,
+    "region" : "강원",
+    "publishDate" : "2026-12-07",
+    "title" : "강원관광재단, 인터스키 국제대회 유치 시동",
+    "summary" : "",
+    "oneLine" : "강원도가 국제 대회 유치를 준비하고 있습니다.",
+    "source" : "강원일보",
+    "url" : "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBRdzVuWTlZLWduY0t4SlBjSjFaaGZ6b0hlODdSMldHOFF5TU01S0lDa1pfay15TkZ0Sjh4bEx2NHhSZC1qbGZVREdyeWp2eF95YjREZmFwQjRBbUk?oc=5"
+  }, {
+    "newsId" : 54,
+    "region" : "전남광주",
+    "publishDate" : "2026-12-08",
+    "title" : "힐링1번지 전남 화순 가을여행",
+    "summary" : "",
+    "oneLine" : "전남 화순, 가을 여행지로 추천합니다.",
+    "source" : "대전MBC",
+    "url" : "https://news.google.com/rss/articles/CBMiZEFVX3lxTE00TDQyN1JITFNsTEpkOTJVamlvQjNiSXFxSGs3bmFwNUlPZnVxTzYzUFNZeGh5TGR5ZWZ1d2VpOUtlQzM3M0stamdZWDRVYTVSU1hLU24zNzZDcExqTExmTDdMQU4?oc=5"
+  }, {
+    "newsId" : 41,
+    "region" : "전남광주",
+    "publishDate" : "2026-12-08",
+    "title" : "지역 대학생 아이디어, 전남광주 관광·MICE 콘텐츠로",
+    "summary" : "",
+    "oneLine" : "전남광주 대학생들이 관광 콘텐츠를 개발하고 있습니다.",
+    "source" : "전남일보|진일보",
+    "url" : "https://news.google.com/rss/articles/CBMib0FVX3lxTE95T3c5ZTNuSF8xb2dnXzdKOUtCLThRYV9kSFFHMWJIUGFobjdKNzJ5bzhGbXI2OWJOV2ZhWkhDMmpqdkFmSUY0ajhjcVBuR0dNNXlRNlowRmFyVEVwTzljYlFDVFJ0T2ZjVjViOTRPbw?oc=5"
+  }, {
+    "newsId" : 56,
+    "region" : "경북",
+    "publishDate" : "2026-12-08",
+    "title" : "APEC 바람 타고 세계시장 두드리는 경북관광",
+    "summary" : "",
+    "oneLine" : "APEC으로 경북 관광이 새로운 기회를 맞이하고 있습니다.",
+    "source" : "대구일보",
+    "url" : "https://news.google.com/rss/articles/CBMiaEFVX3lxTE83WU9Da3VPalcydkxhNUExUWN3RGpFb2V5LWVtYzdBcmpaS1pvRGVqcGEzb3Y4VkJFcG9FTTRWVE5SWThmQWVKelJMZGxRbThabFZVVUkyT19ZZTlYRzZCQUh1UUFMMWpp?oc=5"
+  }, {
+    "newsId" : 55,
+    "region" : "경북",
+    "publishDate" : "2026-12-08",
+    "title" : "[경북문화관광 소식] 중국 관광시장 공략·‘경북 미식여행 METI’ 12월호 공개·장애인과 함께 문화나눔 행사",
+    "summary" : "",
+    "oneLine" : "경북의 미식여행과 문화나눔 행사가 진행됩니다.",
+    "source" : "뉴스웍스",
+    "url" : "https://news.google.com/rss/articles/CBMib0FVX3lxTFBFWnpZYTYzd2FhZW81NmlUU085Vy1OdUg4ZUpTamJpVVFqR3FDa052ZGIxMFpJWXVraWgwMWtHU3ZRc0JJa0FpVEZseXpoUkI5RlpxZnBSVUpnNzJzbklXbEFSSm0xeWNqQ1RSbktyQdIBc0FVX3lxTE1pNVY3Vml5UGlJX0NBbnl5VjJzM0VvU1ZneUNTelVaSExqSWdPazR3MFUwSWNHWlFKdVh0eU9qVWEtZ2h3NVBGM3FRVGt0ZlZ2ZE1md2dFRHd4ODNNQTFFM2xlVlNSMFN3RzVoMWF1Sno3OVE?oc=5"
+  }, {
+    "newsId" : 48,
+    "region" : "경북",
+    "publishDate" : "2026-12-08",
+    "title" : "중국 화남지역 현지 관광 소비자 71.8%, '경북 매력' 알고 있어",
+    "summary" : "",
+    "oneLine" : "중국 관광 소비자들이 경북의 매력을 알고 있습니다.",
+    "source" : "경북신문",
+    "url" : "https://news.google.com/rss/articles/CBMiWEFVX3lxTFAtS0thMDdURnRpcnhlSmdCT1BlRklLemFHWkZ2d0tyTG9MSGhCczl6TjlKWmtJOVBkbUN0TW1nWWJ0b0JGbDVNU0Y3Y0dUcV9OYUNEcm9hYTA?oc=5"
+  }, {
+    "newsId" : 84,
+    "region" : "경북",
+    "publishDate" : "2026-12-07",
+    "title" : "[기획] 문화는 세계로, 관광은 머무는 곳으로…경북, 글로벌 문화관광 시대를 열다",
+    "summary" : "",
+    "oneLine" : "경북이 세계 문화관광 시대를 준비하고 있습니다.",
+    "source" : "에너지경제신문",
+    "url" : "https://news.google.com/rss/articles/CBMiW0FVX3lxTE40NFYycmFNcGlZQlNmaWxEQS1kbTVpQUJRdDIwUHUwdzZpVFAtbWZKREVoZHJjZXZ1V2czMmdFVmo5RWZLWmNMX0N5LWlqNjB1dHZIVEx5dWJyOTQ?oc=5"
+  }, {
+    "newsId" : 63,
+    "region" : "경북",
+    "publishDate" : "2026-12-07",
+    "title" : "2027겨울 경북 미식여행…'문경 농암 배추전과 울릉도 섭국을 아시나요'",
+    "summary" : "",
+    "oneLine" : "경산이 2027년 방문 도시로 선정됐습니다.",
+    "source" : "경북매일",
+    "url" : "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBWOXo3T29RcGhnbWtnUl9LN0QxN0g3dUxjLVVwU2JpTDdHSGtZaUlyUnptUzdWMFU2cWhxR3pjb3VTb3JhN19WUFIzeUxtQVRiOXRKeTN1RkJndw?oc=5"
+  }, {
+    "newsId" : 61,
+    "region" : "경북",
+    "publishDate" : "2026-12-07",
+    "title" : "[경북여행] 경산, 2027년 방문도시 선정…팔공산 갓바위·반곡지 주목",
+    "summary" : "",
+    "oneLine" : "[경북여행] 경산, 2027년 방문도시 선정…팔공산 갓바위·반곡지 주목",
+    "source" : "콜뉴스24",
+    "url" : "https://news.google.com/rss/articles/CBMibEFVX3lxTFBhR0hrbGFrdjN1RkdJU3FGanVFU21YZ1NsVGJXUnBHSXNrQzlGNmNoVmwzaC1NaGNUSi0tRGE1d0xyTG9IOFJid0Z6RzRyWTJVMDJzM3NUMUZ4UFJSY3ZGelNWMXdWTm94SUR4VQ?oc=5"
+  }, {
+    "newsId" : 74,
+    "region" : "제주",
+    "publishDate" : "2026-12-09",
+    "title" : "제주 사려니숲길, 10km 삼나무 숲에서 만나는 겨울의 초록빛",
+    "summary" : "",
+    "oneLine" : "제주는 사려니숲길에서 겨울의 초록빛을 만끽하세요.",
+    "source" : "여행레저신문",
+    "url" : "https://news.google.com/rss/articles/CBMihAFBVV95cUxPZ1FZQnJ3ODl0dnVnVEZQMWZ5Mm1jc09MRWdaVEk5dFgxb0RvdGhiNzZwTkwtZTVNbW9taEVzRlNHaUZNUnR4Zy1YME1qTHpROTcwbm5DRWFaa1VlV3FxQzI1bWJSOUhERDdQSWxVMGtzNmREWm5PRms4NHFQRndRUjUxakg?oc=5"
+  }, {
+    "newsId" : 79,
+    "region" : "제주",
+    "publishDate" : "2026-12-08",
+    "title" : "제주관광협회, '우호교류 20년' 日오키나와 찾아 교육여행 홍보",
+    "summary" : "",
+    "oneLine" : "제주관광협회가 일본 오키나와와 교류를 강화합니다.",
+    "source" : "헤드라인제주",
+    "url" : "https://news.google.com/rss/articles/CBMic0FVX3lxTE5uNV9GZ1hSZG9QYWRnVUxWOGY0TGVwSDdFZUoybHN2OFhVNjNRUEVrblA5TmJlVjZyVlJvMFNwR2thODVLMVBlbjlKNlRhQ1NsMnlWcW9tVFpjNFNhSmNPUnZlZFBqdkczLTlGSW1mcFJqbXc?oc=5"
+  }, {
+    "newsId" : 76,
+    "region" : "제주",
+    "publishDate" : "2026-12-08",
+    "title" : "겨울 제주 여행 유혹…대전서 체험형 관광 홍보 펼쳐",
+    "summary" : "",
+    "oneLine" : "겨울 제주에서 체험형 관광 홍보가 이뤄집니다.",
+    "source" : "시사의창",
+    "url" : "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1PRzBQSGE5Z3BIMnNfYXJBb0tUQm0xUmdJc0pubHhLNUVQOXo0QTJwX1VZV0NfWGltX1UtUVpfVEpmN2pyZnhOS0QyMkRnNVRsN0ZLeA?oc=5"
+  }, {
+    "newsId" : 60,
+    "region" : "제주",
+    "publishDate" : "2026-12-08",
+    "title" : "\"중국인마저 없으면 가게 다 굶어 죽는다\"… 제주 찾은 중국인 관광객 하루 따라가보니",
+    "summary" : "",
+    "oneLine" : "중국인 관광객이 제주 여행의 중요성을 강조했습니다.",
+    "source" : "한국일보",
+    "url" : "https://news.google.com/rss/articles/CBMibkFVX3lxTE1DZzBRa0kzWE1sU0Z1bks2eXJfaDA1cnFmNHVsUUZxV1MxRVBwVVVxaXFJNzNxQnVMZW5VdFBzdl94MHgzNUNteC0tYmxBR00xVDBLV2FMZFpXZHFManBRZTBuS1lUbFFGQ1RyLXd30gFzQVVfeXFMT1EwcFl1YVFjamxCNV9wOGtZQjZXTnRYQnFwdm1Iam1ILWJ6X0tBak95amUwX2JtcFlGX0oycWRfX1lRb3cyQzFLQ1pNT3piSmoxejIzSHlYX3VRam51ckVvYTRCOTI4djdpMFlZOUgxVXpnOA?oc=5"
+  }, {
+    "newsId" : 57,
+    "region" : "제주",
+    "publishDate" : "2026-12-08",
+    "title" : "프랑스 칸으로 간 제주… 세계 럭셔리 여행시장 공략",
+    "summary" : "",
+    "oneLine" : "제주가 프랑스 럭셔리 시장을 겨냥하고 있습니다.",
+    "source" : "서울신문",
+    "url" : "https://news.google.com/rss/articles/CBMia0FVX3lxTE9nN3FKTVZuX2JYWU1xcGEtTDhjMTdGdlJaMV9ic3gxUUlNOFdpT1RqVW9HR081QzRpUmgwVXFkMXFOWDV4Unk1YlAzRVZ2bHRSR214UWpxX1ROWV8yYURrVHY0a0pxQUdGM3VB?oc=5"
+  }, {
+    "newsId" : 43,
+    "region" : "제주",
+    "publishDate" : "2026-12-08",
+    "title" : "계절마다 다시 찾고 싶은 제주…지역과 상생하는 여행",
+    "summary" : "",
+    "oneLine" : "제주는 계절마다 여행하기 좋은 지역으로 알려져 있습니다.",
+    "source" : "노컷뉴스",
+    "url" : "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9QZkJHWDhRTUtqNUd4VlRZUmh6dUpQYjBKTEQxWkdOTkZyLWZCWThVVVhFUy0zWHVtbzgzeUhxVmV0cjhrMjVJenNIMUZSQnBkT1E?oc=5"
+  } ]
+}

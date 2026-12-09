@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.enjoytrip.model.dao.ChargerDao">
+
+  <select id="getCollectedAt" resultType="java.time.LocalDateTime">
+    select collected_at from charger_collect_log where sido_code = #{sidoCode} and gugun_code = #{gugunCode}
+  </select>
+
+  <!-- ==================== 구군 충전소 교체 ==================== -->
+
+  <delete id="deleteStations">
+    delete from ev_charger_station where sido_code = #{sidoCode} and gugun_code = #{gugunCode}
+  </delete>
+
+  <insert id="insertTypeCodes">
+    insert ignore into ev_charger_type (chger_type, type_name) values
+    <foreach collection="codes" item="code" separator=",">(#{code}, '기타')</foreach>
+  </insert>
+
+  <insert id="insertStatusCodes">
+    insert ignore into ev_charger_status (stat, stat_name) values
+    <foreach collection="codes" item="code" separator=",">(#{code}, '상태미확인')</foreach>
+  </insert>
+
+  <!-- 컬럼 길이에 맞춰 자름 (API 값이 가끔 김) -->
+  <insert id="upsertStations">
+    insert into ev_charger_station (stat_id, stat_nm, addr, location, latitude, longitude, use_time,
+                                    busi_nm, busi_call, parking_free, limit_detail, sido_code, gugun_code) values
+    <foreach collection="stations" item="s" separator=",">
+      (#{s.statId}, left(ifnull(#{s.statNm}, ''), 100), left(ifnull(#{s.addr}, ''), 300), left(ifnull(#{s.location}, ''), 300),
+       #{s.lat}, #{s.lng}, left(ifnull(#{s.useTime}, ''), 100), left(ifnull(#{s.busiNm}, ''), 100),
+       left(ifnull(#{s.busiCall}, ''), 30), #{s.parkingFree}, left(ifnull(#{s.limitDetail}, ''), 300), #{sidoCode}, #{gugunCode})
+    </foreach>
+    as new
+    on duplicate key update stat_nm = new.stat_nm, addr = new.addr, location = new.location,
+      latitude = new.latitude, longitude = new.longitude, use_time = new.use_time, busi_nm = new.busi_nm,
+      busi_call = new.busi_call, parking_free = new.parking_free, limit_detail = new.limit_detail,
+      sido_code = new.sido_code, gugun_code = new.gugun_code
+  </insert>
+
+  <delete id="deleteChargers">
+    delete from ev_charger where stat_id in
+    <foreach collection="statIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </delete>
+
+  <insert id="insertChargers">
+    insert into ev_charger (stat_id, chger_id, chger_type, output_kw, stat, stat_upd_dt) values
+    <foreach collection="chargers" item="c" separator=",">
+      (#{c.statId}, left(#{c.chgerId}, 10), #{c.type}, #{c.outputKw,jdbcType=SMALLINT}, #{c.stat}, #{c.statUpdDt,jdbcType=TIMESTAMP})
+    </foreach>
+    as new
+    on duplicate key update chger_type = new.chger_type, output_kw = new.output_kw, stat = new.stat, stat_upd_dt = new.stat_upd_dt
+  </insert>
+
+  <insert id="saveCollectLog">
+    insert into charger_collect_log (sido_code, gugun_code, station_count, collected_at)
+    values (#{sidoCode}, #{gugunCode}, #{stationCount}, now())
+    as new
+    on duplicate key update station_count = new.station_count, collected_at = new.collected_at
+  </insert>
+
+  <!-- ==================== 조회 ==================== -->
+
+  <!-- 충전소 1 : 충전기 N. 충전기는 record 라 생성자로 매핑 (idArg 로 충전기 구분) -->
+  <resultMap id="chargerMap" type="com.ssafy.enjoytrip.model.dto.ChargerStationDto$Charger">
+    <constructor>
+      <idArg column="chger_id" javaType="string" />
+      <arg column="chger_type" javaType="string" />
+      <arg column="type_name" javaType="string" />
+      <arg column="stat" javaType="string" />
+      <arg column="stat_name" javaType="string" />
+      <arg column="output_text" javaType="string" />
+      <arg column="stat_upd_text" javaType="string" />
+    </constructor>
+  </resultMap>
+
+  <resultMap id="stationMap" type="ChargerStationDto">
+    <id property="statId" column="stat_id" />
+    <result property="statNm" column="stat_nm" />
+    <result property="addr" column="addr" />
+    <result property="location" column="location" />
+    <result property="lat" column="latitude" />
+    <result property="lng" column="longitude" />
+    <result property="useTime" column="use_time" />
+    <result property="busiNm" column="busi_nm" />
+    <result property="busiCall" column="busi_call" />
+    <result property="parkingFree" column="parking_free" />
+    <result property="limitDetail" column="limit_detail" />
+    <collection property="chargers" resultMap="chargerMap" />
+  </resultMap>
+
+  <select id="listStations" resultMap="stationMap">
+    select s.stat_id, s.stat_nm, s.addr, s.location, s.latitude, s.longitude, s.use_time, s.busi_nm, s.busi_call,
+           s.parking_free, s.limit_detail,
+           c.chger_id, c.chger_type, t.type_name, c.stat, st.stat_name,
+           ifnull(cast(c.output_kw as char), '') as output_text,
+           ifnull(date_format(c.stat_upd_dt, '%Y-%m-%d %H:%i'), '') as stat_upd_text
+    from ev_charger_station s
+    join ev_charger c on c.stat_id = s.stat_id
+    join ev_charger_type t on t.chger_type = c.chger_type
+    join ev_charger_status st on st.stat = c.stat
+    where s.sido_code = #{sidoCode} and s.gugun_code = #{gugunCode}
+    order by s.stat_id, c.chger_id
+  </select>
+
+  <select id="listPlanRegions" resultType="RegionDto">
+    select distinct sido_code as code, gugun_code as name
+    from v_trip_plan_place
+    where plan_id = #{planId} and sido_code is not null and gugun_code is not null
+  </select>
+
+  <resultMap id="routeChargerMap" type="RouteChargerDto">
+    <constructor>
+      <arg column="seq" javaType="_int" />
+      <arg column="place_title" javaType="string" />
+      <arg column="stat_id" javaType="string" />
+      <arg column="stat_nm" javaType="string" />
+      <arg column="addr" javaType="string" />
+      <arg column="latitude" javaType="_double" />
+      <arg column="longitude" javaType="_double" />
+      <arg column="busi_nm" javaType="string" />
+      <arg column="distance" javaType="_int" />
+      <arg column="total" javaType="_int" />
+      <arg column="available" javaType="_int" />
+      <arg column="max_output" javaType="java.lang.Integer" />
+    </constructor>
+  </resultMap>
+
+  <!--
+    ① 여행지 좌표 ± 반경의 사각형으로 충전소 후보를 좁히고 (idx_station_location)
+    ② ST_Distance_Sphere 로 실제 거리 계산, ③ ROW_NUMBER() 로 여행지마다 perPlace 곳만 (충전 가능한 곳 먼저)
+  -->
+  <select id="findNearPlan" resultMap="routeChargerMap">
+    with near as (
+      select pp.seq, pp.title as place_title, s.stat_id, s.stat_nm, s.addr, s.latitude, s.longitude, s.busi_nm,
+             round(st_distance_sphere(point(pp.longitude, pp.latitude), point(s.longitude, s.latitude))) as distance,
+             count(*) as total, sum(c.stat = '2') as available, max(c.output_kw) as max_output
+      from v_trip_plan_place pp
+      join ev_charger_station s
+        on s.latitude between pp.latitude - #{dLat} and pp.latitude + #{dLat}
+       and s.longitude between pp.longitude - #{dLng} and pp.longitude + #{dLng}
+      join ev_charger c on c.stat_id = s.stat_id
+      where pp.plan_id = #{planId}
+      group by pp.seq, pp.title, pp.latitude, pp.longitude,
+               s.stat_id, s.stat_nm, s.addr, s.latitude, s.longitude, s.busi_nm
+    ),
+    ranked as (
+      select near.*, row_number() over (partition by seq order by available &gt; 0 desc, distance) as rn
+      from near
+      where distance &lt;= #{radius}
+    )
+    select * from ranked where rn &lt;= #{perPlace} order by seq, rn
+  </select>
+</mapper>
