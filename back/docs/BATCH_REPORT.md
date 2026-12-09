@@ -3,7 +3,13 @@
 주제: **EnjoyTrip 여행 뉴스 데일리 리포트** - 지역별 여행 뉴스를 매일 수집하고, 생성형 AI로 요약·번역해 PDF 리포트로 만드는 배치
 
 이 문서의 숫자는 2026-12-09에 실제로 Job을 돌린 결과입니다. (Google 뉴스 RSS, 수업 GMS `gpt-4o-mini`)
-결과물 예시는 [`docs/batch/`](batch/)에 있습니다: PDF [enjoytrip-news-20261209-2.pdf](batch/enjoytrip-news-20261209-2.pdf), 데이터셋 [enjoytrip-news-20261209-2.json](batch/enjoytrip-news-20261209-2.json)
+결과물 예시는 [`docs/batch/`](batch/)에 있습니다.
+
+| 파일 | 내용 |
+| --- | --- |
+| [enjoytrip-news-20261209-2.pdf](batch/enjoytrip-news-20261209-2.pdf) | 배치가 만든 PDF 리포트 (Job #2, 스케줄러 실행) |
+| [enjoytrip-news-20261209-2.json](batch/enjoytrip-news-20261209-2.json) | 그 리포트에 담은 기사 32건과 AI 요약 · 번역 결과 |
+| [enjoytrip-news-dataset-20261209.csv](batch/enjoytrip-news-dataset-20261209.csv) | 배치가 수집해 DB(`news`)에 저장한 기사 전체 72건 (2회 실행 × 36건, 지역마다 12건) |
 
 ## 목차
 
@@ -70,6 +76,21 @@ ExecutionContext는 `BATCH_STEP_EXECUTION_CONTEXT` / `BATCH_JOB_EXECUTION_CONTEX
 
 전체 22초 중 **AI 호출이 73%**(16초)를 차지했습니다.
 
+### 1.5 PDF 문서 구조 (생성형 AI 초안)
+
+명세 작업 순서 6)에 따라 PDF 구조는 생성형 AI(Claude)에게 초안을 받아 정했습니다. 명세의 예시(Daily Insight Report)처럼 **숫자 요약 → 그래프 → 표** 순서로, 여행자가 위에서부터 읽으면 되도록 구성했습니다.
+
+| 순서 | 구성 | 담는 내용 |
+| --- | --- | --- |
+| 1 | 머리말 | 리포트 제목(AI가 쓴 headline), 기준일 · 생성 시각 · 수집처 |
+| 2 | 숫자 요약 카드 4개 | 담은 기사 수, 지역 수, 이번에 새로 수집한 기사 수, 요약 방식(AI / 규칙) |
+| 3 | 오늘의 요약 | 전체 요약(한국어)과 영어 번역 |
+| 4 | 지역별 기사 수 막대그래프 | 근거가 되는 기사의 양을 지역별로 비교 |
+| 5 | 지역별 절 | 지역 요약, 핵심어 3개, 기사 표(발행일 · 제목(원문 링크) + 한 줄 요약 · 언론사) |
+| 6 | 출처 · 고지 | 기사 출처, AI 요약의 한계, AI를 쓰지 못한 항목이 있으면 그 사유 |
+
+초안을 그대로 쓰지 않고 Openhtmltopdf에 맞게 고쳤습니다. Openhtmltopdf는 CSS flexbox · grid를 지원하지 않아 카드와 막대그래프를 `table`과 너비(%)를 준 `div`로 그렸고, 쪽 번호는 CSS `@page`의 `counter(page)`로 넣었습니다. 한글이 깨지지 않도록 나눔고딕(SIL OFL)을 PDF에 내장했습니다.
+
 ---
 
 ## 2. 데이터 수집 방식
@@ -91,7 +112,7 @@ ExecutionContext는 `BATCH_STEP_EXECUTION_CONTEXT` / `BATCH_JOB_EXECUTION_CONTEX
 
 ### 3.1 입력이 "제목뿐"이었다
 
-이번에 새로 저장한 기사 74건 중 **73건(99%)은 요약문이 비어 있었습니다.** Google 뉴스 RSS의 `description`은 기사 본문이 아니라 제목과 같은 링크 HTML이라, 수집 단계에서 버렸기 때문입니다. 결국 AI는 **기사 제목만 보고** 요약했습니다.
+배치가 두 번 실행되며 저장한 기사 72건은 **모두(100%) 요약문이 비어 있었습니다.** ([수집 데이터셋 CSV](batch/enjoytrip-news-dataset-20261209.csv)의 `summary` 열) Google 뉴스 RSS의 `description`은 기사 본문이 아니라 제목과 같은 링크 HTML이라, 수집 단계에서 버렸기 때문입니다. 결국 AI는 **기사 제목만 보고** 요약했습니다.
 
 그 결과:
 

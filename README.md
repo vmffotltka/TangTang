@@ -16,11 +16,14 @@ PDF 리포트로 만듭니다(F904). Spring Scheduler가 정해진 시각에 자
 | 산출물 (명세서 1.6) | 위치 |
 | --- | --- |
 | 1) 구현 소스코드 | [`back/src/main/java/com/ssafy/enjoytrip/batch/`](back/src/main/java/com/ssafy/enjoytrip/batch/) - config · tasklet · scheduler · ai · pdf · domain · dao 패키지 |
-| 1) 수집한 데이터셋 | [`back/docs/batch/enjoytrip-news-20261209-2.json`](back/docs/batch/enjoytrip-news-20261209-2.json) |
+| 1) 수집한 데이터셋 | [`back/docs/batch/enjoytrip-news-dataset-20261209.csv`](back/docs/batch/enjoytrip-news-dataset-20261209.csv) - 배치가 수집 · 정제해 저장한 기사 72건<br/>[`back/docs/batch/enjoytrip-news-20261209-2.json`](back/docs/batch/enjoytrip-news-20261209-2.json) - PDF 리포트에 담은 기사 32건과 AI 요약 · 번역 결과 |
 | 1) 생성된 PDF 문서 | [`back/docs/batch/enjoytrip-news-20261209-2.pdf`](back/docs/batch/enjoytrip-news-20261209-2.pdf) |
 | 2) 고찰 보고서 | [`back/docs/BATCH_REPORT.md`](back/docs/BATCH_REPORT.md) - 배치 처리 흐름, 데이터 수집 방식, 장점 · 한계, 데이터 품질과 AI 결과, 운영 개선점 |
 | 3) README.md | 이 문서 + [back/README.md의 Spring Batch 절](back/README.md#spring-batch---여행-뉴스-데일리-리포트) (실행 방법 · 기능 설명) |
 | 요구사항 | [`back/docs/REQUIREMENTS.md` 1.6](back/docs/REQUIREMENTS.md#16-여행-뉴스-데일리-리포트-spring-batch-pjt) (F901 ~ F906) |
+| 4) 제출 파일 | `Batch_EnjoyTrip_서울_10_유현서_김보빈.zip` - 이 저장소의 `master`를 그대로 묶은 것 (API 키 파일 `config.properties` 제외) |
+
+팀: 서울 10반 유현서 · 김보빈
 
 ## 배치 구조
 

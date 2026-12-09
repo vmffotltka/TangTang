@@ -24,7 +24,7 @@ Back-End(Spring Boot + MyBatis)는 화면을 그리지 않고 REST API만 제공
 | 산출물 (Spring Batch PJT 1.6) | 위치 |
 | --- | --- |
 | 1) 구현 소스코드 | [`src/main/java/com/ssafy/enjoytrip/batch/`](src/main/java/com/ssafy/enjoytrip/batch/) (config · tasklet · scheduler · ai · pdf · domain · dao) |
-| 1) 수집한 데이터셋 | [`docs/batch/enjoytrip-news-20261209-2.json`](docs/batch/enjoytrip-news-20261209-2.json) (리포트에 담은 기사 32건 + AI 요약) |
+| 1) 수집한 데이터셋 | [`docs/batch/enjoytrip-news-dataset-20261209.csv`](docs/batch/enjoytrip-news-dataset-20261209.csv) (배치가 수집 · 정제해 저장한 기사 72건) · [`docs/batch/enjoytrip-news-20261209-2.json`](docs/batch/enjoytrip-news-20261209-2.json) (리포트에 담은 기사 32건 + AI 요약) |
 | 1) 생성된 PDF 문서 | [`docs/batch/enjoytrip-news-20261209-2.pdf`](docs/batch/enjoytrip-news-20261209-2.pdf) |
 | 2) 고찰 보고서 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) - 배치 처리 흐름, 데이터 수집 방식, 장점·한계, 데이터 품질과 AI 결과, 운영 개선점 |
 | 3) README.md | 이 문서의 [Spring Batch](#spring-batch---여행-뉴스-데일리-리포트) - 개요, 실행 방법, 기능 설명. 요구사항은 [REQUIREMENTS.md 1.6](docs/REQUIREMENTS.md#16-여행-뉴스-데일리-리포트-spring-batch-pjt) |
@@ -185,7 +185,7 @@ flowchart LR
 | F905 자동 실행 | `NewsReportScheduler` - `batch.news-report.cron` (기본 `0 0 7 * * *`, 서울 시간). 관리자 API로도 실행, 동시에 하나만 |
 | F906 고찰 보고서 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) |
 
-결과물 예시: [PDF](docs/batch/enjoytrip-news-20261209-2.pdf) · [데이터셋 JSON](docs/batch/enjoytrip-news-20261209-2.json) (2026-12-09 스케줄러 실행, 기사 601건 수집 → 36건 저장 → 32건 요약, 22초)
+결과물 예시: [PDF](docs/batch/enjoytrip-news-20261209-2.pdf) · [데이터셋 JSON](docs/batch/enjoytrip-news-20261209-2.json) · [수집 데이터셋 CSV](docs/batch/enjoytrip-news-dataset-20261209.csv) (2026-12-09 스케줄러 실행, 기사 601건 수집 → 36건 저장 → 32건 요약, 22초)
 
 ### 실행하기
 
