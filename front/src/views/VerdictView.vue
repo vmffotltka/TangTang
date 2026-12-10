@@ -1,0 +1,147 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import http from '@/api/http'
+import { useAuthStore } from '@/stores/auth'
+import JuryBar from '@/components/JuryBar.vue'
+import CommentSection from '@/components/CommentSection.vue'
+import { formatDate, rulingLabel } from '@/utils/format'
+
+const route = useRoute()
+const auth = useAuthStore()
+const id = route.params.id
+const data = ref(null)
+const mySide = ref(null)
+const tab = ref(0)
+const error = ref('')
+const appealReason = ref('')
+const appealMsg = ref('')
+
+const verdicts = computed(() => [...(data.value?.verdicts || [])].sort((a, b) => b.instance - a.instance))
+const v = computed(() => verdicts.value[tab.value])
+const c = computed(() => data.value?.case)
+const first = computed(() => data.value?.verdicts?.find((x) => x.instance === 1))
+const canAppeal = computed(() => mySide.value && first.value && !data.value.appeal && c.value.status === 'SENTENCED'
+  && first.value.ruling !== 'SETTLE' && first.value.ruling !== mySide.value)
+const traceText = (t) => (typeof t === 'string' ? t : `${t.step}. ${t.tool} - ${t.note}`)
+
+async function load() {
+  try {
+    data.value = await http.get(`/cases/${id}/verdict`)
+    if (auth.loggedIn) mySide.value = (await http.get(`/cases/${id}`)).mySide
+  } catch (e) {
+    error.value = e.message
+  }
+}
+async function appeal() {
+  if (!confirm('항소는 한 번만 할 수 있습니다. 투표가 다시 열리고 2심 판결을 받습니다. 항소할까요?')) return
+  try {
+    await http.post(`/cases/${id}/appeal`, { reason: appealReason.value })
+    appealMsg.value = '항소가 접수되었습니다. 배심원 투표가 다시 열립니다.'
+    await load()
+  } catch (e) {
+    appealMsg.value = e.message
+  }
+}
+onMounted(load)
+</script>
+
+<template>
+  <div class="narrow wide">
+    <p v-if="error" class="error card">{{ error }}</p>
+    <template v-if="v">
+      <div class="page-head center">
+        <p class="eyebrow">S08 · 선고</p>
+        <p class="muted">{{ c.caseNo }} · {{ c.category }}</p>
+        <h1>{{ c.title }}</h1>
+      </div>
+
+      <div v-if="verdicts.length > 1" class="tabs">
+        <button v-for="(x, i) in verdicts" :key="x.instance" :class="{ active: tab === i }" @click="tab = i">{{ x.instance }}심 판결</button>
+      </div>
+
+      <!-- 민심 vs AI -->
+      <section class="versus card">
+        <div><p class="muted small">AI 판사</p><p class="big">{{ rulingLabel(v.ruling) }}</p></div>
+        <div :class="['mark', v.isMatched ? 'same' : 'diff']">{{ v.isMatched ? '일치' : '엇갈림' }}</div>
+        <div><p class="muted small">배심원 민심</p><p class="big">{{ rulingLabel(v.jury.result) || '-' }}</p></div>
+      </section>
+
+      <article class="card document">
+        <p class="center court-name">사소한 분쟁 재판소</p>
+        <h2 class="center">판 결</h2>
+        <p class="center muted small">{{ formatDate(v.createdAt, true) }} 선고 · {{ v.instance }}심</p>
+
+        <p class="label-spaced">주 문</p>
+        <div class="order-box">{{ v.orderText }}</div>
+
+        <p class="label-spaced">이 유</p>
+        <ol class="reasons">
+          <li v-for="(r, i) in v.reasons" :key="i"><b>{{ r.issue }}</b><p>{{ r.judgment }}</p></li>
+        </ol>
+
+        <p class="label-spaced">형 량</p>
+        <p>{{ v.penalty }}</p>
+
+        <p class="label-spaced">배심원 평결</p>
+        <JuryBar :p="v.jury.P" :d="v.jury.D" :s="v.jury.SETTLE" />
+
+        <template v-if="v.citedPrecedents?.length">
+          <p class="label-spaced">인용 판례</p>
+          <p class="row"><span v-for="p in v.citedPrecedents" :key="p" class="badge outline">{{ p }}</span></p>
+        </template>
+
+        <template v-if="v.publicStats?.length">
+          <p class="label-spaced">참고 공공 통계</p>
+          <ul class="small">
+            <li v-for="(s, i) in v.publicStats" :key="i">
+              <a v-if="s.url" :href="s.url" target="_blank" rel="noopener" class="side-p">{{ s.title }}</a><span v-else>{{ s.title }}</span>
+              <span class="muted"> · {{ s.org }} {{ s.period }}</span>
+            </li>
+          </ul>
+        </template>
+
+        <details v-if="v.planner?.length" class="planner">
+          <summary class="small muted">AI 판사가 판결까지 거친 단계 (Planner)</summary>
+          <ol class="small"><li v-for="(t, i) in v.planner" :key="i">{{ traceText(t) }}</li></ol>
+        </details>
+        <p class="muted small disclaimer">이 판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다. AI 판사는 당사자 이름을 가린 채 판단했습니다.</p>
+      </article>
+
+      <section v-if="data.appeal" class="info-box" style="margin-top: 16px">항소 사유: {{ data.appeal.reason }}</section>
+      <section v-if="canAppeal" class="card stack-sm" style="margin-top: 16px">
+        <h3>항소하기</h3>
+        <p class="muted small">진 쪽만 한 번 항소할 수 있습니다. 투표가 다시 열리고, 2심 판사는 1심 판결문을 참고해 다시 판단합니다.</p>
+        <textarea v-model="appealReason" class="textarea" maxlength="300" placeholder="어떤 점이 잘못 판단되었나요?" />
+        <button class="btn seal" :disabled="!appealReason.trim()" @click="appeal">항소장 제출</button>
+      </section>
+      <p v-if="appealMsg" class="info-box" style="margin-top: 12px">{{ appealMsg }}</p>
+
+      <div class="row" style="margin-top: 16px">
+        <RouterLink :to="{ path: `/cases/${id}`, query: { stay: '1' } }" class="btn">변론 기록 · 한 줄 의견 보기</RouterLink>
+        <RouterLink :to="{ path: '/precedents', query: { q: c.title } }" class="btn">비슷한 판례 찾기</RouterLink>
+      </div>
+
+      <section class="card section"><CommentSection target-type="CASE" :target-id="id" title="방청석" /></section>
+    </template>
+    <div v-else-if="!error" class="skeleton" style="min-height: 400px" />
+  </div>
+</template>
+
+<style scoped>
+.wide { width: min(840px, 100% - 32px); }
+.versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; gap: 12px; margin-bottom: 16px; }
+.big { font-family: var(--serif); font-size: 1.5rem; font-weight: 800; }
+.mark { padding: 8px 14px; border-radius: 999px; font-weight: 800; }
+.mark.same { background: var(--green-soft); color: var(--green); }
+.mark.diff { background: var(--seal-soft); color: var(--seal); }
+.document { border-top: 6px double var(--brown); padding: 28px; }
+.court-name { letter-spacing: 0.5em; color: var(--brown); font-weight: 700; font-size: 0.85rem; }
+.document h2 { font-family: var(--serif); font-size: 1.8rem; letter-spacing: 0.6em; margin: 6px 0; }
+.reasons { padding-left: 20px; margin: 0; }
+.reasons li { margin-bottom: 10px; }
+.reasons p { color: var(--ink-2); }
+.planner { margin-top: 20px; }
+.disclaimer { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 560px) { .document { padding: 18px; } .big { font-size: 1.15rem; } }
+</style>

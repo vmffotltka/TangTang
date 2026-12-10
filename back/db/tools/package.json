@@ -1,0 +1,8 @@
+{
+  "name": "court-seed-generator",
+  "private": true,
+  "description": "db/data.sql 생성기 - npm install 후 node generate-data.js ../data.sql",
+  "dependencies": {
+    "bcryptjs": "2.4.3"
+  }
+}

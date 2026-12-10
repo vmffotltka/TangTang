@@ -1,0 +1,162 @@
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import http from '@/api/http'
+import { postStream } from '@/api/sse'
+import { SIDE } from '@/utils/format'
+
+const route = useRoute()
+const router = useRouter()
+const id = route.params.id
+const data = ref(null)
+const messages = ref([])
+const checklist = ref([])
+const input = ref('')
+const streaming = ref(false)
+const drafting = ref(false)
+const error = ref('')
+const box = ref(null)
+let controller = null
+
+const filled = computed(() => checklist.value.filter((c) => c.content).length)
+const open = computed(() => data.value && ['FILED', 'CONSULTING'].includes(data.value.case.status) && !data.value.confirmed)
+
+async function load() {
+  try {
+    data.value = await http.get(`/cases/${id}/consult`)
+    messages.value = data.value.messages.map((m) => ({ role: m.role, content: m.content }))
+    checklist.value = data.value.checklist
+    if (!messages.value.length) {
+      messages.value.push({ role: 'AI', content: `안녕하세요, ${SIDE[data.value.side]} 측을 맡은 AI 변호사입니다. 무슨 일이 있었는지 편하게 말씀해 주세요. 언제 · 누가 · 무엇을 했는지부터 들려주시면 좋습니다.` })
+    }
+    scroll()
+  } catch (e) {
+    error.value = e.message
+  }
+}
+
+function scroll() {
+  nextTick(() => box.value && (box.value.scrollTop = box.value.scrollHeight))
+}
+
+async function send() {
+  const text = input.value.trim()
+  if (!text || streaming.value) return
+  input.value = ''
+  error.value = ''
+  messages.value.push({ role: 'USER', content: text })
+  const reply = { role: 'AI', content: '', typing: true }
+  messages.value.push(reply)
+  const live = messages.value[messages.value.length - 1]
+  streaming.value = true
+  controller = new AbortController()
+  scroll()
+  try {
+    await postStream(`/cases/${id}/consult`, { message: text }, {
+      signal: controller.signal,
+      onEvent(event, payload) {
+        if (event === 'token') {
+          live.content += payload
+          scroll()
+        } else if (event === 'done') {
+          try { checklist.value = JSON.parse(payload).checklist } catch { /* 무시 */ }
+        }
+      },
+    })
+  } catch (e) {
+    if (e.name !== 'AbortError') {
+      error.value = e.message
+      if (!live.content) messages.value.pop()
+    }
+  } finally {
+    live.typing = false
+    streaming.value = false
+  }
+}
+
+async function draft() {
+  drafting.value = true
+  error.value = ''
+  try {
+    await http.post(`/cases/${id}/statement`)
+    router.push(`/cases/${id}/statement`)
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    drafting.value = false
+  }
+}
+
+onMounted(load)
+onBeforeUnmount(() => controller?.abort())
+</script>
+
+<template>
+  <div class="container">
+    <p v-if="error && !data" class="error card">{{ error }}</p>
+    <div v-if="data" class="layout">
+      <section class="card chat">
+        <header class="between chat-head">
+          <div>
+            <p class="muted small">{{ data.case.caseNo }} · {{ SIDE[data.side] }} 측 상담실</p>
+            <h2>{{ data.case.title }}</h2>
+          </div>
+          <RouterLink :to="`/cases/${id}`" class="btn sm">법정 보기</RouterLink>
+        </header>
+        <div ref="box" class="messages" aria-live="polite">
+          <div v-for="(m, i) in messages" :key="i" :class="['msg', m.role === 'USER' ? 'me' : 'ai']">
+            <span class="who">{{ m.role === 'USER' ? '나' : 'AI 변호사' }}</span>
+            <p class="bubble pre">{{ m.content }}<span v-if="m.typing" class="cursor">▍</span></p>
+          </div>
+        </div>
+        <form v-if="open" class="composer" @submit.prevent="send">
+          <textarea v-model="input" class="textarea" rows="2" maxlength="1000" placeholder="있었던 일을 적어 주세요. (Enter 전송, Shift+Enter 줄바꿈)" :disabled="streaming" @keydown.enter.exact.prevent="send" />
+          <button class="btn primary" :disabled="streaming || !input.trim()">{{ streaming ? '답변 중…' : '보내기' }}</button>
+        </form>
+        <p v-else class="info-box">상담 단계가 끝났습니다. <RouterLink :to="`/cases/${id}/statement`" class="side-p">진술서 보기</RouterLink></p>
+        <p v-if="error" class="error">{{ error }}</p>
+      </section>
+
+      <aside class="stack">
+        <div class="card">
+          <h3>사실 체크리스트 <span class="muted small">{{ filled }}/{{ checklist.length }}</span></h3>
+          <p class="muted small">상담 중 AI 변호사가 확인한 사실을 슬롯에 저장합니다.</p>
+          <ul class="slots">
+            <li v-for="s in checklist" :key="s.slot" :class="{ done: s.content }">
+              <b>{{ s.label }}</b>
+              <span>{{ s.content || '아직 확인하지 않음' }}</span>
+            </li>
+          </ul>
+        </div>
+        <div class="card stack-sm">
+          <h3>진술서 작성</h3>
+          <p class="muted small">상담 내용을 바탕으로 AI 변호사가 진술서 초안을 씁니다. 초안은 직접 고칠 수 있습니다.</p>
+          <button class="btn seal block" :disabled="drafting || streaming || !open" @click="draft">{{ drafting ? '작성 중…' : '진술서 초안 만들기' }}</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.layout { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
+.chat { display: flex; flex-direction: column; gap: 14px; min-height: 70vh; }
+.chat-head { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.messages { flex: 1; overflow-y: auto; max-height: 60vh; display: flex; flex-direction: column; gap: 12px; padding: 4px; }
+.msg { display: flex; flex-direction: column; max-width: 82%; }
+.msg.me { align-self: flex-end; align-items: flex-end; }
+.who { font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
+.bubble { padding: 10px 14px; border-radius: 14px; background: var(--paper-2); }
+.me .bubble { background: var(--brown); color: #fff; border-bottom-right-radius: 4px; }
+.ai .bubble { border-bottom-left-radius: 4px; }
+.cursor { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.composer { display: flex; gap: 8px; align-items: flex-end; }
+.composer .textarea { min-height: 56px; }
+.slots { list-style: none; padding: 0; margin: 12px 0 0; }
+.slots li { display: flex; flex-direction: column; padding: 8px 10px; border-left: 3px solid var(--line); margin-bottom: 6px; font-size: 0.9rem; }
+.slots li span { color: var(--muted); }
+.slots li.done { border-color: var(--green); }
+.slots li.done span { color: var(--ink); }
+@media (max-width: 880px) { .layout { grid-template-columns: 1fr; } .msg { max-width: 92%; } }
+</style>
