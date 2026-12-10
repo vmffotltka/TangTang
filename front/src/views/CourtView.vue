@@ -77,17 +77,26 @@ const instruct = () => act(() => http.post(`/cases/${id}/arguments/instruction`,
 async function likeCase(up) {
   if (!auth.loggedIn) return router.push({ name: 'login', query: { redirect: route.fullPath } })
   const next = d.value.myReaction === up ? null : up
-  const res = await http.post(`/cases/${id}/like`, { up: next })
-  d.value.myReaction = next
-  c.value.upCount = res.up
-  c.value.downCount = res.down
+  try {
+    const res = await http.post(`/cases/${id}/like`, { up: next })
+    d.value.myReaction = next
+    c.value.upCount = res.up
+    c.value.downCount = res.down
+  } catch (e) {
+    error.value = e.message
+  }
 }
 async function likeVote(v, up) {
   if (!auth.loggedIn) return router.push({ name: 'login', query: { redirect: route.fullPath } })
-  const res = await http.post(`/votes/${v.voteId}/like`, { up })
-  v.likeCount = res.up
-  v.dislikeCount = res.down
+  try {
+    const res = await http.post(`/votes/${v.voteId}/like`, { up })
+    v.likeCount = res.up
+    v.dislikeCount = res.down
+  } catch (e) {
+    error.value = e.message
+  }
 }
+const isMine = (v) => auth.member && v.memberId === auth.member.memberId
 async function reportCase() {
   const reason = prompt('신고 사유를 적어 주세요.')
   if (!reason) return
@@ -228,8 +237,9 @@ onBeforeUnmount(() => clearInterval(timer))
                   <span>{{ v.nickname }}</span>
                   <span v-if="v.choice" :class="['badge', v.choice === 'P' ? 'blue' : v.choice === 'D' ? 'red' : 'gray']">{{ rulingLabel(v.choice) }}</span>
                   <span class="spacer" />
-                  <button class="btn ghost sm" @click="likeVote(v, true)">👍 {{ v.likeCount }}</button>
-                  <button class="btn ghost sm" @click="likeVote(v, false)">👎 {{ v.dislikeCount }}</button>
+                  <span v-if="isMine(v)" class="badge outline">내 의견</span>
+                  <button class="btn ghost sm" :disabled="isMine(v)" @click="likeVote(v, true)">👍 {{ v.likeCount }}</button>
+                  <button class="btn ghost sm" :disabled="isMine(v)" @click="likeVote(v, false)">👎 {{ v.dislikeCount }}</button>
                 </div>
               </li>
               <li v-if="!votes.length" class="muted small">아직 의견이 없습니다.</li>

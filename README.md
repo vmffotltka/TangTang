@@ -37,6 +37,19 @@
 
 ## 화면
 
+> **시나리오별 전체 화면 44장은 [docs/SCENARIOS.md](docs/SCENARIOS.md)에 있습니다.**
+> 원고 김민지 · 피고 박준호 · 배심원 이도윤 세 사람이 설거지 당번 사건 하나를 접수부터 선고, 항소, 랭킹 정산까지 끌고 가는 과정을 순서대로 찍었고, 관리자와 커뮤니티 화면도 따로 정리했습니다.
+>
+> | 시나리오 | 화면 |
+> |---|---|
+> | 1. 원고 김민지 - 사건 접수부터 진술서까지 | 10 |
+> | 2. 피고 박준호 - 소환장을 받고 변론까지 | 8 |
+> | 3. 배심원 이도윤 - 투표에서 선고와 랭킹까지 | 14 |
+> | 4. 관리자 - 운영과 배치 | 6 |
+> | 5. 커뮤니티와 계정 | 6 |
+
+아래는 주요 화면만 모은 것입니다.
+
 | 메인 | 메인 (모바일) |
 |---|---|
 | ![메인](docs/screenshots/01-home.png) | <img src="docs/screenshots/01-home-mobile.png" width="260" alt="메인 모바일"> |
@@ -85,6 +98,7 @@
 | 간트 차트 | [planning/docs/images/gantt.png](planning/docs/images/gantt.png) |
 | 유스케이스 다이어그램 | [planning/docs/images/usecase.png](planning/docs/images/usecase.png) |
 | 화면 설계 파일 | [planning/docs/화면설계서.pdf](planning/docs/화면설계서.pdf) - 화면 15개 (S01~S15) |
+| 시나리오별 화면 (구현 결과) | [docs/SCENARIOS.md](docs/SCENARIOS.md) - 페르소나 3명 + 관리자 · 커뮤니티, 화면 44장 |
 
 ### Spring Batch (F901 ~ F906)
 
@@ -160,6 +174,8 @@
 └─ docs/
    ├─ BATCH_REPORT.md            Spring Batch 고찰 보고서
    ├─ ALGORITHM_REPORT.md        알고리즘 성능 테스트 결과 보고서
+   ├─ SCENARIOS.md               시나리오별 화면 (원고 · 피고 · 배심원 · 관리자 · 커뮤니티)
+   ├─ scenarios/                 시나리오 캡처 44장
    ├─ batch/                     데이터셋 CSV, 판례집 PDF · JSON, 실행 기록
    └─ screenshots/
 ```
