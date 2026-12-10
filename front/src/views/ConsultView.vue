@@ -19,6 +19,7 @@ const box = ref(null)
 let controller = null
 
 const filled = computed(() => checklist.value.filter((c) => c.content).length)
+const allFilled = computed(() => checklist.value.length > 0 && filled.value === checklist.value.length)
 const open = computed(() => data.value && ['FILED', 'CONSULTING'].includes(data.value.case.status) && !data.value.confirmed)
 
 async function load() {
@@ -95,7 +96,7 @@ onBeforeUnmount(() => controller?.abort())
   <div class="container">
     <p v-if="error && !data" class="error card">{{ error }}</p>
     <div v-if="data" class="layout">
-      <section class="card chat">
+      <section class="card chat enter">
         <header class="between chat-head">
           <div>
             <p class="muted small">{{ data.case.caseNo }} · {{ SIDE[data.side] }} 측 상담실</p>
@@ -105,8 +106,9 @@ onBeforeUnmount(() => controller?.abort())
         </header>
         <div ref="box" class="messages" aria-live="polite">
           <div v-for="(m, i) in messages" :key="i" :class="['msg', m.role === 'USER' ? 'me' : 'ai']">
-            <span class="who">{{ m.role === 'USER' ? '나' : 'AI 변호사' }}</span>
-            <p class="bubble pre">{{ m.content }}<span v-if="m.typing" class="cursor">▍</span></p>
+            <span class="who"><span v-if="m.role !== 'USER'" class="lawyer" aria-hidden="true">변</span>{{ m.role === 'USER' ? '나' : 'AI 변호사' }}</span>
+            <p v-if="m.typing && !m.content" class="bubble typing" aria-label="답변을 쓰는 중"><i /><i /><i /></p>
+            <p v-else class="bubble pre">{{ m.content }}<span v-if="m.typing" class="cursor">▍</span></p>
           </div>
         </div>
         <form v-if="open" class="composer" @submit.prevent="send">
@@ -118,17 +120,18 @@ onBeforeUnmount(() => controller?.abort())
       </section>
 
       <aside class="stack">
-        <div class="card">
-          <h3>사실 체크리스트 <span class="muted small">{{ filled }}/{{ checklist.length }}</span></h3>
+        <div class="card enter" style="--i: 1">
+          <div class="between"><h3>사실 체크리스트</h3><span class="count">{{ filled }}/{{ checklist.length }}</span></div>
+          <div class="meter" aria-hidden="true"><span :style="{ width: (checklist.length ? (filled / checklist.length) * 100 : 0) + '%' }" /></div>
           <p class="muted small">상담 중 AI 변호사가 확인한 사실을 슬롯에 저장합니다.</p>
           <ul class="slots">
             <li v-for="s in checklist" :key="s.slot" :class="{ done: s.content }">
-              <b>{{ s.label }}</b>
-              <span>{{ s.content || '아직 확인하지 않음' }}</span>
+              <span class="check" aria-hidden="true">{{ s.content ? '✓' : '' }}</span>
+              <div><b>{{ s.label }}</b><span>{{ s.content || '아직 확인하지 않음' }}</span></div>
             </li>
           </ul>
         </div>
-        <div class="card stack-sm">
+        <div :class="['card stack-sm enter', { ready: allFilled && open }]" style="--i: 2">
           <h3>진술서 작성</h3>
           <p class="muted small">상담 내용을 바탕으로 AI 변호사가 진술서 초안을 씁니다. 초안은 직접 고칠 수 있습니다.</p>
           <button class="btn seal block" :disabled="drafting || streaming || !open" @click="draft">{{ drafting ? '작성 중…' : '진술서 초안 만들기' }}</button>
@@ -143,7 +146,21 @@ onBeforeUnmount(() => controller?.abort())
 .chat { display: flex; flex-direction: column; gap: 14px; min-height: 70vh; }
 .chat-head { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .messages { flex: 1; overflow-y: auto; max-height: 60vh; display: flex; flex-direction: column; gap: 12px; padding: 4px; }
-.msg { display: flex; flex-direction: column; max-width: 82%; }
+.msg { display: flex; flex-direction: column; max-width: 82%; animation: msg-in 0.42s var(--ease) both; }
+.msg.me { animation-name: msg-in-me; }
+@keyframes msg-in { from { opacity: 0; transform: translate(-10px, 10px) scale(0.98); } }
+@keyframes msg-in-me { from { opacity: 0; transform: translate(10px, 10px) scale(0.98); } }
+.lawyer { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--brown); color: #fff; font-size: 0.65rem; font-weight: 800; margin-right: 5px; vertical-align: -3px; }
+.typing { display: flex; gap: 5px; align-items: center; height: 42px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: dot 1.1s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: 0.15s; }
+.typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-5px); opacity: 1; } }
+.count { font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+.meter { height: 6px; border-radius: 6px; background: var(--paper-2); overflow: hidden; margin: 10px 0 8px; }
+.meter span { display: block; height: 100%; border-radius: 6px; background: var(--green); transition: width 0.8s var(--ease); }
+.ready { border-color: var(--seal); animation: rise var(--slow) var(--ease) both, ready-glow 1.8s ease-out 0.6s infinite; }
+@keyframes ready-glow { 0% { box-shadow: 0 0 0 0 rgba(168, 50, 45, 0.3); } 100% { box-shadow: 0 0 0 12px rgba(168, 50, 45, 0); } }
 .msg.me { align-self: flex-end; align-items: flex-end; }
 .who { font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
 .bubble { padding: 10px 14px; border-radius: 14px; background: var(--paper-2); }
@@ -154,9 +171,12 @@ onBeforeUnmount(() => controller?.abort())
 .composer { display: flex; gap: 8px; align-items: flex-end; }
 .composer .textarea { min-height: 56px; }
 .slots { list-style: none; padding: 0; margin: 12px 0 0; }
-.slots li { display: flex; flex-direction: column; padding: 8px 10px; border-left: 3px solid var(--line); margin-bottom: 6px; font-size: 0.9rem; }
-.slots li span { color: var(--muted); }
-.slots li.done { border-color: var(--green); }
-.slots li.done span { color: var(--ink); }
+.slots li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; font-size: 0.9rem; border-bottom: 1px dashed var(--line); }
+.slots li:last-child { border-bottom: 0; }
+.slots li > div { display: flex; flex-direction: column; }
+.slots li div span { color: var(--muted); }
+.check { flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 0.7rem; font-weight: 900; color: #fff; transition: background var(--mid) ease, border-color var(--mid) ease; }
+.slots li.done .check { background: var(--green); border-color: var(--green); animation: pop 0.45s var(--ease-back); }
+.slots li.done div span { color: var(--ink); }
 @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } .msg { max-width: 92%; } }
 </style>

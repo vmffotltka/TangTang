@@ -76,7 +76,7 @@ onMounted(async () => {
 
 <template>
   <div class="container">
-    <div class="page-head"><p class="eyebrow">S14 · 관리자</p><h1>관리자</h1></div>
+    <div class="page-head"><p class="eyebrow">운영</p><h1>관리자</h1></div>
     <div class="tabs">
       <button :class="{ active: tab === 'dashboard' }" @click="tab = 'dashboard'">대시보드</button>
       <button :class="{ active: tab === 'batch' }" @click="tab = 'batch'">배치 실행</button>

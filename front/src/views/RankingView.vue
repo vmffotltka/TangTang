@@ -18,13 +18,13 @@ onMounted(async () => {
 
 <template>
   <div class="container">
-    <div class="page-head"><p class="eyebrow">S10 · 랭킹</p><h1>랭킹</h1><p>매일 새벽 4시 랭킹 정산 배치가 인기 순위 · 배심원 논리력 · 일치율을 다시 계산합니다.</p></div>
+    <div class="page-head"><p class="eyebrow">순위</p><h1>랭킹</h1><p>매일 새벽 4시 랭킹 정산 배치가 인기 순위 · 배심원 논리력 · 일치율을 다시 계산합니다.</p></div>
     <div class="grid grid-2">
       <section class="card">
         <h2>인기 사건</h2>
         <p class="muted small">흥미로워요 비율의 Wilson score 하한 - 표가 적은 사건이 운으로 1위가 되지 않습니다.</p>
         <ol class="rank">
-          <li v-for="(c, i) in cases" :key="c.caseId">
+          <li v-for="(c, i) in cases" :key="c.caseId" v-reveal="i">
             <span class="no">{{ i + 1 }}</span>
             <RouterLink :to="c.status === 'SENTENCED' ? `/cases/${c.caseId}/verdict` : `/cases/${c.caseId}`" class="spacer">
               <b>{{ c.title }}</b><br /><span class="muted small">{{ c.category }} · 👍 {{ c.upCount }} 👎 {{ c.downCount }}<template v-if="c.ruling"> · {{ rulingLabel(c.ruling) }}</template></span>
@@ -37,7 +37,7 @@ onMounted(async () => {
         <h2>배심원 논리력 (Elo)</h2>
         <p class="muted small">배심원 다수 의견과 같은 표를 던지면 오르고, 다르면 내려갑니다. 의견이 팽팽했던 사건일수록 변동이 큽니다.</p>
         <ol class="rank">
-          <li v-for="(m, i) in jurors" :key="m.memberId">
+          <li v-for="(m, i) in jurors" :key="m.memberId" v-reveal="i">
             <span class="no">{{ i + 1 }}</span><b class="spacer">{{ m.nickname }}</b><span class="score">{{ m.elo }}</span>
           </li>
         </ol>

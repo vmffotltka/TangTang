@@ -36,7 +36,7 @@ async function accept() {
 
 <template>
   <div class="narrow">
-    <div class="page-head"><p class="eyebrow">S04 · 소환장</p><h1>재판에 초대되었습니다</h1></div>
+    <div class="page-head"><p class="eyebrow">소환장</p><h1>재판에 초대되었습니다</h1></div>
     <p v-if="error" class="error card">{{ error }}</p>
     <div v-if="invite" class="card stack summons">
       <p class="muted small">{{ invite.caseNo }} · {{ invite.category }}</p>

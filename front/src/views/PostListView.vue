@@ -29,7 +29,7 @@ function go(patch) {
 <template>
   <div class="container narrow-list">
     <div class="page-head between">
-      <div><p class="eyebrow">{{ k.screen }} · {{ k.title }}</p><h1>{{ k.title }}</h1><p>{{ k.desc }}</p></div>
+      <div><p class="eyebrow">커뮤니티</p><h1>{{ k.title }}</h1><p>{{ k.desc }}</p></div>
       <RouterLink v-if="canWrite" :to="`${k.path}/new`" class="btn primary">{{ kind === 'qna' ? '질문하기' : '글쓰기' }}</RouterLink>
     </div>
 
@@ -41,7 +41,7 @@ function go(patch) {
     </div>
 
     <div v-if="result" class="card flat list">
-      <RouterLink v-for="p in result.items" :key="p[k.idKey]" :to="`${k.path}/${p[k.idKey]}`" class="item">
+      <RouterLink v-for="(p, i) in result.items" :key="p[k.idKey]" v-reveal="i" :to="`${k.path}/${p[k.idKey]}`" class="item">
         <div class="row">
           <span v-if="p.pinned" class="badge red">고정</span>
           <span v-if="kind === 'qna'" :class="['badge', p.status === 'DONE' ? 'green' : 'amber']">{{ p.status === 'DONE' ? '답변 완료' : '답변 대기' }}</span>

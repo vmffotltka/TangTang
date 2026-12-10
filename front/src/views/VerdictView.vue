@@ -50,8 +50,8 @@ onMounted(load)
   <div class="narrow wide">
     <p v-if="error" class="error card">{{ error }}</p>
     <template v-if="v">
-      <div class="page-head center">
-        <p class="eyebrow">S08 · 선고</p>
+      <div class="page-head center enter">
+        <p class="eyebrow">선 고</p>
         <p class="muted">{{ c.caseNo }} · {{ c.category }}</p>
         <h1>{{ c.title }}</h1>
       </div>
@@ -61,13 +61,15 @@ onMounted(load)
       </div>
 
       <!-- 민심 vs AI -->
-      <section class="versus card">
-        <div><p class="muted small">AI 판사</p><p class="big">{{ rulingLabel(v.ruling) }}</p></div>
-        <div :class="['mark', v.isMatched ? 'same' : 'diff']">{{ v.isMatched ? '일치' : '엇갈림' }}</div>
-        <div><p class="muted small">배심원 민심</p><p class="big">{{ rulingLabel(v.jury.result) || '-' }}</p></div>
+      <section :key="'vs' + v.instance" class="versus card">
+        <div class="side enter" style="--i: 2"><p class="muted small">AI 판사</p><p class="big">{{ rulingLabel(v.ruling) }}</p></div>
+        <div class="mark-wrap"><span :class="['stamp round', { green: v.isMatched }]">{{ v.isMatched ? '일치' : '엇갈림' }}</span></div>
+        <div class="side enter" style="--i: 5"><p class="muted small">배심원 민심</p><p class="big">{{ rulingLabel(v.jury.result) || '-' }}</p></div>
       </section>
+      <p :key="'msg' + v.instance" class="center verdict-msg enter" style="--i: 9">{{ v.isMatched ? 'AI 판사와 배심원이 같은 결론을 냈습니다.' : '민심과 법리가 엇갈린 사건입니다.' }}</p>
 
-      <article class="card document">
+      <article :key="'doc' + v.instance" v-reveal class="card document">
+        <span class="doc-seal" aria-hidden="true">판</span>
         <p class="center court-name">사소한 분쟁 재판소</p>
         <h2 class="center">판 결</h2>
         <p class="center muted small">{{ formatDate(v.createdAt, true) }} 선고 · {{ v.instance }}심</p>
@@ -130,12 +132,17 @@ onMounted(load)
 
 <style scoped>
 .wide { width: min(840px, 100% - 32px); }
-.versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; gap: 12px; margin-bottom: 16px; }
-.big { font-family: var(--serif); font-size: 1.5rem; font-weight: 800; }
-.mark { padding: 8px 14px; border-radius: 999px; font-weight: 800; }
-.mark.same { background: var(--green-soft); color: var(--green); }
-.mark.diff { background: var(--seal-soft); color: var(--seal); }
-.document { border-top: 6px double var(--brown); padding: 28px; }
+.versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; gap: 12px; padding: 26px 18px; margin-bottom: 10px; }
+.big { font-family: var(--serif); font-size: 1.7rem; font-weight: 900; margin-top: 2px; }
+.mark-wrap { width: 92px; display: grid; place-items: center; }
+.mark-wrap .stamp { animation-delay: 0.85s; background: rgba(255, 255, 255, 0.6); }
+.verdict-msg { color: var(--ink-2); font-weight: 650; margin-bottom: 18px; }
+.document { position: relative; border-top: 6px double var(--brown); padding: 32px 30px; }
+.doc-seal { position: absolute; top: 22px; right: 26px; width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--seal); color: var(--seal); display: grid; place-items: center; font-family: var(--serif); font-weight: 900; font-size: 1.4rem; opacity: 0; transform: rotate(-12deg) scale(2); mix-blend-mode: multiply; }
+.document.is-in .doc-seal, .document:not(.reveal) .doc-seal { animation: stamp 0.55s var(--ease-back) 0.5s forwards; }
+.document :deep(.order-box) { position: relative; overflow: hidden; }
+.document.is-in :deep(.order-box)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(168, 50, 45, 0.12) 50%, transparent 70%); transform: translateX(-100%); animation: sweep 1.1s var(--ease) 0.9s; }
+@keyframes sweep { to { transform: translateX(100%); } }
 .court-name { letter-spacing: 0.5em; color: var(--brown); font-weight: 700; font-size: 0.85rem; }
 .document h2 { font-family: var(--serif); font-size: 1.8rem; letter-spacing: 0.6em; margin: 6px 0; }
 .reasons { padding-left: 20px; margin: 0; }
@@ -143,5 +150,5 @@ onMounted(load)
 .reasons p { color: var(--ink-2); }
 .planner { margin-top: 20px; }
 .disclaimer { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
-@media (max-width: 560px) { .document { padding: 18px; } .big { font-size: 1.15rem; } }
+@media (max-width: 560px) { .document { padding: 20px 18px; } .big { font-size: 1.2rem; } .mark-wrap { width: 76px; } .mark-wrap .stamp.round { width: 64px; height: 64px; font-size: 0.9rem; } .doc-seal { width: 44px; height: 44px; font-size: 1.1rem; top: 16px; right: 16px; } }
 </style>

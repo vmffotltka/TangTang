@@ -35,7 +35,7 @@ async function save() {
 
 <template>
   <div class="narrow">
-    <div class="page-head"><p class="eyebrow">{{ k.screen }} · {{ k.title }}</p><h1>{{ id ? '글 수정' : kind === 'qna' ? '질문하기' : '글쓰기' }}</h1></div>
+    <div class="page-head"><p class="eyebrow">{{ k.title }}</p><h1>{{ id ? '글 수정' : kind === 'qna' ? '질문하기' : '글쓰기' }}</h1></div>
     <form class="card stack" @submit.prevent="save">
       <label class="field"><span>제목</span><input v-model="form.title" class="input" maxlength="100" required /></label>
       <label class="field"><span>내용</span><textarea v-model="form.content" class="textarea" rows="12" maxlength="5000" required /><small>실명 · 연락처는 자동으로 가려집니다.</small></label>

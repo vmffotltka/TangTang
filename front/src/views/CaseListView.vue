@@ -36,7 +36,7 @@ onMounted(load)
 
 <template>
   <div class="container">
-    <div class="page-head"><p class="eyebrow">S09 · 사건 목록</p><h1>사건 목록</h1><p>진행 중인 재판을 방청하고, 심리 중인 사건에 배심원으로 투표하세요.</p></div>
+    <div class="page-head"><p class="eyebrow">사건</p><h1>사건 목록</h1><p>진행 중인 재판을 방청하고, 심리 중인 사건에 배심원으로 투표하세요.</p></div>
 
     <form class="card filters" @submit.prevent="apply({ q: f.q })">
       <div class="row">
@@ -62,7 +62,7 @@ onMounted(load)
     <p v-if="error" class="error">{{ error }}</p>
     <template v-if="result">
       <p class="muted small" style="margin: 16px 0 10px">{{ result.total }}건</p>
-      <div v-if="result.items.length" class="grid grid-3"><CaseCard v-for="c in result.items" :key="c.caseId" :c="c" /></div>
+      <div v-if="result.items.length" class="grid grid-3"><CaseCard v-for="(c, i) in result.items" :key="c.caseId" v-reveal="i" :c="c" /></div>
       <p v-else class="empty">조건에 맞는 사건이 없습니다.</p>
       <Pagination :page="result.page" :size="result.size" :total="result.total" @change="(p) => apply({ page: p })" />
     </template>

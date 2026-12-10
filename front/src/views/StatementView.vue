@@ -74,7 +74,7 @@ onMounted(load)
     <p v-if="error && !data" class="error card">{{ error }}</p>
     <template v-if="data">
       <div class="page-head">
-        <p class="eyebrow">S06 · 진술서</p>
+        <p class="eyebrow">진술서</p>
         <h1>{{ SIDE[data.side] }} 진술서</h1>
         <p>{{ data.case.caseNo }} · {{ data.case.title }}</p>
       </div>

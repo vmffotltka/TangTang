@@ -63,7 +63,7 @@ onMounted(load)
 <template>
   <div class="container">
     <template v-if="page">
-      <div class="page-head"><p class="eyebrow">S11 · 마이페이지</p><h1>{{ page.member.nickname }}</h1><p>{{ page.member.email }} · 가입 {{ formatDate(page.member.createdAt) }}</p></div>
+      <div class="page-head"><p class="eyebrow">마이페이지</p><h1>{{ page.member.nickname }}</h1><p>{{ page.member.email }} · 가입 {{ formatDate(page.member.createdAt) }}</p></div>
       <div class="grid stats">
         <div class="card center"><p class="muted small">배심원 논리력</p><p class="num">{{ page.member.elo }}</p></div>
         <div class="card center"><p class="muted small">배심원 적중</p><p class="num">{{ percent(page.jury.matched, page.jury.total) }}%</p><p class="muted small">{{ page.jury.total }}건 중 {{ page.jury.matched }}건</p></div>
@@ -77,7 +77,7 @@ onMounted(load)
       </div>
 
       <div v-if="tab === 'cases'">
-        <div v-if="page.cases.length" class="grid grid-3"><CaseCard v-for="c in page.cases" :key="c.caseId" :c="c" /></div>
+        <div v-if="page.cases.length" class="grid grid-3"><CaseCard v-for="(c, i) in page.cases" :key="c.caseId" v-reveal="i" :c="c" /></div>
         <p v-else class="empty">아직 접수하거나 응한 사건이 없습니다. <RouterLink to="/cases/new" class="side-p">사건 접수하기</RouterLink></p>
       </div>
 
