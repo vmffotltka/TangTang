@@ -31,6 +31,14 @@
 | 고찰 보고서 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) - 배치 처리 흐름, 데이터 수집 방식, 장점 · 한계, F906 데이터 품질과 AI 결과, 운영 개선 |
 | README | 이 문서 - 프로젝트 개요, 실행 방법, 전체 기능 |
 
+### 알고리즘
+
+| 산출물 | 위치 |
+|---|---|
+| 알고리즘 적용 기획서 (4건) | [planning/docs/기획서.pdf](planning/docs/기획서.pdf) 9장 |
+| 구현 소스 | [back/src/main/java/com/ssafy/court/algorithm](back/src/main/java/com/ssafy/court/algorithm) |
+| 성능 테스트 · 결과 보고서 | [docs/ALGORITHM_REPORT.md](docs/ALGORITHM_REPORT.md) - 더미 1천 ~ 10만 건으로 Big-O 확인, 정확도 · 순위 비교 |
+
 ## 프로젝트 개요
 
 사건을 접수하면 상대방에게 초대 링크가 갑니다. 양측은 각자의 AI 변호사와 상담해 진술서를 만들고, AI 변호사들이 3라운드(모두진술 · 반박 · 최종변론) 변론을 합니다. 변론이 끝나면 다른 사용자들이 배심원으로 블라인드 투표를 하고, AI 판사가 당사자 이름을 가린 채 쟁점을 나누어 판결문을 씁니다. 선고 화면에서는 AI 판결과 배심원 민심을 나란히 보여 줍니다.
@@ -80,6 +88,7 @@ Spring Batch 는 "사람의 요청 없이 정해진 때에 돌아야 하는 일"
 ├─ planning/                     프로젝트 기획 산출물 (기획서, 요구사항, WBS, 간트 차트, 유스케이스, 화면 설계서)
 └─ docs/
    ├─ BATCH_REPORT.md            Spring Batch 고찰 보고서
+   ├─ ALGORITHM_REPORT.md        알고리즘 성능 테스트 결과 보고서
    ├─ batch/                     데이터셋 CSV, 판례집 PDF · JSON, 실행 기록
    └─ screenshots/
 ```
@@ -150,7 +159,7 @@ curl -X POST "localhost:8080/api/admin/batch/weeklyReportJob/run?date=2026-11-30
 ### 7. 테스트
 
 ```bash
-cd back && ./mvnw test          # 알고리즘 4종(AlgorithmTest), 뉴스 가공 규칙(NewsRulesTest)
+cd back && ./mvnw test          # 알고리즘 4종(AlgorithmTest), 알고리즘 성능(AlgorithmPerformanceTest), 뉴스 가공 규칙(NewsRulesTest)
 ```
 
 ## Spring Batch 구현
@@ -217,6 +226,8 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 | Elo (K=32, 사건 난이도 = 1500 + 400(1 - \|2p - 1\|)) | 배심원 논리력 - 배심원 다수 의견과 같은 표를 던지면 오르고 다르면 내려감. 의견이 팽팽했던 사건일수록 난이도가 높게 잡힘 |
 | TF-IDF + 코사인 유사도 + 최소 힙 top-k | 판례 검색, 판사 searchPrecedents Tool |
 | 층화 무작위 추출 (5:3:2, Fisher-Yates) | 메인의 "배심원을 기다리는 사건" - 투표가 적은 사건도 노출 |
+
+더미 데이터로 잰 성능과 효과(예: Wilson 상위 20건에 표 10개 미만 사건 0건, 새 사건이 첫 10표까지 걸리는 시간)는 [알고리즘 결과 보고서](docs/ALGORITHM_REPORT.md)에 있습니다.
 
 ## 화면
 
