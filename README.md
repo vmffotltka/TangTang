@@ -1,13 +1,28 @@
 # 사소한 분쟁 재판소
 
 > 탕수육 소스, 더치페이, 카톡 읽씹 같은 사소한 다툼을 AI 변호사 · 배심원 · AI 판사가 재판으로 가려 주는 서비스
-> SSAFY 최종 관통 프로젝트 · Spring Batch 과제(F901 ~ F906) 결과물
+> SSAFY 16기 최종 관통 프로젝트 · 팀 유현서, 김보빈
 
 ![메인 화면](docs/screenshots/01-home.png)
 
-## 제출물
+## 산출물
 
-| 제출물 | 위치 |
+### 프로젝트 기획 (8회차)
+
+기획 산출물은 [planning/](planning/) 폴더에 모았습니다. 자세한 안내는 [planning/README.md](planning/README.md)에 있습니다.
+
+| 산출물 | 위치 |
+|---|---|
+| 기획서 (14장, 22쪽) | [planning/docs/기획서.pdf](planning/docs/기획서.pdf) |
+| 요구사항 명세서 · 페르소나 · 시나리오 | [planning/docs/요구사항-명세서.md](planning/docs/요구사항-명세서.md) - 기능 29, 비기능 11 |
+| WBS | [planning/docs/WBS.md](planning/docs/WBS.md) |
+| 간트 차트 | [planning/docs/images/gantt.png](planning/docs/images/gantt.png) |
+| 유스케이스 다이어그램 | [planning/docs/images/usecase.png](planning/docs/images/usecase.png) |
+| 화면 설계 파일 | [planning/docs/화면설계서.pdf](planning/docs/화면설계서.pdf) - 화면 15개 (S01~S15) |
+
+### Spring Batch (F901 ~ F906)
+
+| 산출물 | 위치 |
 |---|---|
 | Spring Batch 전체 소스 | [back/src/main/java/com/ssafy/court/batch](back/src/main/java/com/ssafy/court/batch) (config · tasklet · scheduler · pdf · ai · domain · dao) |
 | 수집한 데이터셋 | [docs/batch/news-dataset-20261209.csv](docs/batch/news-dataset-20261209.csv) - 2026-12-09 사회면 기사 369건과 가공 결과 |
@@ -62,8 +77,9 @@ Spring Batch 는 "사람의 요청 없이 정해진 때에 돌아야 하는 일"
 │     ├─ controller/ · service/ · dao/ · domain/
 │     └─ external/               KOSIS, NAVER 검색
 ├─ front/                        Vue 3 (포트 5173, /api → 8080 프록시)
+├─ planning/                     프로젝트 기획 산출물 (기획서, 요구사항, WBS, 간트 차트, 유스케이스, 화면 설계서)
 └─ docs/
-   ├─ BATCH_REPORT.md            고찰 보고서
+   ├─ BATCH_REPORT.md            Spring Batch 고찰 보고서
    ├─ batch/                     데이터셋 CSV, 판례집 PDF · JSON, 실행 기록
    └─ screenshots/
 ```
@@ -210,7 +226,7 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 | **선고 - AI vs 민심** | **관리자 - 배치 실행 기록** |
 | ![선고](docs/screenshots/08-verdict.png) | ![관리자](docs/screenshots/14-admin-dashboard.png) |
 
-나머지 화면: [docs/screenshots](docs/screenshots)
+나머지 화면: [docs/screenshots](docs/screenshots) · 화면 15개 전체와 화면별 구성: [화면 설계서](planning/docs/화면설계서.pdf)
 
 ## 알려 둘 점
 
