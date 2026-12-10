@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import GavelMark from '@/components/GavelMark.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -39,9 +40,9 @@ async function logout() {
 <template>
   <header :class="['header', { scrolled }]">
     <div class="container bar">
-      <RouterLink to="/" class="brand" aria-label="사소한 분쟁 재판소 홈">
-        <span class="brand-seal" aria-hidden="true">판</span>
-        <span class="name">사소한 분쟁 재판소</span>
+      <RouterLink to="/" class="brand gavel-host" aria-label="탕탕 홈">
+        <span class="brand-mark"><GavelMark /></span>
+        <span class="name">탕탕<small>사소한 분쟁 재판소</small></span>
       </RouterLink>
 
       <button :class="['btn ghost menu', { open }]" :aria-expanded="open" aria-label="메뉴" @click="open = !open">
@@ -76,9 +77,9 @@ async function logout() {
 .header.scrolled { border-bottom-color: var(--line); box-shadow: 0 4px 20px rgba(43, 33, 26, 0.06); }
 .bar { display: flex; align-items: center; gap: 22px; min-height: 66px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; }
-.brand-seal { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--seal); color: var(--seal); display: grid; place-items: center; font-family: var(--serif); font-weight: 900; transition: transform var(--mid) var(--ease-back); }
-.brand:hover .brand-seal { transform: rotate(-12deg) scale(1.06); }
-.name { font-family: var(--serif); font-size: 1.08rem; font-weight: 800; white-space: nowrap; }
+.brand-mark { width: 38px; height: 38px; flex: none; border-radius: 11px; background: var(--seal); color: var(--gold-2); padding: 6px; box-shadow: 0 3px 10px rgba(168, 50, 45, 0.28); --band: rgba(36, 27, 21, 0.35); }
+.name { display: flex; flex-direction: column; font-family: var(--serif); font-size: 1.42rem; font-weight: 900; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
+.name small { font-family: var(--sans); font-size: 0.66rem; font-weight: 650; letter-spacing: 0.06em; color: var(--muted); margin-top: 4px; }
 .nav { display: flex; align-items: center; gap: 2px; flex: 1; }
 .nav > * { flex: none; }
 .nav > .spacer { flex: 1; }

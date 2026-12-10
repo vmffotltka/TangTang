@@ -1,4 +1,5 @@
 <script setup>
+import GavelMark from '@/components/GavelMark.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import http from '@/api/http'
@@ -63,14 +64,17 @@ onMounted(load)
       <!-- 민심 vs AI -->
       <section :key="'vs' + v.instance" class="versus card">
         <div class="side enter" style="--i: 2"><p class="muted small">AI 판사</p><p class="big">{{ rulingLabel(v.ruling) }}</p></div>
-        <div class="mark-wrap"><span :class="['stamp round', { green: v.isMatched }]">{{ v.isMatched ? '일치' : '엇갈림' }}</span></div>
+        <div class="mark-wrap">
+          <span class="v-gavel"><GavelMark strike /></span>
+          <span class="bang b1" aria-hidden="true">탕!</span><span class="bang b2" aria-hidden="true">탕!</span>
+          <span :class="['stamp round', { green: v.isMatched }]">{{ v.isMatched ? '일치' : '엇갈림' }}</span></div>
         <div class="side enter" style="--i: 5"><p class="muted small">배심원 민심</p><p class="big">{{ rulingLabel(v.jury.result) || '-' }}</p></div>
       </section>
       <p :key="'msg' + v.instance" class="center verdict-msg enter" style="--i: 9">{{ v.isMatched ? 'AI 판사와 배심원이 같은 결론을 냈습니다.' : '민심과 법리가 엇갈린 사건입니다.' }}</p>
 
       <article :key="'doc' + v.instance" v-reveal class="card document">
         <span class="doc-seal" aria-hidden="true">판</span>
-        <p class="center court-name">사소한 분쟁 재판소</p>
+        <p class="center court-name">탕탕 재판소</p>
         <h2 class="center">판 결</h2>
         <p class="center muted small">{{ formatDate(v.createdAt, true) }} 선고 · {{ v.instance }}심</p>
 
@@ -132,10 +136,18 @@ onMounted(load)
 
 <style scoped>
 .wide { width: min(840px, 100% - 32px); }
-.versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; gap: 12px; padding: 26px 18px; margin-bottom: 10px; }
+/* 선고 순간 - 어두운 법정에서 의사봉 "탕탕" 뒤에 도장이 찍힙니다 */
+.versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; gap: 12px; padding: 30px 18px 28px; margin-bottom: 10px; color: #fffaf2; border-color: transparent;
+  background: radial-gradient(360px 200px at 50% 0%, rgba(244, 195, 90, 0.2), transparent 70%), linear-gradient(160deg, var(--night-2), var(--night)); box-shadow: 0 18px 44px -20px rgba(34, 26, 20, 0.6); }
+.versus .muted { color: rgba(246, 239, 228, 0.58); }
 .big { font-family: var(--serif); font-size: 1.7rem; font-weight: 900; margin-top: 2px; }
-.mark-wrap { width: 92px; display: grid; place-items: center; }
-.mark-wrap .stamp { animation-delay: 0.85s; background: rgba(255, 255, 255, 0.6); }
+.mark-wrap { position: relative; width: 92px; display: grid; place-items: center; gap: 6px; }
+.v-gavel { width: 40px; height: 40px; color: var(--gold-2); --band: rgba(34, 26, 20, 0.4); }
+.v-gavel :deep(.gavel) { animation-delay: 0.3s !important; }
+.mark-wrap .stamp { animation-delay: 0.85s; background: #fbf7f0; mix-blend-mode: normal; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.bang { position: absolute; top: 0; left: 4px; font-family: var(--serif); font-weight: 900; font-size: 0.95rem; color: var(--gold-2); opacity: 0; pointer-events: none; animation: bang 0.7s var(--ease) both 0.42s; }
+.bang.b2 { left: auto; right: 2px; top: -8px; animation-delay: 0.62s; }
+@keyframes bang { 0% { opacity: 0; transform: translateY(6px) scale(0.6); } 30% { opacity: 1; transform: translateY(-8px) scale(1.12); } 100% { opacity: 0; transform: translateY(-22px) scale(1); } }
 .verdict-msg { color: var(--ink-2); font-weight: 650; margin-bottom: 18px; }
 .document { position: relative; border-top: 6px double var(--brown); padding: 32px 30px; }
 .doc-seal { position: absolute; top: 22px; right: 26px; width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--seal); color: var(--seal); display: grid; place-items: center; font-family: var(--serif); font-weight: 900; font-size: 1.4rem; opacity: 0; transform: rotate(-12deg) scale(2); mix-blend-mode: multiply; }
@@ -150,5 +162,5 @@ onMounted(load)
 .reasons p { color: var(--ink-2); }
 .planner { margin-top: 20px; }
 .disclaimer { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
-@media (max-width: 560px) { .document { padding: 20px 18px; } .big { font-size: 1.2rem; } .mark-wrap { width: 76px; } .mark-wrap .stamp.round { width: 64px; height: 64px; font-size: 0.9rem; } .doc-seal { width: 44px; height: 44px; font-size: 1.1rem; top: 16px; right: 16px; } }
+@media (max-width: 560px) { .document { padding: 20px 18px; } .big { font-size: 1.2rem; } .mark-wrap { width: 76px; } .v-gavel { width: 32px; height: 32px; } .mark-wrap .stamp.round { width: 64px; height: 64px; font-size: 0.9rem; } .doc-seal { width: 44px; height: 44px; font-size: 1.1rem; top: 16px; right: 16px; } }
 </style>

@@ -70,7 +70,7 @@ public class WeeklyReportPdfRenderer {
 		StringBuilder h = new StringBuilder();
 		h.append("<html><head><meta charset='UTF-8'/><style>").append(CSS).append("</style></head><body>");
 		// 표지
-		h.append("<div class='cover'><div class='seal'>판</div><p class='org'>사소한 분쟁 재판소</p>")
+		h.append("<div class='cover'><div class='seal'>판</div><p class='org'>탕탕 · 사소한 분쟁 재판소</p>")
 				.append("<h1>주간 판례집</h1><p class='issue'>").append(weekStart.getYear()).append("년 제").append(issueNo).append("호</p>")
 				.append("<p class='period'>선고 기간 ").append(weekStart.format(DATE)).append(" ~ ").append(weekStart.plusDays(6).format(DATE)).append("</p>")
 				.append("<p class='meta'>수록 사건 ").append(cases.size()).append("건 · 발행 ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy. M. d. HH:mm")))
@@ -106,7 +106,7 @@ public class WeeklyReportPdfRenderer {
 			if (!cited.isEmpty()) h.append("<p class='cited'>인용 판례: ").append(esc(String.join(", ", cited))).append("</p>");
 			h.append("</div>");
 		}
-		h.append("<p class='footer-note'>이 판례집은 사소한 분쟁 재판소의 시뮬레이션 판결을 모은 것으로 법적 효력이 없습니다. 당사자는 원고 · 피고로만 표시합니다.</p>");
+		h.append("<p class='footer-note'>이 판례집은 탕탕(사소한 분쟁 재판소)의 시뮬레이션 판결을 모은 것으로 법적 효력이 없습니다. 당사자는 원고 · 피고로만 표시합니다.</p>");
 		h.append("</body></html>");
 		return h.toString();
 	}
@@ -147,7 +147,7 @@ public class WeeklyReportPdfRenderer {
 
 	private static final String CSS = """
 			@page { size: A4; margin: 22mm 18mm 20mm 18mm;
-			  @top-right { content: "사소한 분쟁 재판소 · 주간 판례집"; font-family: NanumGothic; font-size: 8pt; color: #8a7f72; }
+			  @top-right { content: "탕탕 · 주간 판례집"; font-family: NanumGothic; font-size: 8pt; color: #8a7f72; }
 			  @bottom-center { content: "- " counter(page) " -"; font-family: NanumGothic; font-size: 9pt; color: #555; } }
 			body { font-family: NanumGothic; font-size: 10.5pt; line-height: 1.6; color: #222; }
 			.cover { text-align: center; border: 3px double #5b3a1e; padding: 26mm 10mm 18mm; margin-bottom: 10mm; page-break-after: always; }

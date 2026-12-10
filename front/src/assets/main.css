@@ -1,4 +1,5 @@
-/* 사소한 분쟁 재판소 - 종이 · 먹 · 인주 색을 쓰는 법정 문서 느낌. 주간 판례집 PDF 와 같은 색을 씁니다. */
+/* 탕탕 - 종이 · 먹 · 인주 색의 법정 문서 느낌(주간 판례집 PDF 와 같은 색)에
+   의사봉 놋쇠색(gold)과 밤색 무대(night)를 포인트로 더합니다. */
 :root {
   --paper: #fbf7f0;
   --paper-2: #f4ede1;
@@ -23,6 +24,12 @@
   --amber-soft: #fbf0dc;
   --green: #2f7a4b;
   --green-soft: #e1f1e7;
+  /* 포인트 - 의사봉 놋쇠와 어두운 법정 */
+  --gold: #d99a1e;
+  --gold-2: #f4c35a;
+  --gold-soft: #fcefd2;
+  --night: #221a14;
+  --night-2: #2f241c;
   --radius: 14px;
   --radius-sm: 10px;
   --shadow: 0 1px 2px rgba(43, 33, 26, 0.05), 0 6px 18px rgba(43, 33, 26, 0.06);
@@ -82,6 +89,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .page-head p { color: var(--ink-2); margin-top: 8px; }
 .section { margin-top: 44px; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.section-head h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.section-head h2::before { content: ''; width: 5px; height: 1.05em; border-radius: 3px; background: linear-gradient(var(--seal), var(--gold)); }
 .section-head a { color: var(--ink-2); font-size: 0.9rem; font-weight: 600; transition: color var(--fast) ease, transform var(--fast) var(--ease); }
 .section-head a:hover { color: var(--seal); }
 
@@ -197,7 +206,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(168, 50, 45, 0.45); } 100% { box-shadow: 0 0 0 10px rgba(168, 50, 45, 0); } }
 
-.site-footer { border-top: 1px solid var(--line); padding: 26px 0 34px; font-size: 0.88rem; color: var(--ink-2); background: var(--paper-2); }
+.site-footer { padding: 34px 0 40px; font-size: 0.88rem; color: rgba(246, 239, 228, 0.62); background: var(--night); }
 
 @media (max-width: 640px) {
   h1 { font-size: 1.55rem; }

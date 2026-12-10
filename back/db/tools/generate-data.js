@@ -332,7 +332,7 @@ out.push(`INSERT INTO reaction (target_type, target_id, member_id, up) VALUES\n 
 // ---------------------------------------------------------------- 커뮤니티
 out.push(`-- 공지 · 자유게시판 · 댓글 · QnA · 신고
 INSERT INTO notice (member_id, title, content, pinned, view_count, created_at) VALUES
-  (1, '사소한 분쟁 재판소 이용 안내', '사건을 접수하면 상대방에게 초대 링크가 발송됩니다. 상대가 24시간 안에 응답하지 않으면 AI 국선변호인이 대신 변론합니다.\\n\\n판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다.', 1, 312, DATE_SUB(@lw, INTERVAL 20 DAY)),
+  (1, '탕탕 이용 안내', '사건을 접수하면 상대방에게 초대 링크가 발송됩니다. 상대가 24시간 안에 응답하지 않으면 AI 국선변호인이 대신 변론합니다.\\n\\n판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다.', 1, 312, DATE_SUB(@lw, INTERVAL 20 DAY)),
   (1, '배심원 논리력 점수(Elo) 안내', '내 투표가 배심원 다수 의견과 같으면 점수가 오르고 다르면 내려갑니다. 의견이 팽팽하게 갈린 사건일수록 점수 변화가 큽니다. 점수는 매일 새벽 4시에 정산됩니다.', 1, 201, DATE_SUB(@lw, INTERVAL 10 DAY)),
   (1, '매주 월요일 주간 판례집 PDF 발행', '지난주 선고된 사건 중 화제의 판결 5건을 골라 매주 월요일 아침 6시에 판례집 PDF를 발행합니다. 판례 메뉴에서 내려받을 수 있습니다.', 0, 98, DATE_SUB(@lw, INTERVAL 3 DAY));
 INSERT INTO board (board_id, member_id, title, content, view_count, created_at) VALUES
