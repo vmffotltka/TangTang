@@ -368,6 +368,8 @@ npm install
 npm run dev                     # http://localhost:5173
 ```
 
+프런트를 Vercel에 먼저 배포할 수 있습니다. [Vercel 배포·GitLab CI/CD 설정](docs/upgrade/frontend-deployment.md)에 최초 배포, Runner와 배포 변수, 이후 백엔드 연결 방법을 정리했습니다. 공개 백엔드 연결 전에는 재판·상담 API 대신 연결 준비 안내를 표시합니다.
+
 ### 5. 시연 계정
 
 | 역할 | 이메일 | 비밀번호 |

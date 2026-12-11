@@ -3,6 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "description": "사소한 분쟁 재판소 - Vue 3 프론트엔드",
   "scripts": {
     "dev": "vite",

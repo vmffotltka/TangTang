@@ -1,4 +1,4 @@
-import { TOKEN_KEY } from "./http";
+import { API_BASE_URL, TOKEN_KEY } from "./http";
 
 /**
  * POST 로 여는 SSE (상담 스트리밍). EventSource 는 GET 만 되므로 fetch 스트림을 직접 읽습니다.
@@ -6,7 +6,7 @@ import { TOKEN_KEY } from "./http";
  */
 export async function postStream(url, body, { onEvent, signal } = {}) {
   const token = localStorage.getItem(TOKEN_KEY);
-  const res = await fetch(`/api${url}`, {
+  const res = await fetch(`${API_BASE_URL}${url}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
