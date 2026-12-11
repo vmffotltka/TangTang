@@ -1,91 +1,308 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import http from '@/api/http'
-import { CATEGORIES, formatDate } from '@/utils/format'
-
-const router = useRouter()
-const form = ref({ title: '', category: '생활', summary: '' })
-const created = ref(null)
-const error = ref('')
-const busy = ref(false)
-const copied = ref(false)
-const inviteUrl = computed(() => (created.value ? `${location.origin}/invite/${created.value.inviteCode}` : ''))
-
+import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
+import { useAuthStore } from "@/stores/auth";
+import PinField from "@/components/PinField.vue";
+const auth = useAuthStore();
+const pin = ref(""),
+  confirmation = ref("");
+import { CATEGORIES } from "@/utils/format";
+import PageLayout from "@/layouts/PageLayout.vue";
+import PageHeading from "@/components/ui/PageHeading.vue";
+import AppButton from "@/components/ui/AppButton.vue";
+import AppIcon from "@/components/ui/AppIcon.vue";
+const router = useRouter(),
+  form = ref({ title: "", category: "생활", summary: "" }),
+  busy = ref(false),
+  error = ref("");
+const valid = computed(
+  () =>
+    form.value.title.trim() &&
+    form.value.summary.trim() &&
+    /^[0-9]{4}$/.test(pin.value) &&
+    pin.value === confirmation.value,
+);
 async function submit() {
-  error.value = ''
-  busy.value = true
+  if (busy.value || !valid.value) return;
+  busy.value = true;
+  error.value = "";
   try {
-    created.value = await http.post('/cases', form.value)
+    const result = await auth.createCase({
+      pin: pin.value,
+      ...form.value,
+      title: form.value.title.trim(),
+      summary: form.value.summary.trim(),
+    });
+    pin.value = "";
+    confirmation.value = "";
+    router.replace(`/cases/${result.case.caseId}/room`);
   } catch (e) {
-    error.value = e.message
+    error.value = e.message;
   } finally {
-    busy.value = false
+    busy.value = false;
   }
 }
-
-let copyTimer = null
-async function copy() {
-  try {
-    await navigator.clipboard.writeText(inviteUrl.value)
-  } catch {
-    document.querySelector('.invite input')?.select()
-  }
-  copied.value = true
-  clearTimeout(copyTimer)
-  copyTimer = setTimeout(() => (copied.value = false), 2200)
-}
-onBeforeUnmount(() => clearTimeout(copyTimer))
 </script>
-
 <template>
-  <div class="narrow">
-    <div class="page-head enter">
-      <p class="eyebrow">사건 접수</p>
-      <h1>{{ created ? '사건이 접수되었습니다' : '어떤 일로 다투셨나요?' }}</h1>
-      <p>{{ created ? '이제 상대방을 부르고, AI 변호사에게 사정을 들려주세요.' : '제목과 한 줄 요약만 적으면 됩니다. 자세한 사정은 AI 변호사와 상담하며 정리합니다.' }}</p>
-    </div>
-
-    <Transition name="fade" mode="out-in">
-      <form v-if="!created" key="form" class="card stack enter" style="--i: 1" @submit.prevent="submit">
-        <label class="field"><span>사건 제목</span><input v-model="form.title" class="input" maxlength="40" placeholder="예) 탕수육 소스, 묻지도 않고 부어 버린 동기" required autofocus /><small>{{ form.title.length }}/40</small></label>
-        <div class="field">
-          <span>분야</span>
-          <div class="row"><button v-for="c in CATEGORIES" :key="c" type="button" :class="['chip', { active: form.category === c }]" @click="form.category = c">{{ c }}</button></div>
+  <PageLayout
+    ><RouterLink to="/my-cases" class="back-link"
+      ><AppIcon name="back" :size="16" />내 사건</RouterLink
+    ><PageHeading
+      eyebrow="OPEN A CASE"
+      title="새 재판 열기"
+      description="이메일 없이 사건을 접수하고, 담당 AI 변호사와 준비하세요."
+    />
+    <div class="intake-layout">
+      <form class="card intake-form" @submit.prevent="submit">
+        <div class="form-section-heading">
+          <span>01</span>
+          <h2>사건의 시작</h2>
+          <span class="badge outline">필수 정보</span>
         </div>
-        <label class="field"><span>한 줄 요약</span><textarea v-model="form.summary" class="textarea" maxlength="200" placeholder="누가, 무엇 때문에 다투었는지 한두 문장으로 적어 주세요." required /><small>실명 · 전화번호 · 이메일은 자동으로 가려집니다. {{ form.summary.length }}/200</small></label>
-        <p v-if="error" class="error">{{ error }}</p>
-        <button class="btn seal block lg" :disabled="busy || !form.title.trim() || !form.summary.trim()">{{ busy ? '접수 중…' : '접수하기' }}</button>
+        <label class="field"
+          ><span>사건 제목</span
+          ><input
+            v-model="form.title"
+            class="input"
+            maxlength="40"
+            placeholder="예: 함께 산 가전제품, 이사할 때는 어떻게 나눌까요?"
+            required
+          />
+          <div class="field-help">
+            <span>이야기의 핵심이 드러나도록 짧게 적어주세요.</span
+            ><span>{{ form.title.length }} / 40</span>
+          </div></label
+        >
+        <fieldset class="category-field">
+          <legend>어떤 분야의 이야기인가요?</legend>
+          <div class="row">
+            <button
+              v-for="c in CATEGORIES"
+              :key="c"
+              type="button"
+              :class="['chip', { active: form.category === c }]"
+              :aria-pressed="form.category === c"
+              @click="form.category = c"
+            >
+              {{ c }}
+            </button>
+          </div>
+        </fieldset>
+        <label class="field"
+          ><span>무슨 일이 있었나요?</span
+          ><textarea
+            v-model="form.summary"
+            class="textarea"
+            rows="5"
+            maxlength="200"
+            placeholder="누구와 어떤 일로 의견이 달라졌는지 들려주세요."
+            required
+          />
+          <div class="field-help">
+            <span>실명이나 연락처 대신 별칭을 사용해주세요.</span
+            ><span>{{ form.summary.length }} / 200</span>
+          </div></label
+        >
+        <div class="stack">
+          <PinField v-model="pin" />
+          <PinField v-model="confirmation" label="비밀번호 확인" />
+          <p
+            v-if="confirmation.length === 4 && pin !== confirmation"
+            class="error"
+          >
+            비밀번호가 일치하지 않습니다.
+          </p>
+          <p class="small muted">
+            접수 후 나만의 입장번호가 발급됩니다. 번호와 비밀번호를 따로
+            보관해주세요.
+          </p>
+        </div>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <div class="form-footer">
+          <span
+            ><AppIcon name="info" :size="15" />접수 후 상대방을 초대할 수
+            있습니다.</span
+          ><AppButton
+            type="submit"
+            :loading="busy"
+            :disabled="!valid"
+            trailing="arrow"
+            size="lg"
+            >사건 접수하기</AppButton
+          >
+        </div>
       </form>
-
-      <div v-else key="done" class="card filed">
-        <span class="stamp round filed-stamp">접수</span>
-        <p class="muted small">사건번호</p>
-        <p class="case-no">{{ created.caseNo }}</p>
-        <ol class="next">
+      <aside class="intake-guide">
+        <span class="guide-symbol"><AppIcon name="scale" :size="34" /></span>
+        <h3>재판은 이렇게 진행됩니다</h3>
+        <ol>
           <li>
-            <b>1. 상대방에게 초대 링크 보내기</b>
-            <p class="muted small">상대가 <b>{{ formatDate(created.responseDeadline, true) }}</b>까지 응답하지 않으면 AI 국선변호인이 피고 측 변론을 맡습니다.</p>
-            <div class="row invite"><input class="input spacer" :value="inviteUrl" readonly @focus="$event.target.select()" /><button :class="['btn', { copied }]" @click="copy">{{ copied ? '✓ 복사됨' : '링크 복사' }}</button></div>
-            <p class="muted small">초대 코드 <b>{{ created.inviteCode }}</b></p>
+            <span>1</span>
+            <div>
+              <b>사건 접수와 초대</b>
+              <p>재판방을 만들고 상대방에게 링크를 보내세요.</p>
+            </div>
           </li>
           <li>
-            <b>2. AI 변호사에게 사정 들려주기</b>
-            <button class="btn primary block lg" @click="router.push(`/cases/${created.caseId}/consult`)">상담 시작하기 <span class="arrow">→</span></button>
+            <span>2</span>
+            <div>
+              <b>각자의 변호사와 준비</b>
+              <p>상황을 설명하고 진술서를 확인합니다.</p>
+            </div>
+          </li>
+          <li>
+            <span>3</span>
+            <div>
+              <b>변론과 AI 판결</b>
+              <p>양측의 입장을 듣고 판단을 확인합니다.</p>
+            </div>
           </li>
         </ol>
-      </div>
-    </Transition>
-  </div>
+        <div class="guide-note">
+          <AppIcon name="lock" :size="17" />
+          <p>개인 상담은 본인과 담당 AI 변호사의 공간입니다.</p>
+        </div>
+      </aside>
+    </div></PageLayout
+  >
 </template>
-
 <style scoped>
-.filed { position: relative; padding-top: 26px; }
-.filed-stamp { position: absolute; top: -20px; right: 22px; background: rgba(255, 255, 255, 0.85); animation-delay: 0.25s; }
-.case-no { font-family: var(--serif); font-weight: 900; font-size: 1.5rem; color: var(--brown); }
-.next { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 18px; }
-.next li { display: grid; gap: 8px; padding-top: 16px; border-top: 1px dashed var(--line); animation: rise var(--slow) var(--ease) both; }
-.next li:nth-child(1) { animation-delay: 0.35s; }
-.next li:nth-child(2) { animation-delay: 0.5s; }
-.btn.copied { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.intake-layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 38px;
+  align-items: start;
+}
+.intake-form {
+  display: grid;
+  gap: 29px;
+  padding: 34px;
+}
+.form-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.form-section-heading > span:first-child {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  color: var(--gold);
+}
+.form-section-heading h2 {
+  font-size: 1.15rem;
+  flex: 1;
+}
+.category-field {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.category-field legend {
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.form-footer > span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.73rem;
+}
+.intake-guide {
+  padding: 25px 0;
+}
+.guide-symbol {
+  color: #96a48c;
+}
+.intake-guide h3 {
+  font-family: var(--serif);
+  font-size: 1.12rem;
+  margin-top: 17px;
+}
+.intake-guide ol {
+  list-style: none;
+  display: grid;
+  gap: 25px;
+  padding: 0;
+  margin: 28px 0;
+}
+.intake-guide li {
+  display: flex;
+  gap: 14px;
+}
+.intake-guide li > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: 1px solid #cdd6c4;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  color: #859378;
+}
+.intake-guide b {
+  font-size: 0.83rem;
+  font-weight: 550;
+}
+.intake-guide p {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-top: 5px;
+}
+.guide-note {
+  display: flex;
+  gap: 9px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  color: var(--muted);
+}
+.guide-note p {
+  margin: 0;
+}
+.guide-note svg {
+  margin-top: 3px;
+}
+@media (max-width: 850px) {
+  .intake-layout {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .intake-guide ol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .intake-guide > h3,
+  .guide-symbol,
+  .guide-note {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .intake-form {
+    padding: 22px;
+    gap: 25px;
+  }
+  .form-footer {
+    flex-direction: column;
+  }
+  .form-footer .btn {
+    width: 100%;
+  }
+  .intake-guide ol {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
 </style>
