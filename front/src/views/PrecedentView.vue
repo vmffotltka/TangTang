@@ -1,78 +1,385 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import http from '@/api/http'
-import { CATEGORIES, formatDate, rulingLabel } from '@/utils/format'
-
-const route = useRoute()
-const router = useRouter()
-const tab = ref(route.query.tab || 'search')
-const q = ref(route.query.q || '')
-const category = ref(route.query.category || '')
-const results = ref(null)
-const reports = ref([])
-const error = ref('')
-
+import { onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import http from "@/api/http";
+import { CATEGORIES, formatDate, rulingLabel } from "@/utils/format";
+import PageLayout from "@/layouts/PageLayout.vue";
+import PageHeading from "@/components/ui/PageHeading.vue";
+import AppButton from "@/components/ui/AppButton.vue";
+import AppIcon from "@/components/ui/AppIcon.vue";
+import AsyncState from "@/components/ui/AsyncState.vue";
+const route = useRoute(),
+  router = useRouter(),
+  tab = ref(route.query.tab === "weekly" ? "weekly" : "search"),
+  q = ref(String(route.query.q || "")),
+  category = ref(String(route.query.category || ""));
+const results = ref(null),
+  reports = ref([]),
+  loading = ref(false),
+  reportLoading = ref(false),
+  error = ref(""),
+  reportError = ref("");
 async function search() {
-  if (!q.value.trim()) return
-  error.value = ''
+  if (!q.value.trim()) return;
+  loading.value = true;
+  error.value = "";
   try {
-    results.value = await http.get('/precedents', { params: { q: q.value, category: category.value || undefined } })
+    results.value = await http.get("/precedents", {
+      params: { q: q.value.trim(), category: category.value || undefined },
+    });
   } catch (e) {
-    error.value = e.message
+    error.value = e.message;
+  } finally {
+    loading.value = false;
   }
 }
-function submit() {
-  router.replace({ query: { q: q.value, category: category.value || undefined } })
+async function loadReports() {
+  reportLoading.value = true;
+  reportError.value = "";
+  try {
+    reports.value = await http.get("/reports/weekly");
+  } catch (e) {
+    reportError.value = e.message;
+  } finally {
+    reportLoading.value = false;
+  }
 }
-onMounted(async () => {
-  reports.value = await http.get('/reports/weekly')
-  if (q.value) search()
-})
+async function submit() {
+  if (!q.value.trim()) return;
+  const query = { q: q.value.trim(), category: category.value || undefined };
+  if (route.query.q === query.q && route.query.category === query.category)
+    await search();
+  else router.replace({ query });
+}
+onMounted(() => {
+  loadReports();
+  if (q.value) search();
+});
 </script>
-
 <template>
-  <div class="container">
-    <div class="page-head"><p class="eyebrow">판례</p><h1>판례 검색 · 주간 판례집</h1><p>내 상황과 비슷한 과거 판결을 찾아보세요. TF-IDF 코사인 유사도로 가장 가까운 판례를 보여 줍니다.</p></div>
-    <div class="tabs">
-      <button :class="{ active: tab === 'search' }" @click="tab = 'search'">판례 검색</button>
-      <button :class="{ active: tab === 'weekly' }" @click="tab = 'weekly'">주간 판례집 PDF</button>
+  <PageLayout
+    ><PageHeading
+      eyebrow="COURT ARCHIVE"
+      title="판결 기록"
+      description="비슷한 고민을 다룬 사건과 그 판단을 찾아보세요." />
+    <div class="archive-note">
+      <AppIcon name="document" :size="19" />
+      <p>
+        탕탕에서 진행된 <strong>AI 모의재판의 기록</strong>입니다. 실제 법원의
+        판례와는 구분됩니다.
+      </p>
     </div>
-
-    <section v-if="tab === 'search'" class="stack">
-      <form class="card row" @submit.prevent="submit">
-        <input v-model="q" class="input spacer" placeholder="예) 회식에서 음식 나눠 먹다 다툼" />
-        <select v-model="category" class="select" style="width: auto">
-          <option value="">모든 분야</option>
-          <option v-for="c in CATEGORIES" :key="c" :value="c">{{ c }}</option>
-        </select>
-        <button class="btn primary">검색</button>
-      </form>
-      <p v-if="error" class="error">{{ error }}</p>
-      <template v-if="results">
-        <p v-if="!results.length" class="empty">비슷한 판례가 없습니다. 다른 표현으로 검색해 보세요.</p>
-        <RouterLink v-for="(p, i) in results" :key="p.caseId" v-reveal="i" :to="`/cases/${p.caseId}/verdict`" class="card card-link stack-sm">
-          <div class="row"><span class="badge outline">{{ p.category }}</span><span class="muted small">{{ p.caseNo }}</span><span class="spacer" /><span class="badge blue">유사도 {{ Math.round(p.similarity * 100) }}%</span></div>
-          <h3>{{ p.title }}</h3>
-          <p class="muted small">{{ p.summary }}</p>
-          <p class="small"><b>주문</b> {{ p.orderText }}</p>
-          <p class="row small"><span class="badge ink">AI {{ rulingLabel(p.ruling) }}</span><span class="badge">민심 {{ rulingLabel(p.juryResult) }}</span></p>
-        </RouterLink>
-      </template>
-    </section>
-
-    <section v-else class="stack">
-      <p class="info-box">매주 월요일 06:00 Spring Batch 가 지난주 선고된 사건 중 화제의 판결 5건을 골라 판례집 PDF 를 만듭니다.</p>
-      <div v-if="reports.length" class="grid grid-3">
-        <div v-for="(r, i) in reports" :key="r.reportId" v-reveal="i" class="card stack-sm">
-          <p class="muted small">선고 기간 {{ formatDate(r.weekStart) }} 주</p>
-          <h3>주간 판례집 · 사건 {{ r.caseCount }}건</h3>
-          <p class="small pre">{{ r.overview }}</p>
-          <p class="row small"><span :class="['badge', r.aiUsed ? 'green' : 'gray']">{{ r.aiUsed ? 'AI 요약' : '규칙 기반 요약' }}</span><span class="muted">발행 {{ formatDate(r.createdAt, true) }}</span></p>
-          <a :href="`/api/reports/weekly/${r.reportId}/pdf`" target="_blank" rel="noopener" class="btn seal">PDF 열기</a>
+    <div class="tabs">
+      <button
+        :class="{ active: tab === 'search' }"
+        :aria-pressed="tab === 'search'"
+        @click="tab = 'search'"
+      >
+        기록 검색</button
+      ><button
+        :class="{ active: tab === 'weekly' }"
+        :aria-pressed="tab === 'weekly'"
+        @click="tab = 'weekly'"
+      >
+        주간 판결 모음
+      </button>
+    </div>
+    <section v-if="tab === 'search'">
+      <form class="archive-search" @submit.prevent="submit">
+        <div>
+          <AppIcon name="search" :size="19" /><input
+            v-model="q"
+            aria-label="판결 기록 검색"
+            placeholder="어떤 상황에 관한 판단을 찾고 있나요?"
+            required
+          />
         </div>
-      </div>
-      <p v-else class="empty">아직 발행된 판례집이 없습니다.</p>
+        <select v-model="category" class="select" aria-label="사건 분야">
+          <option value="">모든 분야</option>
+          <option v-for="c in CATEGORIES" :key="c">{{ c }}</option></select
+        ><AppButton type="submit" :loading="loading">검색</AppButton>
+      </form>
+      <AsyncState
+        :loading="loading"
+        :error="error"
+        :empty="results !== null && !results.length"
+        title="비슷한 기록을 찾지 못했습니다"
+        description="다른 표현이나 분야로 다시 검색해보세요."
+        retry
+        @retry="search"
+        ><div v-if="results" class="archive-results">
+          <p class="result-caption">관련 기록 {{ results.length }}건</p>
+          <RouterLink
+            v-for="p in results"
+            :key="p.caseId"
+            :to="`/cases/${p.caseId}/verdict`"
+            class="archive-record"
+            ><div class="archive-record-top">
+              <span class="badge outline">{{ p.category }}</span><span>{{
+                p.caseNo
+              }}</span>
+            </div>
+            <h2>{{ p.title }}</h2>
+            <p>{{ p.summary }}</p>
+            <div class="archive-order">
+              <span>주문</span>
+              <p>{{ p.orderText }}</p>
+            </div>
+            <footer>
+              <span>AI 판단 · {{ rulingLabel(p.ruling) }}</span
+              ><span
+                >판결문 읽기 <AppIcon name="arrow" :size="15"
+              /></span></footer
+          ></RouterLink>
+        </div>
+        <div v-else class="archive-start">
+          <AppIcon name="search" :size="28" />
+          <h2>당신의 상황과 닮은 기록</h2>
+          <p>사건의 상황을 문장이나 단어로 검색해보세요.</p>
+          <div class="row">
+            <button
+              v-for="example in ['빌려준 돈', '층간소음', '약속 취소']"
+              :key="example"
+              class="chip"
+              @click="
+                q = example;
+                submit();
+              "
+            >
+              {{ example }}
+            </button>
+          </div>
+        </div></AsyncState
+      >
     </section>
-  </div>
+    <section v-else>
+      <p class="muted small weekly-note">
+        한 주 동안 선고된 모의재판을 모아 PDF로 제공합니다.
+      </p>
+      <AsyncState
+        :loading="reportLoading"
+        :error="reportError"
+        :empty="!reports.length"
+        title="아직 발행된 판결 모음이 없습니다"
+        retry
+        @retry="loadReports"
+        ><div class="grid grid-3">
+          <article v-for="r in reports" :key="r.reportId" class="weekly-record">
+            <div class="report-cover">
+              <AppIcon name="scale" :size="29" /><span>탕탕 주간 판결 모음</span
+              ><strong>{{ formatDate(r.weekStart) }}</strong
+              ><small>{{ r.caseCount }}개의 사건</small>
+            </div>
+            <p>{{ r.overview }}</p>
+            <a
+              :href="`/api/reports/weekly/${r.reportId}/pdf`"
+              target="_blank"
+              rel="noopener"
+              class="btn secondary block"
+              >PDF 열기 <AppIcon name="external" :size="15"
+            /></a>
+          </article></div
+      ></AsyncState></section
+  ></PageLayout>
 </template>
+<style scoped>
+.archive-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #eff2e9;
+  border: 1px solid #e0e5d5;
+  border-radius: 5px;
+  padding: 17px 20px;
+  color: #6b775d;
+  font-size: 0.77rem;
+  margin-bottom: 30px;
+}
+.archive-note svg {
+  flex-shrink: 0;
+}
+.archive-note strong {
+  font-weight: 550;
+}
+.archive-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 0;
+}
+.archive-search > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 4px;
+  padding: 0 16px;
+  min-width: 0;
+}
+.archive-search svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.archive-search input {
+  border: 0;
+  background: none;
+  outline: none;
+  width: 100%;
+  font: inherit;
+  font-size: 0.84rem;
+  padding: 15px 0;
+  min-width: 0;
+}
+.archive-search > div:focus-within {
+  outline: 2px solid #7d9268;
+}
+.archive-search > .select {
+  width: 145px;
+}
+.result-caption {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.archive-record {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 27px 30px;
+  margin-bottom: 16px;
+  transition: border-color 0.2s;
+}
+.archive-record:hover {
+  border-color: #9ba58d;
+}
+.archive-record-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.archive-record h2 {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 550;
+  margin: 17px 0 12px;
+}
+.archive-record > p {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.archive-order {
+  display: flex;
+  gap: 14px;
+  padding: 17px;
+  background: var(--paper);
+  margin: 20px 0;
+  font-size: 0.82rem;
+  line-height: 1.8;
+}
+.archive-order > span {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.archive-record > footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.73rem;
+  color: var(--green);
+  gap: 15px;
+}
+.archive-record footer > span:last-child {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.archive-start {
+  text-align: center;
+  padding: 65px 20px;
+}
+.archive-start > svg {
+  margin: auto;
+  color: #a2ae95;
+}
+.archive-start h2 {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  margin: 23px 0 12px;
+}
+.archive-start p {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.archive-start .row {
+  justify-content: center;
+  margin-top: 23px;
+}
+.weekly-note {
+  margin: 24px 0;
+}
+.weekly-record {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 20px;
+}
+.report-cover {
+  background: #e6eadc;
+  text-align: center;
+  display: grid;
+  gap: 15px;
+  padding: 35px 15px;
+  color: #5b6b4b;
+  border: 1px solid #d7ddcb;
+}
+.report-cover svg {
+  margin: auto;
+}
+.report-cover span {
+  font-size: 0.7rem;
+}
+.report-cover strong {
+  font-family: var(--serif);
+  font-weight: 550;
+  font-size: 1.3rem;
+}
+.report-cover small {
+  font-size: 0.67rem;
+  color: var(--muted);
+}
+.weekly-record > p {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.8;
+  margin: 21px 0;
+}
+@media (max-width: 600px) {
+  .archive-search {
+    flex-wrap: wrap;
+  }
+  .archive-search > div {
+    flex-basis: 100%;
+  }
+  .archive-search > .select {
+    flex: 1;
+  }
+  .archive-record {
+    padding: 23px 21px;
+  }
+  .archive-record footer {
+    align-items: flex-start;
+  }
+  .archive-record footer > span:last-child {
+    white-space: nowrap;
+  }
+  .archive-note {
+    align-items: flex-start;
+  }
+}
+</style>
