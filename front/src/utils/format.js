@@ -6,6 +6,7 @@ export const STATUS = {
   JUDGING: { label: "판결 작성 중", tone: "amber" },
   SENTENCED: { label: "선고", tone: "ink" },
   RECESS: { label: "휴정", tone: "gray" },
+  CLOSED: { label: "재판 종료", tone: "gray" },
 };
 
 export const RULING = { P: "원고 승", D: "피고 승", SETTLE: "화해 권고" };

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import http from "@/api/http";
 import { SIDE, formatDate } from "@/utils/format";
 import PageLayout from "@/layouts/PageLayout.vue";
@@ -13,6 +13,7 @@ import CaseNavigation from "@/components/CaseNavigation.vue";
 import TrialStepper from "@/components/TrialStepper.vue";
 import AccessReceipt from "@/components/AccessReceipt.vue";
 import CounselBasis from "@/components/CounselBasis.vue";
+const router = useRouter();
 const id = useRoute().params.id,
   data = ref(null),
   loading = ref(true),
@@ -34,6 +35,10 @@ async function load() {
   error.value = "";
   try {
     data.value = await http.get(`/cases/${id}`);
+    if (data.value.case.type === "CONSULT") {
+      await router.replace(`/consultations/${id}`);
+      return;
+    }
     if (!data.value.mySide)
       error.value = "이 대기실은 사건 당사자만 이용할 수 있습니다.";
   } catch (e) {
@@ -64,7 +69,11 @@ onBeforeUnmount(() => clearInterval(timer));
   <PageLayout
     ><AsyncState :loading="loading" :error="error" retry @retry="load"
       ><template v-if="c && data.mySide"
-        ><CaseNavigation :id="id" :status="c.status" /><PageHeading
+        ><CaseNavigation
+          :id="id"
+          :status="c.status"
+          @changed="load"
+        /><PageHeading
           eyebrow="CASE LOBBY"
           :title="c.title"
           :description="`${c.caseNo} · ${c.category}`"
@@ -78,9 +87,11 @@ onBeforeUnmount(() => clearInterval(timer));
               {{
                 preparing
                   ? "AI 변호사와 변론을 준비하세요."
-                  : c.status === "SENTENCED"
-                    ? "재판이 마무리되었습니다."
-                    : "재판이 진행되고 있습니다."
+                  : c.status === "CLOSED"
+                    ? "합의로 재판을 종료했습니다."
+                    : c.status === "SENTENCED"
+                      ? "재판이 마무리되었습니다."
+                      : "재판이 진행되고 있습니다."
               }}
             </h2>
             <p>
@@ -107,7 +118,11 @@ onBeforeUnmount(() => clearInterval(timer));
               variant="metal"
               trailing="arrow"
               >{{
-                c.status === "SENTENCED" ? "판결문 보기" : "법정 입장하기"
+                c.status === "SENTENCED"
+                  ? "판결문 보기"
+                  : c.status === "CLOSED"
+                    ? "재판 기록 보기"
+                    : "법정 입장하기"
               }}</AppButton
             >
           </div>
@@ -148,12 +163,12 @@ onBeforeUnmount(() => clearInterval(timer));
                     : "준비 중"
               }}</span>
             </div>
-            <p class="room-help">
+            <p v-if="c.status !== 'CLOSED'" class="room-help">
               양측의 준비가 끝나면 변론이 시작됩니다. 각자의 상담 기록은
               상대방에게 공개되지 않습니다.
             </p>
           </section>
-          <section v-if="inviteUrl" class="card">
+          <section v-if="inviteUrl && preparing && !c.defendantId" class="card">
             <div class="section-heading">
               <h2>상대방 초대</h2>
               <AppIcon name="people" :size="22" />

@@ -69,6 +69,19 @@ export const useAuthStore = defineStore("auth", {
         await http.post("/access/cases", form, { skipAuthReset: true }),
       );
     },
+    forgetCase(caseId) {
+      this.entries = this.entries.filter(
+        (e) => String(e.caseId) !== String(caseId),
+      );
+      localStorage.setItem("court.entries", JSON.stringify(this.entries));
+      if (String(this.access?.caseId) === String(caseId)) {
+        if (this.isGuest) this.clear();
+        else {
+          this.access = null;
+          localStorage.removeItem("court.access");
+        }
+      }
+    },
     async joinCase(code, pin) {
       return this.saveAccess(
         await http.post(
@@ -83,6 +96,7 @@ export const useAuthStore = defineStore("auth", {
       this.access = access.entryNumber ? access : null;
       if (this.access)
         localStorage.setItem("court.access", JSON.stringify(this.access));
+      else localStorage.removeItem("court.access");
     },
     async signup(form) {
       await http.post("/members", form);

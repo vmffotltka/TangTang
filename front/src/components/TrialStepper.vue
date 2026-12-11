@@ -22,7 +22,11 @@ const fill = computed(() => `${(current.value / (STAGES.length - 1)) * 100}%`);
 </script>
 
 <template>
+  <p v-if="status === 'CLOSED'" class="muted small">
+    합의 종료 · 판결 없이 재판을 마쳤습니다.
+  </p>
   <ol
+    v-else
     class="stepper"
     :aria-label="`재판 진행 ${current + 1}/${STAGES.length} 단계`"
   >

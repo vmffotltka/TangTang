@@ -1,5 +1,14 @@
 <script setup>
-defineProps({ id: [Number, String], status: String });
+import { useRouter } from "vue-router";
+import CaseLifecycleControls from "./CaseLifecycleControls.vue";
+const props = defineProps({ id: [Number, String], status: String });
+const emit = defineEmits(["changed"]);
+const router = useRouter();
+function changed(status) {
+  emit("changed", status);
+  if (status === "CLOSED" && router.currentRoute.value.name !== "room")
+    router.replace(`/cases/${props.id}/room`);
+}
 </script>
 <template>
   <nav class="case-navigation" aria-label="내 사건 단계">
@@ -11,4 +20,5 @@ defineProps({ id: [Number, String], status: String });
       >{{ status === "SENTENCED" ? "판결문" : "법정" }}</RouterLink
     >
   </nav>
+  <CaseLifecycleControls :id="id" @changed="changed" />
 </template>
