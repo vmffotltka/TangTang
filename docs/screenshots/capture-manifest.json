@@ -1,0 +1,204 @@
+{
+  "capturedAt": "2026-12-11T07:12:19.736Z",
+  "note": "Fictional cases and capture accounts on an isolated local database; AI disabled; legal corpus snapshot 2026-12-11 (127 chunks), keyword search; no API mocks.",
+  "captures": [
+    {
+      "file": "01-home-mobile.png",
+      "route": "/",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "source": "local API"
+    },
+    {
+      "file": "01-home.png",
+      "route": "/",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "02-cases.png",
+      "route": "/cases",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "03-case-edit.png",
+      "route": "/cases/900033/edit",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "03-case-filed.png",
+      "route": "/cases/900033/room",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "03-case-new.png",
+      "route": "/cases/new",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "04-enter.png",
+      "route": "/enter",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "05-consult.png",
+      "route": "/cases/900033/consult",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "05-consultation-only.png",
+      "route": "/consultations/900034",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "06-statement.png",
+      "route": "/cases/900033/statement",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "07-court-vote.png",
+      "route": "/cases/900003",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "07-court-voted.png",
+      "route": "/cases/900003",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "07-court.png",
+      "route": "/cases/900004",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "08-verdict-document.png",
+      "route": "/cases/900001/verdict",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "08-verdict-mobile.png",
+      "route": "/cases/900001/verdict",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "source": "local API"
+    },
+    {
+      "file": "08-verdict.png",
+      "route": "/cases/900001/verdict",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "09-legal-search.png",
+      "route": "/precedents?tab=laws&lq=%EC%B8%B5%EA%B0%84%EC%86%8C%EC%9D%8C%20%EB%95%8C%EB%AC%B8%EC%97%90%20%EC%9E%A0%EC%9D%84%20%EC%9E%98%20%EC%88%98%20%EC%97%86%EC%96%B4%EC%9A%94",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "09-precedents.png",
+      "route": "/precedents?q=%EA%B3%B5%EB%8F%99%20%EA%B5%AC%EB%A7%A4",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "10-rankings.png",
+      "route": "/rankings",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "11-mypage.png",
+      "route": "/me",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "13-boards.png",
+      "route": "/boards",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    },
+    {
+      "file": "14-admin-dashboard.png",
+      "route": "/admin",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "source": "local API"
+    }
+  ]
+}

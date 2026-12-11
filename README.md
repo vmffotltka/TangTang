@@ -1,13 +1,30 @@
-# 탕탕 · 사소한 분쟁 재판소
+# 탕탕 · AI 분쟁 재판소
 
-> 일상 속 사소한 분쟁을 AI 판사와 배심원이 판결하는 서비스
-> 탕수육 소스, 더치페이, 카톡 읽씹 같은 다툼을 AI 변호사가 변론하고, 배심원 민심과 AI 판사가 판결합니다.
+> AI가 여는 법정. 근거로 내리는 판결.
+> 각자의 AI 변호사와 변론을 준비하고, 법령과 제출된 기록을 바탕으로 AI의 판단을 확인합니다. 재판 없이 비공개 상담만 시작할 수도 있습니다.
 
 | 도메인 | 팀 | 소속 | 프로젝트 |
 |---|---|---|---|
 | 생활 · 커뮤니티 | 유현서 (팀장) · 김보빈 (팀원) | SSAFY 16기 Java 전공 10반 | SSAFY 최종 관통 프로젝트 |
 
 ![탕탕 메인 화면](docs/screenshots/01-home.png)
+
+## 최근 변경 · 2026-12-11
+
+최신 마스터의 법령 RAG·사건 수정·회원 관리 기능과 프런트 개편을 통합했습니다. 기능별 브랜치와 원본 커밋 이력을 유지하며 병합했습니다.
+
+| 영역 | 변경 사항 |
+|---|---|
+| 디자인 | 짙은 초록·브러시드 실버·Pretendard로 통일. 새 법정 배경, 좌우로 기우는 큰 저울과 받침 그림자, 섹션 슬라이드, 금속 반사 로고·버튼, 순차 등장·VS 대립 모션 |
+| 재판 입장 | 이메일 없이 접수. 원고·피고 각각 **입장번호 10자리 + 비밀번호 4자리**로 재입장하고, 상대에게는 별도 초대 링크 전달 |
+| AI 상담 | 재판 없는 비공개 상담, 대화 저장·재입장·상담 종료. 재판 상담에는 사실 체크리스트·진술서 작성·관련 법령 표시 |
+| 재판 관리 | 상대 참여 전 작성자 삭제, 참여 후 종료 요청→상대 동의·거절·요청 철회. 종료 후 기록은 읽기 전용으로 보존 |
+| 공개 법정 | 최근 공개 사건을 진행·종료 모두 표시. 카드 배지는 **진행 중 / 재판 종료**로 단순화하고 완료된 판결 열람 지원 |
+| 기존 마스터 기능 | 사건 수정·관계 입력, 회원 소개·탈퇴 정책, 댓글 수정, 초대 링크 복구, Pinia 캐시, 법령 검색·근거 인용·판결 카드 저장 유지 |
+| 화면 기록 | README 기존 캡처 **18장 전부 교체**, 사건 수정·번호 입장·상담 전용·법령 검색 **4장 추가** |
+
+검증: 백엔드 **71개**, 브라우저 **20개** 통과. 실제 API 시나리오와 별도 DB에서 캡처를 확인했습니다. [통합·검증 기록](docs/upgrade/master-integration.md) · [기능별 커밋](docs/upgrade/feature-commits.md) · [캡처 목록](docs/screenshots/capture-manifest.json)
+
 
 > **평가 항목 바로 보기** → [평가 항목 대응표](#평가-항목-대응표) · 필수 F1301 ~ F1310 모두 구현 · 산출물 14종 제출 · [최종 보고서](docs/FINAL_REPORT.md) · [발표 자료](docs/presentation/탕탕_발표자료.pdf)
 
@@ -36,7 +53,7 @@
 | 심화 기능 F1313 · F1314 | 외부 API 4종(법제처 국가법령정보 포함) + 생성형 AI 데이터 분석(AI 판사, **법령 근거 RAG**) 구현 |
 | 비기능 NF1301 ~ NF1304 | 4 / 4 대응 |
 | 제출 산출물 (명세서 1.6) | **14 / 14 제출** |
-| 검증 | 단위 테스트 55건 · API E2E 28건 통과, SSAFY GMS 실호출로 재판 전 과정 확인, 법령 검색 평가(질의 28개, [RAG 4장](docs/RAG.md#4-검색과-평가)) |
+| 검증 | 통합 버전: 백엔드 71건 · 브라우저 20건 통과([기록](docs/upgrade/master-integration.md)). 기존 GMS 실호출·API E2E 28건 및 법령 평가 28질의는 [기존 검증](docs/AI_USAGE.md) · [RAG 4장](docs/RAG.md#4-검색과-평가) 참조 |
 
 ### 1. 제출 산출물 (명세서 1.6)
 
@@ -44,7 +61,7 @@
 |---|---|---|:---:|
 | 설계 문서 | 요구사항 정의서 | [planning/docs/요구사항-명세서.md](planning/docs/요구사항-명세서.md) (명세서 번호 대응표 6장) | ✅ |
 | 〃 | Use-Case Diagram | [planning/docs/images/usecase.png](planning/docs/images/usecase.png) | ✅ |
-| 〃 | ER Diagram | [docs/ERD.md](docs/ERD.md) · [erd.png](docs/images/erd.png) - 24개 테이블, 정규화 설명 | ✅ |
+| 〃 | ER Diagram | [docs/ERD.md](docs/ERD.md) · [erd.png](docs/images/erd.png) - 기존 설계·정규화 설명. 통합 스키마는 25개 테이블 | ✅ |
 | 〃 | WBS | [planning/docs/WBS.md](planning/docs/WBS.md) | ✅ |
 | 〃 | Gantt Chart | [planning/docs/images/gantt.png](planning/docs/images/gantt.png) | ✅ |
 | 〃 | 화면 설계서 | [planning/docs/화면설계서.pdf](planning/docs/화면설계서.pdf) (화면 15개) · 구현 화면 [docs/SCENARIOS.md](docs/SCENARIOS.md) (44장) | ✅ |
@@ -65,15 +82,15 @@
 
 | 번호 | 요구사항 | 명세서 세부 조건 → 탕탕 구현 | 화면 · API · 코드 | |
 |---|---|---|---|:---:|
-| F1301 | 도메인 데이터 작성 | 입력 화면으로 등록 / **필수(제목 · 분야 · 한 줄 요약) · 선택(상대와의 관계) 구분 표시** / 작성자(원고 회원)와 연결 저장 / 성공 시 사건번호 · 초대 링크 안내, 실패 시 오류 표시 | S03 · `POST /api/cases` · [CaseNewView.vue](front/src/views/CaseNewView.vue) · [CaseController](back/src/main/java/com/ssafy/court/controller/CaseController.java) | ✅ |
+| F1301 | 도메인 데이터 작성 | 입력 화면으로 등록 / **필수(제목 · 분야 · 한 줄 요약) · 선택(상대와의 관계) 구분 표시** / 작성자(원고 회원)와 연결 저장 / 성공 시 사건번호 · 초대 링크 안내, 실패 시 오류 표시 | S03 · `POST /api/access/cases` (이메일 없이 접수), `POST /api/cases` (회원 API) · [CaseNewView.vue](front/src/views/CaseNewView.vue) · [CaseController](back/src/main/java/com/ssafy/court/controller/CaseController.java) | ✅ |
 | F1302 | 도메인 데이터 조회 | **목록(S09)과 상세(S07 법정) 화면 분리** / 상태 · 분야 필터, 검색, 정렬 / 원고 · 피고 닉네임(작성자 정보) 함께 표시 | S09 · S07 · `GET /api/cases`, `GET /api/cases/{id}` · [CaseListView.vue](front/src/views/CaseListView.vue) · [CourtView.vue](front/src/views/CourtView.vue) | ✅ |
-| F1303 | 도메인 데이터 수정 | **작성자(원고)만** 수정 / 기존 내용을 채운 수정 화면 / 저장 즉시 법정 화면에 반영 / 진술서 확정 후에는 잠금 | S03 수정 (`/cases/:id/edit`) · `PUT /api/cases/{id}` · [CaseService.update](back/src/main/java/com/ssafy/court/service/CaseService.java) | ✅ |
-| F1304 | 도메인 데이터 삭제 | **작성자(원고) · 관리자만** / **확인 창을 거쳐** 취하 / 목록 · 검색 · 초대 링크에서 더 이상 노출 안 됨 / 변론 시작 후에는 불가 | S07 "사건 취하" · `DELETE /api/cases/{id}` · [CaseService.withdraw](back/src/main/java/com/ssafy/court/service/CaseService.java) | ✅ |
+| F1303 | 도메인 데이터 수정 | **작성자(원고)·관리자** 수정 / 기존 내용을 채운 수정 화면 / 저장 즉시 법정 화면에 반영 / 진술서 확정 후에는 잠금 | S03 수정 (`/cases/:id/edit`) · `PUT /api/cases/{id}` · [CaseService.update](back/src/main/java/com/ssafy/court/service/CaseService.java) | ✅ |
+| F1304 | 도메인 데이터 삭제 | **상대 참여 전 작성자만** 확인 창을 거쳐 삭제 / 삭제된 사건의 목록 · 검색 · 초대 · 재입장 차단 / 상대 참여 후에는 상호 동의로 종료 | 재판 관리 · `DELETE /api/cases/{id}` · [CaseLifecycleService](back/src/main/java/com/ssafy/court/service/CaseLifecycleService.java) | ✅ |
 | F1305 | 회원 작성 | 회원가입 화면 / **필수(이메일 · 닉네임 · 비밀번호) · 선택(한 줄 소개) 구분** / 가입 후 바로 로그인되어 서비스 이용 | S02 · `POST /api/members` · [SignupView.vue](front/src/views/SignupView.vue) | ✅ |
 | F1306 | 회원 조회 | 로그인한 본인 정보 조회 / 기본 정보(이메일 · 닉네임 · 가입일 · 논리력) + 내 사건 · 전적 · 적중률 | S11 · `GET /api/members/me` · [MyPageView.vue](front/src/views/MyPageView.vue) | ✅ |
 | F1307 | 회원 수정 | **수정 가능(닉네임 · 소개 · 비밀번호)과 수정 불가(이메일 · 가입일 · 논리력) 칸을 구분** / 저장 즉시 화면 · 헤더에 반영 | S11 · `PUT /api/members/me` · [MemberService.update](back/src/main/java/com/ssafy/court/service/MemberService.java) | ✅ |
-| F1308 | 회원 삭제 | 비밀번호 확인 후 **탈퇴(비활성화)** / 이후 로그인 · 기존 토큰 모두 차단 / **작성 데이터 정책**: 선고 전 사건이 있으면 탈퇴 불가, 선고된 사건 · 투표 · 글은 "탈퇴회원N"으로 익명 보존 | S11 · `DELETE /api/members/me` · [MemberService.withdraw](back/src/main/java/com/ssafy/court/service/MemberService.java) | ✅ |
-| F1309 | 로그인 / 로그아웃 | 이메일(아이디) + 비밀번호로 JWT 로그인 / 인증 필요 화면은 라우터 가드 · API 는 `@Login` 검사 / **로그아웃 즉시 토큰 무효화**(블랙리스트) | S02 · `POST /api/auth/login`, `/logout` · [JwtProvider](back/src/main/java/com/ssafy/court/auth/JwtProvider.java) · [router](front/src/router/index.js) | ✅ |
+| F1308 | 회원 삭제 | 비밀번호 확인 후 **탈퇴(비활성화)** / 이후 로그인 · 기존 토큰 모두 차단 / **작성 데이터 정책**: 진행 중 사건·상담이 있으면 탈퇴 불가, 선고·합의 종료 사건 · 투표 · 글은 "탈퇴회원N"으로 익명 보존 | S11 · `DELETE /api/members/me` · [MemberService.withdraw](back/src/main/java/com/ssafy/court/service/MemberService.java) | ✅ |
+| F1309 | 로그인 / 로그아웃 | 입장번호 + PIN 또는 이메일 + 비밀번호로 JWT 로그인 / 인증 필요 화면은 라우터 가드 · API 는 `@Login` 검사 / **로그아웃 즉시 토큰 무효화**(블랙리스트) | S02 · `POST /api/auth/login`, `/logout` · [JwtProvider](back/src/main/java/com/ssafy/court/auth/JwtProvider.java) · [router](front/src/router/index.js) | ✅ |
 | F1310 | AI API 호출 / 응답 | 입력창 + 보내기 버튼 → **백엔드 AI 엔드포인트** 호출 → 응답 텍스트 출력(SSE 스트리밍) / **요청 중 로딩 표시**, 실패 시 오류 메시지 | S05 AI 변호사 상담 · `POST /api/cases/{id}/consult` · [ConsultView.vue](front/src/views/ConsultView.vue) · [ConsultAgent](back/src/main/java/com/ssafy/court/agent/ConsultAgent.java) | ✅ |
 
 ### 3. 추가 기능 (명세서 1.4 - 2)
@@ -109,21 +126,21 @@
 
 | 요건 | 탕탕 구현 | 위치 | |
 |---|---|---|:---:|
-| Spring Boot REST API 서버 | Spring Boot 4.1, REST 컨트롤러 6개, Swagger(OpenAPI) 문서 | [controller/](back/src/main/java/com/ssafy/court/controller) | ✅ |
-| MyBatis 로 DB 연동 | MyBatis 4.0 `@Mapper` 인터페이스 19개 (`dao` 16 + `batch/dao` 3) | [dao/](back/src/main/java/com/ssafy/court/dao) | ✅ |
+| Spring Boot REST API 서버 | Spring Boot 4.1, REST 컨트롤러, Swagger(OpenAPI) 문서 | [controller/](back/src/main/java/com/ssafy/court/controller) | ✅ |
+| MyBatis 로 DB 연동 | MyBatis 4.0 `@Mapper` 인터페이스 | [dao/](back/src/main/java/com/ssafy/court/dao) | ✅ |
 | Controller - Service - Mapper 계층 | `controller` → `service` → `dao`(Mapper) 로 분리 | [court/](back/src/main/java/com/ssafy/court) | ✅ |
 | Spring Security · JWT 인증 / 인가 | JWT(jjwt) 발급 · 검증, BCrypt(`spring-security-crypto`) 비밀번호 암호화, `@Login` / `@Login(admin = true)` 로 권한 검사, 로그아웃 토큰 블랙리스트 | [auth/](back/src/main/java/com/ssafy/court/auth) | ✅ |
 | 외부 API · 생성형 AI 를 서버에서 호출 | API 키는 서버 `config.properties` 에만, 프론트는 백엔드 엔드포인트만 호출 | [ai/](back/src/main/java/com/ssafy/court/ai) · [external/](back/src/main/java/com/ssafy/court/external) | ✅ |
-| Vue.js SPA, REST API 호출 | Vue 3 + Axios, 화면 15개 | [front/src/](front/src) | ✅ |
+| Vue.js SPA, REST API 호출 | Vue 3 + Axios, 재판·상담·관리 화면 | [front/src/](front/src) | ✅ |
 | Vue Router 로 화면 전환 · 접근 흐름 | `meta.auth` / `meta.admin` / `meta.guest` 라우터 가드 | [router/index.js](front/src/router/index.js) | ✅ |
 | Pinia 전역 상태 | 로그인 상태 · 사용자 정보(`auth` 스토어), 도메인 데이터(`cases` 스토어 - 사건 목록 · 상세 캐시, 접수 · 수정 · 취하 후 목록과 법정 화면에 즉시 반영, 로그아웃 시 초기화) | [stores/auth.js](front/src/stores/auth.js) · [stores/cases.js](front/src/stores/cases.js) | ✅ |
-| MySQL, ERD · 정규화 기반 테이블 | MySQL 8, 24개 테이블, PK · FK · INDEX · UNIQUE | [schema.sql](back/db/schema.sql) · [ERD](docs/ERD.md) | ✅ |
+| MySQL, ERD · 정규화 기반 테이블 | MySQL 8, 25개 테이블, PK · FK · INDEX · UNIQUE | [schema.sql](back/db/schema.sql) · [ERD](docs/ERD.md) | ✅ |
 | 사용 데이터 | 공공 · 외부 데이터(RSS · KOSIS · 국가법령정보 현행 조문), 합성 데이터(data.sql 생성기), 회원 · 기능별 관리 데이터 | [docs/batch/](docs/batch/RUN_LOG.md) | ✅ |
 | Git 형상 관리 · 역할 분담 | 팀장 유현서 · 팀원 김보빈, WBS 로 역할 분담 | [WBS](planning/docs/WBS.md) | ✅ |
 
 ## 한눈에 보기
 
-사건을 접수하면 상대방에게 초대 링크가 갑니다. 양측은 각자의 AI 변호사와 상담해 진술서를 만들고, AI 변호사들이 3라운드(모두진술 · 반박 · 최종변론) 변론을 합니다. 변론이 끝나면 다른 사용자들이 배심원으로 블라인드 투표를 하고, AI 판사가 당사자 이름을 가린 채 쟁점을 나누어 판결문을 씁니다. 선고 화면에서는 AI 판결과 배심원 민심을 나란히 보여 줍니다.
+이메일 없이 사건을 접수하고 입장번호를 보관한 뒤, 상대방에게 초대 링크를 전달합니다. 상대도 자신만의 번호와 PIN을 발급받습니다. 양측은 각자의 AI 변호사와 상담해 진술서를 만들고, AI 변호사들이 3라운드(모두진술 · 반박 · 최종변론) 변론을 합니다. 변론이 끝나면 다른 사용자들이 배심원으로 블라인드 투표를 하고, AI 판사가 당사자 이름을 가린 채 쟁점을 나누어 판결문을 씁니다. 선고 화면에서는 AI 판결과 배심원 민심을 나란히 보여 줍니다.
 
 | 1 접수 · 초대 | 2 AI 변호사 상담 | 3 변론 3라운드 | 4 배심원 투표 | 5 AI 판사 판결 | 6 선고 |
 |---|---|---|---|---|---|
@@ -131,24 +148,20 @@
 
 사건 상태: `FILED(접수) → CONSULTING(상담) → ARGUING(변론) → DELIBERATING(배심원 심리) → JUDGING(판결 작성) → SENTENCED(선고)`, 판결에 실패하면 `RECESS(휴정)` 후 재시도
 
+- 재판 없이 상담만 시작하려면 **AI 상담**을 선택합니다. 상담 기록도 번호와 PIN으로 이어갈 수 있습니다.
+- 상대가 들어오기 전에는 삭제, 들어온 뒤에는 상대 동의를 받아 종료할 수 있습니다.
+- 신규 개인 사건은 비공개입니다. 공개 목록에는 `PUBLIC` 사건만 나오며, 개인 사건의 공개 전환·양측 공개 동의는 후속 범위입니다.
 - 상대가 24시간 안에 응하지 않으면 **AI 국선변호인**이 대신 진술서를 씁니다.
 - 배심원은 다수 의견과 같은 표를 던질수록 **논리력 점수(Elo)** 가 오르고, 랭킹에 오릅니다.
 - **Spring Batch** 가 사람의 요청 없이 돌아야 하는 일을 맡습니다: 매일 아침 뉴스로 "오늘의 사건" 만들기, 매주 월요일 주간 판례집 PDF, 무응답 사건 국선변호인 배정, 투표 마감 사건 판결, 랭킹 정산.
 
 ## 화면
 
-> **시나리오별 전체 화면 44장은 [docs/SCENARIOS.md](docs/SCENARIOS.md)에 있습니다.**
-> 원고 김민지 · 피고 박준호 · 배심원 이도윤 세 사람이 설거지 당번 사건 하나를 접수부터 선고, 항소, 랭킹 정산까지 끌고 가는 과정을 순서대로 찍었고, 관리자와 커뮤니티 화면도 따로 정리했습니다.
->
-> | 시나리오 | 화면 |
-> |---|---|
-> | 1. 원고 김민지 - 사건 접수부터 진술서까지 | 10 |
-> | 2. 피고 박준호 - 소환장을 받고 변론까지 | 8 |
-> | 3. 배심원 이도윤 - 투표에서 선고와 랭킹까지 | 14 |
-> | 4. 관리자 - 운영과 배치 | 6 |
-> | 5. 커뮤니티와 계정 | 6 |
+아래 **22장**은 2026-12-11 통합 버전을 직접 실행해 다시 촬영한 화면입니다. 데스크톱 1440×1000, 모바일 390×844 기준이며 긴 화면은 전체 길이를 담았습니다.
 
-아래는 주요 화면만 모은 것입니다.
+캡처에는 분리된 로컬 DB의 가상 사건·전용 계정을 사용했습니다. API 응답을 모킹하지 않았으며, 법령 검색은 저장소의 공식 법령 CSV 스냅샷 127개 조각을 적재해 확인했습니다. 이 촬영 환경은 AI 모델이 꺼져 있어 상담은 대체 응답이며, 실제 모델 호출 검증과 구분됩니다.
+
+기존 페르소나 시나리오 44장과 설계 PDF는 **개편 전 기록**으로 [docs/SCENARIOS.md](docs/SCENARIOS.md)에 보존합니다.
 
 | 메인 | 메인 (모바일) |
 |---|---|
@@ -172,6 +185,14 @@
 | **판결문** | **선고 (모바일)** |
 | ![판결문](docs/screenshots/08-verdict-document.png) | <img src="docs/screenshots/08-verdict-mobile.png" width="260" alt="선고 모바일"> |
 
+**새 입장 흐름 · 상담 전용 · 법령 검색**
+
+| 입장번호와 PIN으로 재입장 | 재판 없이 AI 상담 |
+|---|---|
+| ![번호 입장](docs/screenshots/04-enter.png) | ![상담 전용](docs/screenshots/05-consultation-only.png) |
+| **사건 정보 수정** | **공식 법령 검색** |
+| ![사건 수정](docs/screenshots/03-case-edit.png) | ![법령 검색](docs/screenshots/09-legal-search.png) |
+
 **둘러보기 · 관리**
 
 | 사건 목록 | 판례 검색 (TF-IDF) |
@@ -179,10 +200,10 @@
 | ![사건 목록](docs/screenshots/02-cases.png) | ![판례](docs/screenshots/09-precedents.png) |
 | **랭킹 (Wilson · Elo · 일치율)** | **마이페이지** |
 | ![랭킹](docs/screenshots/10-rankings.png) | ![마이페이지](docs/screenshots/11-mypage.png) |
-| **자유게시판** | **관리자 - 배치 실행 기록** |
+| **자유게시판** | **관리자 - 운영 현황** |
 | ![게시판](docs/screenshots/13-boards.png) | ![관리자](docs/screenshots/14-admin-dashboard.png) |
 
-화면 15개 전체와 화면별 구성은 [화면 설계서](planning/docs/화면설계서.pdf)에 있습니다. 화면 설계서의 캡처는 UI 를 다듬기 전 버전입니다.
+기존 S01~S15 설계는 [화면 설계서](planning/docs/화면설계서.pdf), 현재 경로와 공통 컴포넌트는 [프런트 구현 안내](docs/upgrade/frontend-implementation.md)에 정리했습니다.
 
 ## 산출물
 
@@ -258,7 +279,7 @@
 ```
 .
 ├─ back/                         Spring Boot (포트 8080)
-│  ├─ db/schema.sql              DDL - 24개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
+│  ├─ db/schema.sql              DDL - 25개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
 │  ├─ db/data.sql                시연 데이터 (회원 41, 사건 22, 투표 335) - db/tools/generate-data.js 로 생성
 │  └─ src/main/java/com/ssafy/court
 │     ├─ batch/                  ★ Spring Batch
@@ -304,6 +325,16 @@ mysql -u root -p < back/db/create-user.sql   # ssafy / ssafy 계정
 mysql -u root -p court < back/db/data.sql    # 시연 데이터 (선택)
 ```
 
+위 `schema.sql`은 **새 DB 초기화용**입니다. 기존 데이터가 있으면 초기화 대신 아래 마이그레이션을 순서대로 적용하세요.
+
+```bash
+mysql -u root -p court < back/db/migrations/20261211_case_access.sql
+mysql -u root -p court < back/db/migrations/20261211_case_lifecycle.sql
+mysql -u root -p court < back/db/migrations/20261211_master_integration.sql
+```
+
+이미 적용한 단계는 건너뜁니다. 스키마·배포 조건은 [통합 기록](docs/upgrade/master-integration.md#데이터베이스)에 있습니다.
+
 시연 데이터의 날짜는 적재한 날 기준 상대값입니다. 지난주(월~일)에 선고된 사건이 들어가므로, 적재 직후 주간 판례집 Job 을 바로 돌려 볼 수 있습니다.
 
 ### 2. 설정 (API 키)
@@ -324,7 +355,7 @@ cp back/src/main/resources/config.properties.example back/src/main/resources/con
 
 ```bash
 cd back
-./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+bash ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
 ```
 
 스케줄 실행을 끄고 싶으면 `--batch.schedule-enabled=false` 를 붙입니다 (관리자 수동 실행만 가능).
@@ -361,9 +392,16 @@ curl -X POST "localhost:8080/api/admin/batch/legalCorpusJob/run" -H "Authorizati
 ### 7. 테스트
 
 ```bash
-cd back && ./mvnw test          # 55건: 알고리즘 4종(AlgorithmTest), 알고리즘 성능(AlgorithmPerformanceTest), 뉴스 가공 규칙(NewsRulesTest), 사건 수정 · 취하 · 탈퇴 정책(CaseAndMemberPolicyTest), AI 입력 익명화 · 판결문 복원(JudgeAnonymizeTest, JudgeRestoreTest, StatementRelationTest),
-                                #       법령 RAG(LawChunkerTest, LegalCitationsTest, LegalSearchServiceTest, DenseRetrievalTest, JudgeCitedLawsTest)
+# 저장소 루트에서
+bash back/mvnw -f back/pom.xml test                # 백엔드 71개
+npm --prefix front run build
+npm --prefix front run format:check
+cd front
+npm run test:e2e                                 # 브라우저 계약 테스트 15개
+LIVE_API=1 PREVIEW_URL=http://127.0.0.1:5175 npm run test:e2e  # 실제 API 5개 포함 총 20개
 ```
+
+실제 API 테스트는 새 가상 사건을 생성하므로 별도 DB·API에서 실행합니다. 프런트가 5175에서 실행되면 백엔드 `CORS_ORIGINS`에도 `http://127.0.0.1:5175`를 넣어야 합니다. 캡처 재현 방법은 [통합 기록](docs/upgrade/master-integration.md#화면-캡처)에 있습니다.
 
 ## Spring Batch 구현
 
@@ -399,10 +437,10 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 
 | 화면 | 기능 |
 |---|---|
-| S01 메인 | 오늘의 사건, 배심원을 기다리는 사건(투표 수 층화 추출), 화제의 판결, AI vs 민심 일치율 |
+| S01 메인 | 법정 배경·저울 모션, 재판 열기·AI 상담·번호 재입장, 내 사건 이어가기, 최근 공개 재판 카드 |
 | S02 로그인 · 회원가입 | JWT 로그인 / 로그아웃(토큰 블랙리스트), 회원가입, 임시 비밀번호 발급 |
-| S03 사건 접수 | 제목 · 분야 · 한 줄 요약(필수), 상대와의 관계(선택), 초대 링크 발급, 개인정보(실명 · 연락처) 자동 가림. 원고는 진술서 확정 전까지 수정, 변론 전까지 취하 |
-| S04 초대 수락 | 소환장 화면, 응답 기한 안내, 수락 후 상담실로 이동 |
+| S03 사건 접수 | 제목 · 분야 · 한 줄 요약(필수), 상대와의 관계(선택), 초대 링크 발급, 개인정보(실명 · 연락처) 자동 가림. 원고는 진술서 확정 전까지 수정. 상대 참여 전 삭제, 참여 후 합의 종료 |
+| S04 초대 수락 | 초대장·사건 요약, 피고의 PIN 설정과 별도 입장번호 발급, 재판 대기실로 이동 |
 | S05 상담실 | AI 변호사와 실시간 상담(SSE 스트리밍). 언제 · 누가 · 무엇을 · 한 말 · 원하는 것 사실 체크리스트를 Tool 로 채움, 관련 법령 패널 |
 | S06 진술서 | 상담 내용으로 AI 초안 작성, 사실 · 주장 · 증거 항목 편집, 확정 (양측 확정 시 변론 시작) |
 | S07 법정 | 진술서 · 3라운드 변론(라운드별 3줄 요약 + 전문), 당사자 보충 지시 1회, 배심원 블라인드 투표 + 한 줄 의견(Wilson 정렬), 흥미 추천, 방청석 댓글, 신고 |
@@ -437,22 +475,23 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 
 ## UI · UX
 
-- **콘셉트** - 법원 문서처럼 종이 · 먹 · 인주(도장 빨강) 색을 기본으로 쓰고, 의사봉 놋쇠색(금색)과 어두운 법정색(밤색)을 포인트로 씁니다. 어두운 무대는 메인 첫 화면과 선고 결과처럼 가장 중요한 순간에만 씁니다.
-- **브랜드** - "탕탕"은 의사봉 두드리는 소리입니다. 로고와 메인 첫 화면, 선고 화면에서 의사봉이 두 번 내리치고, 선고 때는 이어서 "일치 / 엇갈림" 도장이 찍힙니다.
-- **움직임** - 화면 전환, 위쪽 진행 막대, 스크롤하면 차례로 떠오르는 카드, 숫자가 올라가는 일치율 게이지, 차오르는 배심원 막대, 투표 · 접수 도장. 운영체제의 "움직임 줄이기" 설정을 켜면 모두 꺼집니다.
-- **흐름** - 법정 화면 위쪽의 재판 진행 단계 표시, 큰 선택 카드로 투표하고 버튼 문구가 선택에 따라 바뀜, 접수 후 "다음에 할 일" 안내와 초대 링크 복사.
-- **반응형** - PC와 모바일(390px)에서 확인했습니다. 글꼴은 Pretendard(본문)와 Noto Serif KR(제목)을 앱에 내장했습니다.
+- **디자인** — 짙은 초록과 브러시드 실버를 공통 색·표면으로 사용합니다. 법정 배경과 중앙 문장 장식, 은색 저울을 메인에 배치하고 버튼·배지·진행 단계도 같은 디자인 체계로 맞췄습니다.
+- **글꼴과 정보** — Pretendard로 통일하고 사건 제목·상담 본문·핵심 행동의 크기와 굵기를 높였습니다. 문서에서는 반복 로고와 장식 문구를 줄였습니다.
+- **모션** — 저울은 축을 중심으로 좌우로 기울고 받침은 유지됩니다. 공개 재판 영역의 슬라이드, 로고·버튼 반사광, 의사봉·VS, 페이지 전환과 순차 등장 효과를 적용했습니다. 운영체제의 움직임 줄이기 설정을 따릅니다.
+- **흐름** — 재판 시작·상담만 시작·번호로 이어가기를 구분합니다. 원고와 피고의 상담을 분리하고 삭제·합의 종료는 확인 창과 상대 응답 상태를 표시합니다.
+- **반응형** — 데스크톱·모바일에서 가로 넘침, 메뉴와 주요 입력·투표·상담 동작을 확인했습니다. [모션 구현](docs/upgrade/interface-motion.md) · [통합 검증](docs/upgrade/master-integration.md)
 
 ## 진행 상황과 남은 일
 
 | 구분 | 상태 |
 |---|---|
 | 기획 산출물 (README, WBS, 간트, 유스케이스, 화면 설계) | 완료 |
-| 화면 15개 · 백엔드 API · DB | 완료 |
+| 재판·상담·계정·관리 화면 · 백엔드 API · DB | 구현·통합 검증 완료 |
 | Spring Batch Job 6종 · 고찰 보고서 | 완료 |
 | 법령 근거 검색 (RAG) - 국가법령정보 수집 · 임베딩 · 하이브리드 검색 · 인용 검증 · 평가 | 완료 (2026-12-11, [RAG](docs/RAG.md)) |
 | 알고리즘 4종 · 성능 테스트 보고서 | 완료 |
-| UI 다듬기 · 서비스명 "탕탕" 반영 | 완료 |
+| 프런트 전면 개편 · 모션 · 상담 전용 · 재판 관리 API | 통합 완료 (2026-12-11) |
+| README 최신 화면 22장 · 기능 변경 기록 | 갱신 (2026-12-11) |
 | 명세서 필수 보완 (사건 수정 · 취하, 탈퇴 정책, 필수 · 선택 항목) | 완료 |
 | 최종 산출물 (API 명세 · ERD · AI 활용 정리 · 최종 보고서 · 발표 자료) | 완료 |
 | AI 키(SSAFY GMS) 적용 후 E2E · 배치 결과물 다시 생성 | 완료 (2026-12-11, [실행 기록](docs/batch/RUN_LOG.md)) |
