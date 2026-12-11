@@ -48,8 +48,8 @@ async function enter() {
   <PageLayout narrow>
     <div class="entry-page">
       <PageHeading
-        title="내 재판 입장"
-        description="본인의 입장번호와 비밀번호로 이어서 진행하세요."
+        title="진행 중인 재판에 입장하기"
+        description="본인의 입장번호 10자리와 비밀번호 4자리로 이어서 진행하세요."
       />
       <form class="card entry-form" @submit.prevent="enter">
         <label class="field"

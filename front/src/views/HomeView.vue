@@ -53,8 +53,8 @@ const steps = [
   },
   {
     icon: "chat",
-    title: "개별 변호사 상담",
-    description: "나의 AI 변호사와 입장을 정리합니다.",
+    title: "AI 변호사 선임",
+    description: "AI 변호사와 쟁점과 변론을 준비합니다.",
   },
   {
     icon: "scale",
@@ -75,18 +75,17 @@ const steps = [
           <div class="row hero-actions">
             <AppButton
               to="/cases/new"
-              variant="light"
+              variant="metal"
               size="lg"
-              class="metal-button"
               trailing="arrow"
               >재판 열기</AppButton
             >
-            <AppButton to="/enter" variant="on-dark" size="lg"
-              >내 재판 입장</AppButton
-            >
           </div>
+          <RouterLink to="/enter" class="hero-entry-link"
+            >이미 진행 중인 재판이 있으신가요?<AppIcon name="arrow" :size="16"
+          /></RouterLink>
         </div>
-        <div class="hero-object enter" style="--i: 2">
+        <div class="hero-object">
           <AnimatedScales />
         </div>
       </div>
@@ -105,9 +104,7 @@ const steps = [
           ><AppIcon name="briefcase" :size="23"
         /></span>
         <div class="resume-content">
-          <span class="resume-label"
-            >{{ auth.member?.nickname }}님의 진행 중인 재판</span
-          >
+          <span class="resume-label">이어서 진행할 재판</span>
           <h2>{{ active.title }}</h2>
         </div>
         <StatusBadge :status="active.status" /><span class="resume-action"
@@ -159,6 +156,16 @@ const steps = [
   overflow: hidden;
   background: #242824;
 }
+.court-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 10px;
+  z-index: 2;
+  background: var(--metal-surface);
+  border-top: 1px solid #ffffffb8;
+  box-shadow: 0 -3px 18px #10231930;
+}
 .hero-backdrop {
   position: absolute;
   inset: 0;
@@ -178,14 +185,14 @@ const steps = [
   display: grid;
   grid-template-columns: 1fr 1.1fr;
   align-items: center;
-  min-height: min(820px, 90svh);
-  padding-top: 80px;
+  min-height: clamp(640px, 88svh, 820px);
+  padding-top: 100px;
   gap: 0;
 }
 .hero-copy {
   position: relative;
   z-index: 2;
-  padding-block: 50px;
+  padding: 30px 0 100px;
 }
 .hero-copy h1 {
   font-size: clamp(2.3rem, 3.5vw, 3.1rem);
@@ -204,8 +211,8 @@ const steps = [
 }
 .hero-copy h1 em {
   font-style: normal;
-  color: #d8c29e;
-  background: linear-gradient(125deg, #f1e5c9, #c9af79 52%, #e9d7b1);
+  color: #d4dfd7;
+  background: linear-gradient(125deg, #f3f6f1, #a9bfb0 52%, #e4ede5);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -213,41 +220,37 @@ const steps = [
 .hero-actions {
   gap: 12px;
 }
-.hero-actions .metal-button {
-  color: #293332;
-  border: 1px solid #e9ede9b0;
-  border-radius: 5px;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      #ffffff08 0,
-      #ffffff08 1px,
-      #52615e07 1px,
-      #52615e07 3px
-    ),
-    linear-gradient(160deg, #f5f6f3 0%, #c8d0cd 40%, #e6e9e5 52%, #afb9b5 100%);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 -1px 0 #75827b80,
-    0 5px 18px #0002;
-  font-weight: 600;
+.hero-entry-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 25px;
+  padding-block: 5px;
+  color: #d0dbd3;
+  font-size: 0.8rem;
+  border-bottom: 1px solid #c3d2c544;
 }
-.hero-actions .metal-button:hover {
-  color: #15201d;
-  filter: brightness(1.06);
-  border-color: #fff;
+.hero-entry-link:hover {
+  color: #fff;
+  border-bottom-color: #d2ded6;
 }
 
 .hero-object {
   position: relative;
-  width: min(50vw, 650px);
+  width: min(52vw, 670px);
   max-width: 100%;
   justify-self: end;
+  align-self: end;
+  /* The transparent image ends at 93.3%: place the actual foot on the sill. */
+  transform: translateY(calc(6.7% - 10px));
 }
 .hero-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 40px;
   display: flex;
-  justify-content: center;
-  padding: 0 0 25px;
+  justify-content: flex-start;
   color: #ffffffb0;
   font-size: 0.73rem;
 }
@@ -264,20 +267,26 @@ const steps = [
   align-items: center;
   gap: 22px;
   padding: 22px 28px;
-  border: 1px solid #d8dfce;
+  border: 1px solid var(--metal-line);
   border-radius: 9px;
-  background: #edf1e5;
-  transition: background 0.2s;
+  background: var(--metal-grain), var(--metal-surface);
+  box-shadow: var(--metal-inset), var(--shadow);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 .resume-card:hover {
-  background: #e7eddd;
+  border-color: #8ba092;
+  box-shadow: var(--metal-inset), var(--shadow-lift);
 }
 .resume-icon {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  background: #fff9;
+  background: var(--metal-silver);
+  border: 1px solid var(--metal-line);
+  box-shadow: var(--metal-inset);
   color: var(--brown);
   border-radius: 50%;
 }
@@ -286,7 +295,7 @@ const steps = [
 }
 .resume-label {
   font-size: 0.7rem;
-  color: #76816b;
+  color: var(--muted);
 }
 .resume-card h2 {
   font-family: var(--serif);
@@ -313,7 +322,7 @@ const steps = [
   background: none;
 }
 .how-section {
-  background: #eff1e9;
+  background: var(--metal-surface);
   border-block: 1px solid var(--line);
   padding: 65px 0;
 }
@@ -342,20 +351,20 @@ const steps = [
 }
 .how-steps article {
   padding-left: 22px;
-  border-left: 1px solid #d9dece;
+  border-left: 1px solid var(--metal-line);
 }
 .step-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #798a70;
+  color: var(--ink-2);
   margin-bottom: 28px;
 }
 .step-top > span {
   font-family: var(--serif);
   font-size: 1.55rem;
   font-weight: 400;
-  color: #adb79f;
+  color: #7c9585;
 }
 .how-steps h3 {
   font-size: 0.95rem;
@@ -371,7 +380,7 @@ const steps = [
     min-height: 650px;
   }
   .hero-copy h1 {
-    font-size: 2.6rem;
+    font-size: 2.25rem;
   }
   .hero-actions .btn {
     padding-inline: 18px;
@@ -390,18 +399,18 @@ const steps = [
   .hero-inner {
     min-height: auto;
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     padding-top: 112px;
     gap: 0;
     align-items: center;
   }
   .hero-object {
-    width: min(390px, 100%);
-    max-width: 100%;
+    width: min(490px, 112%);
+    max-width: none;
     align-self: center;
   }
   .hero-copy {
-    padding: 8px 0 40px;
+    padding: 14px 0 18px;
     text-align: center;
     width: 100%;
   }
@@ -419,8 +428,7 @@ const steps = [
     font-size: 0.84rem;
   }
   .hero-bottom {
-    padding-bottom: 24px;
-    font-size: 0.67rem;
+    display: none;
   }
   .hero-backdrop {
     background-position: center 0;
@@ -458,7 +466,7 @@ const steps = [
     position: relative;
     padding: 0 0 22px 52px;
     border: 0;
-    border-bottom: 1px solid #d9dece;
+    border-bottom: 1px solid var(--metal-line);
   }
   .step-top {
     margin: 0;
