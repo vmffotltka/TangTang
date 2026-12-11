@@ -50,7 +50,7 @@ public class ConsultAgent {
 		List<String> missing = factSlotService.missingSlots(c.getCaseId(), side);
 		String system = prompts.render("consult", Map.of("side", TrialRecordService.sideLabel(side),
 				"missing", missing.isEmpty() ? "없음 (모두 채워짐)" : missing.stream().map(FactSlotService.SLOTS::get).collect(Collectors.joining(", "))));
-		String user = "사건: " + JsonUtil.write(recordService.caseSummary(c.getCaseId()))
+		String user = "사건: " + JsonUtil.write(recordService.caseSummaryFor(c.getCaseId(), side))
 				+ "\n\n지금까지의 상담 기록:\n" + transcript(history) + "\n\n의뢰인의 새 메시지: " + userMessage;
 		try {
 			return ai.stream("CONSULT", c.getCaseId(), client -> client.prompt().system(system).user(user)
@@ -85,10 +85,11 @@ public class ConsultAgent {
 		try {
 			String answer = ai.call("STATEMENT", c.getCaseId(), client -> client.prompt()
 					.system(prompts.render("statement", Map.of("side", TrialRecordService.sideLabel(side))))
-					.user("사건: " + JsonUtil.write(recordService.caseSummary(c.getCaseId())) + "\n저장된 사실 슬롯: " + JsonUtil.write(slots)
+					.user("사건: " + JsonUtil.write(recordService.caseSummaryFor(c.getCaseId(), side)) + "\n저장된 사실 슬롯: " + JsonUtil.write(slots)
 							+ "\n상담 기록:\n" + transcript(history))
 					.options(AiGateway.options(0.2, 700)).call().content());
 			List<StatementItem> items = parseItems(answer);
+			if (c.getRelation() != null) items.forEach(it -> it.setContent(relationToOther(it.getContent(), c.getRelation())));
 			if (!items.isEmpty()) return items;
 		} catch (AiException | IllegalArgumentException e) {
 			log.info("[진술서] 규칙 기반으로 대체: {}", e.getMessage());
@@ -97,6 +98,33 @@ public class ConsultAgent {
 		slots.forEach((slot, content) -> items.add(StatementItem.of("WANT".equals(slot) ? "CLAIM" : "FACT", slot, content)));
 		if (items.isEmpty()) items.add(StatementItem.of("CLAIM", null, c.getSummary()));
 		return items;
+	}
+
+	/**
+	 * 진술서에 남은 관계 호칭(예: "룸메이트")은 양쪽 모두에게 "다툼 상대"를 뜻하므로 "상대방"으로 바꿉니다.
+	 * 프롬프트로 금지해도 모델이 가끔 쓰고, 익명화 뒤 판사가 누구를 가리키는지 헷갈리기 때문입니다.
+	 */
+	static String relationToOther(String content, String relation) {
+		if (content == null || relation == null || relation.isBlank()) return content;
+		String r = relation.strip();
+		StringBuilder out = new StringBuilder();
+		int from = 0;
+		for (int i = content.indexOf(r); i >= 0; i = content.indexOf(r, from)) {
+			out.append(content, from, i).append("상대방");
+			from = i + r.length();
+			// "상대방"은 받침이 있어 받침 없는 호칭 뒤 조사(가·는·를·와·로·랑)를 받침 있는 꼴로 바꿉니다
+			if (from < content.length() && !hasFinalConsonant(r.charAt(r.length() - 1))) {
+				String particle = PARTICLES.get(content.charAt(from));
+				if (particle != null) { out.append(particle); from++; }
+			}
+		}
+		return out.append(content.substring(from)).toString();
+	}
+
+	private static final Map<Character, String> PARTICLES = Map.of('가', "이", '는', "은", '를', "을", '와', "과", '로', "으로", '랑', "이랑");
+
+	private static boolean hasFinalConsonant(char ch) {
+		return ch >= '가' && ch <= '힣' && (ch - '가') % 28 != 0;
 	}
 
 	static List<StatementItem> parseItems(String json) {

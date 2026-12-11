@@ -117,16 +117,36 @@ public class JudgeAgent {
 		return aliases.getOrDefault(ruling, ruling);
 	}
 
-	/** A/B → 원고/피고 */
+	/**
+	 * A/B → 원고/피고. "당사자 A" 와, 판사가 근거를 달며 쓰는 "A의 [사실1]" · "B 측" 처럼 조사가 붙은 A/B 를 모두 바꿉니다.
+	 * 원고 · 피고는 받침이 없으므로 "당사자 B이" 같은 조사는 "피고가" 로 고칩니다.
+	 */
 	static String restore(String text, Map<String, String> aliases) {
 		if (text == null) return "";
-		String s = text;
-		for (Map.Entry<String, String> e : aliases.entrySet()) {
-			String label = "P".equals(e.getKey()) ? "원고" : "피고";
-			s = s.replace("당사자 " + e.getValue(), label).replace("당사자" + e.getValue(), label);
+		Map<String, String> labels = new java.util.HashMap<>();
+		aliases.forEach((side, alias) -> labels.put(alias, "P".equals(side) ? "원고" : "피고"));
+		java.util.regex.Matcher m = ALIAS_REF.matcher(text);
+		StringBuilder out = new StringBuilder();
+		while (m.find()) {
+			String label = labels.get(m.group(2));
+			boolean bare = m.group(1) == null;
+			if (label == null || (bare && m.group(3) == null && m.group(4) == null)) {
+				m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(m.group()));
+				continue;
+			}
+			String particle = m.group(3) == null ? "" : NO_FINAL.getOrDefault(m.group(3), m.group(3));
+			String side = m.group(4) == null ? "" : m.group(4);
+			m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(label + particle + side));
 		}
-		return s;
+		m.appendTail(out);
+		return out.toString();
 	}
+
+	/** (당사자 )A|B + 조사 또는 " 측". 영문 단어 속 A/B 는 건드리지 않습니다. 조사 "이" 는 뒤가 끊길 때만 조사로 봅니다("이번" 오인 방지). */
+	private static final java.util.regex.Pattern ALIAS_REF = java.util.regex.Pattern.compile(
+			"(당사자\\s?)?(?<![A-Za-z0-9])([AB])(?![A-Za-z0-9])(?:(으로|로|은|는|을|를|과|와|가|의|이(?=[\\s,.)\\]]|$))|(\\s?측))?");
+
+	private static final Map<String, String> NO_FINAL = Map.of("이", "가", "은", "는", "을", "를", "과", "와", "으로", "로");
 
 	/** 원고/피고 → A/B (항소심에 1심 판결문을 넘길 때) */
 	static String anonymize(String text, Map<String, String> aliases) {

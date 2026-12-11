@@ -51,6 +51,21 @@ public class TrialRecordService {
 		return m;
 	}
 
+	/**
+	 * 당사자 한쪽(변호사 · 상담)에게 주는 사건 요약 - 한 줄 요약은 원고가 접수하며 쓴 글이라 피고 쪽에서 보면 상대의 주장입니다.
+	 * 누구 시점의 글인지 함께 알려 피고 진술서에 원고 주장이 사실처럼 섞이지 않게 합니다.
+	 */
+	public Map<String, Object> caseSummaryFor(long caseId, String side) {
+		Map<String, Object> m = caseSummary(caseId);
+		boolean publicCase = "공개 사건(오늘의 사건)".equals(m.get("type"));
+		if (!publicCase) {
+			m.put("summaryNote", "P".equals(side)
+					? "한 줄 요약은 의뢰인(원고)이 직접 쓴 글입니다. 요약 속 관계 호칭(예: 룸메이트)은 상대방을 가리킵니다."
+					: "한 줄 요약은 상대방(원고)이 접수하며 쓴 주장입니다. 요약 속 관계 호칭(예: 룸메이트)은 의뢰인(피고) 본인을 가리키며, 요약 내용은 의뢰인이 인정한 사실이 아닙니다.");
+		}
+		return m;
+	}
+
 	public Statement statementWithItems(long caseId, String side) {
 		Statement s = statementDao.find(caseId, side);
 		if (s != null) s.setItems(statementDao.findItems(s.getStatementId()));
@@ -71,6 +86,24 @@ public class TrialRecordService {
 		return lines;
 	}
 
+	/**
+	 * 판사용 진술서 - 진술서는 "본인(의뢰인) · 상대방" 시점으로 쓰여 있어서, 익명화한 A/B 만 보면 누가 누구인지 헷갈립니다
+	 * (실행 중 판사가 원고 진술의 "룸메이트가 미룬다"를 원고가 미룬다고 읽은 일이 있었습니다).
+	 * 그래서 본인 · 상대방 · 원고 · 피고 같은 말을 모두 당사자 A/B 로 바꿔 한 가지 이름으로만 부르게 합니다.
+	 */
+	public List<String> statementLinesFor(long caseId, String side, Map<String, String> aliases) {
+		return statementLines(caseId, side).stream().map(l -> anonymize(l, side, aliases)).toList();
+	}
+
+	/** 진술서 · 변론 문장의 당사자 호칭을 "당사자 A/B" 로 통일합니다. side 는 이 글을 쓴(대리한) 쪽입니다. */
+	public static String anonymize(String text, String side, Map<String, String> aliases) {
+		if (text == null || aliases == null) return text;
+		String self = "당사자 " + aliases.get(side);
+		String other = "당사자 " + aliases.get("P".equals(side) ? "D" : "P");
+		return text.replace("상대방", other).replace("상대 측", other).replace("본인", self).replace("의뢰인", self)
+				.replace("원고", "당사자 " + aliases.get("P")).replace("피고", "당사자 " + aliases.get("D"));
+	}
+
 	public List<Argument> arguments(long caseId) {
 		return argumentDao.findByCase(caseId);
 	}
@@ -82,7 +115,7 @@ public class TrialRecordService {
 			Map<String, Object> m = new LinkedHashMap<>();
 			m.put("round", a.getRound() + "라운드 " + ROUND_NAMES.get(a.getRound()));
 			m.put("speaker", aliases == null ? sideLabel(a.getSide()) : "당사자 " + aliases.get(a.getSide()));
-			m.put("content", a.getContent());
+			m.put("content", aliases == null ? a.getContent() : anonymize(a.getContent(), a.getSide(), aliases));
 			list.add(m);
 		}
 		return list;

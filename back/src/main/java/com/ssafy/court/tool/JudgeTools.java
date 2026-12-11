@@ -33,7 +33,11 @@ public class JudgeTools {
 
 	@Tool(description = "사건번호, 제목, 카테고리, 한 줄 요약을 조회합니다.")
 	public Map<String, Object> getCaseSummary(ToolContext ctx) {
-		return recordService.caseSummary(ToolContexts.caseId(ctx));
+		Map<String, Object> m = new LinkedHashMap<>(recordService.caseSummary(ToolContexts.caseId(ctx)));
+		Map<String, String> aliases = ToolContexts.aliases(ctx);
+		// 한 줄 요약은 사건을 접수한 쪽의 시점입니다 ("룸메이트가 ~" = 접수한 쪽의 상대).
+		if (aliases != null) m.put("summaryWrittenBy", "당사자 " + aliases.get("P") + " (사건을 접수한 쪽)");
+		return m;
 	}
 
 	@Tool(description = "양측의 확정된 진술서를 당사자 A, 당사자 B 로 익명화해 조회합니다. 제시 순서는 무작위입니다.")
@@ -42,7 +46,7 @@ public class JudgeTools {
 		Map<String, String> aliases = ToolContexts.aliases(ctx);
 		Map<String, List<String>> result = new LinkedHashMap<>();
 		for (String side : orderedSides(aliases)) {
-			result.put("당사자 " + aliases.get(side), recordService.statementLines(caseId, side));
+			result.put("당사자 " + aliases.get(side), recordService.statementLinesFor(caseId, side, aliases));
 		}
 		return result;
 	}

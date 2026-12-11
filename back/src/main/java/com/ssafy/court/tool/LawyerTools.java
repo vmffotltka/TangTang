@@ -23,7 +23,7 @@ public class LawyerTools {
 
 	@Tool(description = "변론 중인 사건의 사건번호, 제목, 카테고리, 한 줄 요약을 조회합니다.")
 	public Map<String, Object> getCaseSummary(ToolContext ctx) {
-		return recordService.caseSummary(ToolContexts.caseId(ctx));
+		return recordService.caseSummaryFor(ToolContexts.caseId(ctx), ToolContexts.side(ctx));
 	}
 
 	@Tool(description = "의뢰인(자기 측)의 확정된 진술서를 조회합니다. 각 줄의 [사실1], [주장1] 같은 번호를 변론에 인용하세요. 진술서에 없는 사실은 만들지 마세요.")
