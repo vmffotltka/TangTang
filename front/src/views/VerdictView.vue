@@ -97,7 +97,6 @@ onMounted(load);
         ></template
       ><template v-if="v">
         <PageHeading
-          eyebrow="THE VERDICT"
           :title="c.title"
           :description="`${c.caseNo} · ${c.category}`"
           ><AppButton
@@ -121,9 +120,7 @@ onMounted(load);
         <div class="verdict-layout">
           <article class="judgment-document">
             <header class="judgment-heading">
-              <AppIcon name="scale" :size="33" />
-              <p>탕탕 · AI 모의재판</p>
-              <h2>판 결 문</h2>
+              <h2>판결문</h2>
               <span
                 >{{ formatDate(v.createdAt, true) }} · {{ v.instance }}심</span
               >
@@ -303,22 +300,12 @@ onMounted(load);
 .judgment-heading {
   text-align: center;
 }
-.judgment-heading svg {
-  color: var(--muted);
-  margin: auto;
-}
-.judgment-heading p {
-  font-size: 0.65rem;
-  color: var(--muted);
-  letter-spacing: 0.1em;
-  margin-top: 15px;
-}
 .judgment-heading h2 {
   font-size: 1.8rem;
-  letter-spacing: 0.25em;
+  letter-spacing: -0.03em;
   font-family: var(--serif);
   font-weight: 550;
-  margin: 17px 0;
+  margin: 0 0 12px;
 }
 .judgment-heading > span {
   font-size: 0.7rem;

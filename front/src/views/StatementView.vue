@@ -108,7 +108,6 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
       @retry="load"
       ><template v-if="data"
         ><CaseNavigation :id="id" :status="data.case.status" /><PageHeading
-          eyebrow="YOUR STATEMENT"
           :title="`${SIDE[data.side]} 진술서`"
           description="당신의 입장이 정확하게 담겼는지 확인해주세요. 제출 전 내용을 수정할 수 있습니다."
           ><span :class="['badge', editable ? 'outline' : 'green']">{{
@@ -118,9 +117,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
         <div class="statement-layout">
           <article class="statement-paper">
             <header class="document-heading">
-              <AppIcon name="scale" :size="27" />
-              <p>탕탕 · AI 모의재판</p>
-              <h2>진 술 서</h2>
+              <h2>진술서</h2>
               <span>{{ data.case.caseNo }}</span>
             </header>
             <dl class="document-meta">
@@ -274,22 +271,12 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 .document-heading {
   text-align: center;
 }
-.document-heading > svg {
-  margin: auto;
-  color: var(--muted);
-}
-.document-heading > p {
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin-top: 12px;
-}
 .document-heading h2 {
   font-family: var(--serif);
   font-size: 1.7rem;
-  letter-spacing: 0.25em;
+  letter-spacing: -0.03em;
   font-weight: 550;
-  margin: 15px 0 10px;
+  margin: 0 0 10px;
 }
 .document-heading > span {
   font-size: 0.71rem;
