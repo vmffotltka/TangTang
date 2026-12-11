@@ -1,69 +1,181 @@
 <script setup>
-import { onMounted, onBeforeUnmount, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import AppHeader from '@/components/AppHeader.vue'
-import { useAuthStore } from '@/stores/auth'
-
-const auth = useAuthStore()
-const router = useRouter()
-
-// 토큰이 만료되면(401) 로그아웃 상태로 돌리고 로그인 화면으로
+import { onMounted, onBeforeUnmount, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import AppHeader from "@/components/AppHeader.vue";
+import AppIcon from "@/components/ui/AppIcon.vue";
+import { useAuthStore } from "@/stores/auth";
+const auth = useAuthStore(),
+  router = useRouter(),
+  route = useRoute();
+const progress = ref("idle");
+let doneTimer = null;
 function onUnauthorized() {
-  if (!auth.loggedIn) return
-  auth.clear()
-  router.push({ name: 'login', query: { redirect: router.currentRoute.value.fullPath } })
+  if (!auth.loggedIn) return;
+  const destination = auth.isGuest ? "enter" : "login";
+  auth.clear();
+  router.push({
+    name: destination,
+    query: { redirect: router.currentRoute.value.fullPath },
+  });
 }
-
-// 화면을 옮기는 동안 위쪽에 얇은 진행 막대를 보여 줍니다.
-const progress = ref('idle') // idle | loading | done
-let doneTimer = null
 const offBefore = router.beforeEach(() => {
-  clearTimeout(doneTimer)
-  progress.value = 'loading'
-})
+  clearTimeout(doneTimer);
+  progress.value = "loading";
+});
 const offAfter = router.afterEach(() => {
-  progress.value = 'done'
-  doneTimer = setTimeout(() => (progress.value = 'idle'), 400)
-})
-
-onMounted(() => window.addEventListener('court:unauthorized', onUnauthorized))
+  progress.value = "done";
+  doneTimer = setTimeout(() => (progress.value = "idle"), 300);
+});
+onMounted(() => window.addEventListener("court:unauthorized", onUnauthorized));
 onBeforeUnmount(() => {
-  window.removeEventListener('court:unauthorized', onUnauthorized)
-  offBefore()
-  offAfter()
-})
+  window.removeEventListener("court:unauthorized", onUnauthorized);
+  offBefore();
+  offAfter();
+  clearTimeout(doneTimer);
+});
 </script>
-
 <template>
+  <a class="skip-link" href="#main-content">본문 바로가기</a>
   <div :class="['route-progress', progress]" aria-hidden="true" />
   <AppHeader />
-  <main class="page">
-    <RouterView v-slot="{ Component, route }">
-      <Transition name="route" mode="out-in">
-        <component :is="Component" :key="route.fullPath" />
-      </Transition>
-    </RouterView>
+  <main
+    id="main-content"
+    :class="[
+      'page',
+      {
+        'is-home': route.name === 'home',
+        'is-auth': ['login', 'signup'].includes(route.name),
+      },
+    ]"
+  >
+    <RouterView v-slot="{ Component, route: current }"
+      ><Transition name="route" mode="out-in"
+        ><component :is="Component" :key="current.fullPath" /></Transition
+    ></RouterView>
   </main>
   <footer class="site-footer">
-    <div class="container footer">
-      <dl class="f-meta">
-        <div><dt>도메인</dt><dd>생활 · 커뮤니티</dd></div>
-        <div><dt>팀</dt><dd>유현서 <span>팀장</span> · 김보빈 <span>팀원</span></dd></div>
-        <div><dt>소속</dt><dd>SSAFY 16기 Java 전공 10반</dd></div>
-        <div><dt>프로젝트</dt><dd>SSAFY 최종 관통 프로젝트</dd></div>
-      </dl>
+    <div class="container footer-top">
+      <div class="footer-brand">
+        <div><AppIcon name="scale" :size="24" /><strong>탕탕</strong></div>
+        <p>AI가 여는 법정.</p>
+        <span>AI 변호사와 함께 준비하는 일상의 재판</span>
+      </div>
+      <div class="footer-links">
+        <div>
+          <b>법정</b><RouterLink to="/cases">공개 재판</RouterLink
+          ><RouterLink to="/my-cases">내 사건</RouterLink
+          ><RouterLink to="/precedents">판결 기록</RouterLink>
+        </div>
+        <div>
+          <b>안내</b><RouterLink to="/notices">공지사항</RouterLink
+          ><RouterLink to="/boards">방청석 이야기</RouterLink
+          ><RouterLink to="/qna">문의하기</RouterLink>
+        </div>
+      </div>
     </div>
-    <p class="container f-note">판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다.</p>
+    <div class="container footer-bottom">
+      <span>© TANGTANG. AI DISPUTE COURT.</span>
+      <p>AI 모의재판 서비스이며 실제 법원의 판결과 법적 효력이 다릅니다.</p>
+    </div>
   </footer>
 </template>
-
 <style>
-.route-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 50; background: linear-gradient(90deg, var(--seal), #d0574f); box-shadow: 0 0 8px rgba(168, 50, 45, 0.5); opacity: 0; pointer-events: none; }
-.route-progress.loading { opacity: 1; width: 75%; transition: width 2.4s cubic-bezier(0.1, 0.7, 0.2, 1); }
-.route-progress.done { opacity: 0; width: 100%; transition: width 0.2s ease, opacity 0.3s ease 0.15s; }
-.f-meta { display: flex; gap: 12px 40px; flex-wrap: wrap; margin: 0; }
-.f-meta dt { font-size: 0.74rem; letter-spacing: 0.08em; color: var(--gold-2); font-weight: 700; margin-bottom: 2px; }
-.f-meta dd { margin: 0; color: #f6efe4; font-weight: 600; }
-.f-meta dd span { color: rgba(246, 239, 228, 0.5); font-weight: 500; font-size: 0.8rem; }
-.site-footer .f-note { margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(246, 239, 228, 0.1); font-size: 0.8rem; color: rgba(246, 239, 228, 0.42); }
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  height: 2px;
+  background: var(--gold);
+  opacity: 0;
+  width: 0;
+  pointer-events: none;
+}
+.route-progress.loading {
+  opacity: 1;
+  width: 70%;
+  transition: width 2s;
+}
+.route-progress.done {
+  width: 100%;
+  opacity: 0;
+  transition:
+    width 0.2s,
+    opacity 0.3s;
+}
+.site-footer {
+  border-top: 1px solid var(--line);
+  background: #f0f1e9;
+  padding: 48px 0 22px;
+}
+.footer-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+}
+.footer-brand > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--brown);
+}
+.footer-brand strong {
+  font-family: var(--serif);
+  font-size: 1.4rem;
+}
+.footer-brand p {
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+.footer-brand > span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.footer-links {
+  display: flex;
+  gap: 75px;
+}
+.footer-links > div {
+  display: grid;
+  gap: 7px;
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+.footer-links b {
+  font-size: 0.73rem;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid #dce1d5;
+  padding-top: 20px;
+  margin-top: 40px;
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+.footer-bottom > span {
+  letter-spacing: 0.08em;
+}
+@media (max-width: 600px) {
+  .site-footer {
+    padding-top: 32px;
+  }
+  .footer-links {
+    gap: 28px;
+  }
+  .footer-brand > span {
+    max-width: 150px;
+  }
+  .footer-bottom {
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 28px;
+  }
+}
 </style>
