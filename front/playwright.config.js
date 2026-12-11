@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: previewUrl,
-    channel: "chrome",
+    channel: process.env.CI ? undefined : "chrome",
     headless: true,
     viewport: { width: 1440, height: 1000 },
     launchOptions: { args: ["--disable-gpu"] },
@@ -19,6 +19,6 @@ export default defineConfig({
   webServer: {
     command: `npm run dev -- --host 127.0.0.1 --port ${new URL(previewUrl).port || 5173}`,
     url: previewUrl,
-    reuseExistingServer: true,
+    reuseExistingServer: !process.env.CI,
   },
 });

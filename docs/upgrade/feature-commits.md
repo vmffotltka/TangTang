@@ -60,6 +60,7 @@
 | `feat/courtroom-motion` | `cd6257b` | feat : 양측 VS 대립 구도와 법정 상담 및 판결 화면의 순차 모션 연결 |
 | `feat/motion-verification` | 이 기록이 포함된 커밋 | 모션의 브라우저·모바일 검증과 화면 기록 |
 | `feat/frontend-integration` | 최종 HEAD | 전체 기능을 포함한 통합 확인 브랜치 |
+| `feat/frontend-vercel-cicd` | 배포 준비 브랜치 HEAD | feat : 프런트 Vercel 배포와 GitLab 검증·자동 배포 파이프라인 구성 |
 
 ## 미리보기와 검증
 

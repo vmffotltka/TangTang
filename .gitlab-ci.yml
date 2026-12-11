@@ -1,0 +1,76 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+
+stages:
+  - verify
+  - deploy
+
+default:
+  image: node:24-bookworm
+  interruptible: true
+  cache:
+    key:
+      files:
+        - front/package-lock.json
+    paths:
+      - .npm/
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  VERCEL_CLI_VERSION: "69.0.0"
+  VERCEL_TELEMETRY_DISABLED: "1"
+
+frontend_verify:
+  stage: verify
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - changes:
+        - front/**/*
+        - .gitlab-ci.yml
+  script:
+    - cd front
+    - npm ci
+    - npm run format:check
+    - npm run build
+    - npx playwright install --with-deps chromium
+    - npm run test:e2e -- tests/frontend.spec.js tests/consultation.spec.js
+  artifacts:
+    when: on_failure
+    expire_in: 7 days
+    paths:
+      - front/test-results/
+
+frontend_deploy:
+  stage: deploy
+  interruptible: false
+  resource_group: vercel-production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web" && $VERCEL_TOKEN && $VERCEL_ORG_ID && $VERCEL_PROJECT_ID'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $VERCEL_TOKEN && $VERCEL_ORG_ID && $VERCEL_PROJECT_ID'
+      changes:
+        - front/**/*
+        - .gitlab-ci.yml
+  before_script:
+    - cd front
+    - npm install --global "vercel@$VERCEL_CLI_VERSION"
+  script:
+    - vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+    - vercel build --prod --token="$VERCEL_TOKEN"
+    - >-
+      vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+      --meta gitlabDeployment=1
+      --meta gitlabCommitRef="$CI_COMMIT_REF_NAME"
+      --meta gitlabCommitSha="$CI_COMMIT_SHA"
+      > deployment-url.txt
+    - cat deployment-url.txt
+  environment:
+    name: production
+    deployment_tier: production
+  artifacts:
+    expire_in: 7 days
+    paths:
+      - front/deployment-url.txt
