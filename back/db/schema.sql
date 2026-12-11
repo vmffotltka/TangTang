@@ -11,13 +11,14 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS llm_call_log, batch_log, report, qna, comment, board, notice,
   weekly_report, news_source, elo_history, precedent_idf, precedent_vector, match_stats,
   appeal, verdict, reaction, jury_vote, argument, statement_item, statement,
-  consult_message, trial_case, member;
+  consult_message, case_access, trial_case, member;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- 회원 (F01, F02, F03)
 CREATE TABLE member (
   member_id   BIGINT       NOT NULL AUTO_INCREMENT,
-  email       VARCHAR(100) NOT NULL,
+  email       VARCHAR(100) NULL,
+  account_type VARCHAR(10) NOT NULL DEFAULT 'EMAIL',
   password    VARCHAR(100) NOT NULL COMMENT 'BCrypt',
   nickname    VARCHAR(30)  NOT NULL,
   role        VARCHAR(10)  NOT NULL DEFAULT 'USER' COMMENT 'USER / ADMIN',
@@ -63,6 +64,24 @@ CREATE TABLE trial_case (
   CONSTRAINT fk_case_plaintiff FOREIGN KEY (plaintiff_id) REFERENCES member (member_id) ON DELETE SET NULL,
   CONSTRAINT fk_case_defendant FOREIGN KEY (defendant_id) REFERENCES member (member_id) ON DELETE SET NULL
 ) ENGINE=InnoDB COMMENT='사건';
+
+-- Participant-specific entry numbers, independently hashed PINs, persistent attempt lock.
+CREATE TABLE case_access (
+  entry_number CHAR(10) NOT NULL,
+  case_id BIGINT NOT NULL,
+  member_id BIGINT NOT NULL,
+  side CHAR(1) NOT NULL,
+  pin_hash VARCHAR(100) NOT NULL,
+  failed_attempts INT NOT NULL DEFAULT 0,
+  locked_until DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (entry_number),
+  UNIQUE KEY uk_access_member (member_id),
+  UNIQUE KEY uk_access_side (case_id, side),
+  CONSTRAINT fk_access_case FOREIGN KEY (case_id) REFERENCES trial_case (case_id) ON DELETE CASCADE,
+  CONSTRAINT fk_access_member FOREIGN KEY (member_id) REFERENCES member (member_id) ON DELETE CASCADE,
+  CONSTRAINT chk_access_side CHECK (side IN ('P', 'D'))
+) ENGINE=InnoDB;
 
 -- 상담 채팅 기록 (F07)
 CREATE TABLE consult_message (
