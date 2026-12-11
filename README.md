@@ -9,17 +9,117 @@
 
 ![탕탕 메인 화면](docs/screenshots/01-home.png)
 
+> **평가 항목 바로 보기** → [평가 항목 대응표](#평가-항목-대응표) · 필수 F1301 ~ F1310 모두 구현 · 산출물 14종 제출 · [최종 보고서](docs/FINAL_REPORT.md) · [발표 자료](docs/presentation/탕탕_발표자료.pdf)
+
 ## 목차
 
-1. [한눈에 보기](#한눈에-보기)
-2. [화면](#화면)
-3. [산출물](#산출물)
-4. [관통 프로젝트 요구사항 대응](#관통-프로젝트-요구사항-대응)
-5. [기술 스택](#기술-스택) · [폴더 구조](#폴더-구조) · [실행 방법](#실행-방법)
-6. [Spring Batch 구현](#spring-batch-구현)
-7. [전체 기능](#전체-기능) · [AI 구성](#ai-구성) · [알고리즘](#알고리즘-1)
-8. [UI · UX](#ui--ux)
-9. [진행 상황과 남은 일](#진행-상황과-남은-일)
+1. **[평가 항목 대응표](#평가-항목-대응표)** - 제출 산출물 · 필수 · 추가 · 심화 · 비기능 · 기술 요건
+2. [한눈에 보기](#한눈에-보기)
+3. [화면](#화면)
+4. [산출물](#산출물)
+5. [관통 프로젝트 요구사항 대응](#관통-프로젝트-요구사항-대응)
+6. [기술 스택](#기술-스택) · [폴더 구조](#폴더-구조) · [실행 방법](#실행-방법)
+7. [Spring Batch 구현](#spring-batch-구현)
+8. [전체 기능](#전체-기능) · [AI 구성](#ai-구성) · [알고리즘](#알고리즘-1)
+9. [UI · UX](#ui--ux)
+10. [진행 상황과 남은 일](#진행-상황과-남은-일)
+
+## 평가 항목 대응표
+
+> Final Project 명세서(Java Track, 자율 도메인 13회차)의 평가 항목을 순서대로 정리했습니다. 각 줄의 링크에서 구현 코드 · 화면 · 문서를 바로 확인할 수 있습니다.
+> 항목별 세부 근거는 [요구사항 명세서 6장 대응표](planning/docs/요구사항-명세서.md#6-명세서-요구사항-대응표)에 있습니다.
+
+| 영역 | 결과 |
+|---|---|
+| 필수 기능 F1301 ~ F1310 | **10 / 10 구현** |
+| 추가 기능 F1311 · F1312 + 추가 목록 | 커뮤니티 · 검색 필터 · 관리자 · 랭킹 · 파일(PDF) 구현 |
+| 심화 기능 F1313 · F1314 | 외부 API 3종 + 생성형 AI 데이터 분석(AI 판사) 구현 |
+| 비기능 NF1301 ~ NF1304 | 4 / 4 대응 |
+| 제출 산출물 (명세서 1.6) | **14 / 14 제출** |
+| 검증 | 단위 테스트 33건 · API E2E 28건 통과, SSAFY GMS 실호출로 재판 전 과정 확인 |
+
+### 1. 제출 산출물 (명세서 1.6)
+
+| 구분 | 산출물 | 위치 | 제출 |
+|---|---|---|:---:|
+| 설계 문서 | 요구사항 정의서 | [planning/docs/요구사항-명세서.md](planning/docs/요구사항-명세서.md) (명세서 번호 대응표 6장) | ✅ |
+| 〃 | Use-Case Diagram | [planning/docs/images/usecase.png](planning/docs/images/usecase.png) | ✅ |
+| 〃 | ER Diagram | [docs/ERD.md](docs/ERD.md) · [erd.png](docs/images/erd.png) - 23개 테이블, 정규화 설명 | ✅ |
+| 〃 | WBS | [planning/docs/WBS.md](planning/docs/WBS.md) | ✅ |
+| 〃 | Gantt Chart | [planning/docs/images/gantt.png](planning/docs/images/gantt.png) | ✅ |
+| 〃 | 화면 설계서 | [planning/docs/화면설계서.pdf](planning/docs/화면설계서.pdf) (화면 15개) · 구현 화면 [docs/SCENARIOS.md](docs/SCENARIOS.md) (44장) | ✅ |
+| 〃 | REST API 명세 (작업 순서 10) | [docs/API.md](docs/API.md) · 실행 후 Swagger UI `http://localhost:8080/swagger-ui.html` | ✅ |
+| 구현 결과물 | Back-End (Spring Boot) 소스 | [back/](back/) | ✅ |
+| 〃 | Front-End (Vue.js) 소스 | [front/](front/) | ✅ |
+| 〃 | DB Schema.sql | [back/db/schema.sql](back/db/schema.sql) (시연 데이터 [data.sql](back/db/data.sql)) | ✅ |
+| 〃 | 활용 데이터 셋 | [news-dataset-20261211.csv](docs/batch/news-dataset-20261211.csv) (언론사 RSS 367건 + AI 가공), 합성 데이터 [data.sql](back/db/data.sql) · [생성기](back/db/tools/generate-data.js) | ✅ |
+| 결과 정리 | 최종 보고서 | [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) | ✅ |
+| 〃 | 발표 자료 (PDF) | [docs/presentation/탕탕_발표자료.pdf](docs/presentation/탕탕_발표자료.pdf) | ✅ |
+| 〃 | 외부 API 및 생성형 AI 활용 정리 | [docs/AI_USAGE.md](docs/AI_USAGE.md) | ✅ |
+
+제출 파일 이름: `Final_[주제명]_지역_반_성명1_성명2.zip` 형식으로 압축해 제출합니다.
+
+### 2. 기본 기능 - 필수 (명세서 1.4 - 1)
+
+자율 도메인 데이터는 **사건(trial_case)** 입니다. 사건을 접수(작성) · 조회 · 수정 · 취하(삭제)합니다.
+
+| 번호 | 요구사항 | 명세서 세부 조건 → 탕탕 구현 | 화면 · API · 코드 | |
+|---|---|---|---|:---:|
+| F1301 | 도메인 데이터 작성 | 입력 화면으로 등록 / **필수(제목 · 분야 · 한 줄 요약) · 선택(상대와의 관계) 구분 표시** / 작성자(원고 회원)와 연결 저장 / 성공 시 사건번호 · 초대 링크 안내, 실패 시 오류 표시 | S03 · `POST /api/cases` · [CaseNewView.vue](front/src/views/CaseNewView.vue) · [CaseController](back/src/main/java/com/ssafy/court/controller/CaseController.java) | ✅ |
+| F1302 | 도메인 데이터 조회 | **목록(S09)과 상세(S07 법정) 화면 분리** / 상태 · 분야 필터, 검색, 정렬 / 원고 · 피고 닉네임(작성자 정보) 함께 표시 | S09 · S07 · `GET /api/cases`, `GET /api/cases/{id}` · [CaseListView.vue](front/src/views/CaseListView.vue) · [CourtView.vue](front/src/views/CourtView.vue) | ✅ |
+| F1303 | 도메인 데이터 수정 | **작성자(원고)만** 수정 / 기존 내용을 채운 수정 화면 / 저장 즉시 법정 화면에 반영 / 진술서 확정 후에는 잠금 | S03 수정 (`/cases/:id/edit`) · `PUT /api/cases/{id}` · [CaseService.update](back/src/main/java/com/ssafy/court/service/CaseService.java) | ✅ |
+| F1304 | 도메인 데이터 삭제 | **작성자(원고) · 관리자만** / **확인 창을 거쳐** 취하 / 목록 · 검색 · 초대 링크에서 더 이상 노출 안 됨 / 변론 시작 후에는 불가 | S07 "사건 취하" · `DELETE /api/cases/{id}` · [CaseService.withdraw](back/src/main/java/com/ssafy/court/service/CaseService.java) | ✅ |
+| F1305 | 회원 작성 | 회원가입 화면 / **필수(이메일 · 닉네임 · 비밀번호) · 선택(한 줄 소개) 구분** / 가입 후 바로 로그인되어 서비스 이용 | S02 · `POST /api/members` · [SignupView.vue](front/src/views/SignupView.vue) | ✅ |
+| F1306 | 회원 조회 | 로그인한 본인 정보 조회 / 기본 정보(이메일 · 닉네임 · 가입일 · 논리력) + 내 사건 · 전적 · 적중률 | S11 · `GET /api/members/me` · [MyPageView.vue](front/src/views/MyPageView.vue) | ✅ |
+| F1307 | 회원 수정 | **수정 가능(닉네임 · 소개 · 비밀번호)과 수정 불가(이메일 · 가입일 · 논리력) 칸을 구분** / 저장 즉시 화면 · 헤더에 반영 | S11 · `PUT /api/members/me` · [MemberService.update](back/src/main/java/com/ssafy/court/service/MemberService.java) | ✅ |
+| F1308 | 회원 삭제 | 비밀번호 확인 후 **탈퇴(비활성화)** / 이후 로그인 · 기존 토큰 모두 차단 / **작성 데이터 정책**: 선고 전 사건이 있으면 탈퇴 불가, 선고된 사건 · 투표 · 글은 "탈퇴회원N"으로 익명 보존 | S11 · `DELETE /api/members/me` · [MemberService.withdraw](back/src/main/java/com/ssafy/court/service/MemberService.java) | ✅ |
+| F1309 | 로그인 / 로그아웃 | 이메일(아이디) + 비밀번호로 JWT 로그인 / 인증 필요 화면은 라우터 가드 · API 는 `@Login` 검사 / **로그아웃 즉시 토큰 무효화**(블랙리스트) | S02 · `POST /api/auth/login`, `/logout` · [JwtProvider](back/src/main/java/com/ssafy/court/auth/JwtProvider.java) · [router](front/src/router/index.js) | ✅ |
+| F1310 | AI API 호출 / 응답 | 입력창 + 보내기 버튼 → **백엔드 AI 엔드포인트** 호출 → 응답 텍스트 출력(SSE 스트리밍) / **요청 중 로딩 표시**, 실패 시 오류 메시지 | S05 AI 변호사 상담 · `POST /api/cases/{id}/consult` · [ConsultView.vue](front/src/views/ConsultView.vue) · [ConsultAgent](back/src/main/java/com/ssafy/court/agent/ConsultAgent.java) | ✅ |
+
+### 3. 추가 기능 (명세서 1.4 - 2)
+
+| 번호 · 목록 | 요구사항 | 탕탕 구현 | 화면 · 코드 | |
+|---|---|---|---|:---:|
+| F1311 | 게시판 관리 | 자유게시판 글 작성 · 조회 · 수정 · 삭제 · 검색, 공지사항(관리자 작성 · 고정), QnA | S12 · S13 · S15 · [CommunityController](back/src/main/java/com/ssafy/court/controller/CommunityController.java) | ✅ |
+| F1312 | 댓글 관리 | 게시글 · 사건 방청석 댓글 작성 · 조회 · 수정 · 삭제 | `/api/comments` · [CommentSection.vue](front/src/components/CommentSection.vue) | ✅ |
+| ① 커뮤니티 | | 게시판 · 댓글 · 신고 · 한 줄 의견 · 흥미 추천 | S07 · S13 | ✅ |
+| ② 태그 / 검색 필터 | | 사건 상태 · 분야 필터, 제목 검색, 판례 검색(TF-IDF) | S09 · [PrecedentView.vue](front/src/views/PrecedentView.vue) | ✅ |
+| ③ 관리자 기능 | | 대시보드, 신고 처리(가리기 / 기각), 배치 즉시 실행, 오늘의 사건 후보 승인 | S14 · [AdminController](back/src/main/java/com/ssafy/court/controller/AdminController.java) | ✅ |
+| ⑤ 랭킹 | | 인기 사건(Wilson score), 배심원 논리력(Elo), 분야별 AI vs 민심 일치율 | S10 · [algorithm/](back/src/main/java/com/ssafy/court/algorithm) | ✅ |
+| ⑥ 파일 | | 주간 판례집 PDF 생성 · 다운로드, 판결문 카드 이미지 저장 | S09 · S08 · [batch/pdf](back/src/main/java/com/ssafy/court/batch/pdf) | ✅ |
+| ⑦ 일정 (자동 실행) | | Spring Batch 스케줄러 5종 (오늘의 사건 · 국선변호인 · 판결 · 랭킹 · 주간 판례집) | [batch/](back/src/main/java/com/ssafy/court/batch) · [배치 고찰 보고서](docs/BATCH_REPORT.md) | ✅ |
+
+### 4. 심화 기능 - 외부 API · 생성형 AI (명세서 1.4 - 3)
+
+| 번호 | 요구사항 | 탕탕 구현 | 근거 | |
+|---|---|---|---|:---:|
+| F1313 | 외부 API 연동 | 날씨 대신 주제에 맞는 외부 API 3종: **언론사 RSS 6곳**(매일 "오늘의 사건" 생성), **통계청 KOSIS**(판사의 공공 통계 근거), **NAVER 검색**(판사의 사실 확인). JSON / XML 응답을 서버에서 받아 가공 | [external/](back/src/main/java/com/ssafy/court/external) · [AI 활용 정리 5장](docs/AI_USAGE.md#5-외부-api) | ✅ |
+| F1314 | AI 데이터 분석 | **저장된 도메인 데이터(사건 · 진술서 · 변론 · 과거 판결 · 배심원 통계)를 AI 입력으로** 사용해, AI 판사가 쟁점을 나누고 판례 · 통계를 근거로 **판결문을 자연어로 출력**. 상담 → 진술서 구조화, 주간 판례집 총평도 AI 가 작성. 실제 SSAFY GMS(`gpt-4o-mini`) 연동 | S08 선고 · [JudgeAgent](back/src/main/java/com/ssafy/court/agent/JudgeAgent.java) · [AI 활용 정리 4장 · 8.1](docs/AI_USAGE.md#4-ai-기능별-설명) | ✅ |
+
+### 5. 비기능 요구사항 (명세서 1.4)
+
+| 번호 | 요구사항 | 탕탕 구현 | |
+|---|---|---|:---:|
+| NF1301 | 사용자 편의성 | 재판 진행 단계 표시, 접수 후 "다음에 할 일" 안내, AI 상담의 사실 체크리스트, 라운드별 3줄 요약, 필수 · 선택 항목 표시 | ✅ |
+| NF1302 | 가용성 (다양한 디바이스) | 반응형(PC · 모바일 390px 확인, [모바일 화면](docs/screenshots/08-verdict-mobile.png)), AI 장애 시 대체 응답 · 휴정 후 배치 재처리 | ✅ |
+| NF1303 | 응답성 | 상담 스트리밍(첫 글자 1.5 ~ 5.6초 실측), 목록 인덱스, 정렬 값(Wilson · Elo) 미리 저장, 알고리즘 성능 테스트([보고서](docs/ALGORITHM_REPORT.md)) | ✅ |
+| NF1304 | 정확성 | 판결은 Tool 결과(판례 번호 · 통계 출처)만 인용, 당사자 A/B 익명화로 위치 편향 제거, 키가 없으면 통계를 지어내지 않음. 실호출 검증 결과 [AI 활용 정리 8.1](docs/AI_USAGE.md#81-gms-로-실제-호출해-확인한-것-2026-12-11) | ✅ |
+
+### 6. 프로젝트 구조 · 기술 요건 (명세서 1.2)
+
+| 요건 | 탕탕 구현 | 위치 | |
+|---|---|---|:---:|
+| Spring Boot REST API 서버 | Spring Boot 4.1, REST 컨트롤러 5개, Swagger(OpenAPI) 문서 | [controller/](back/src/main/java/com/ssafy/court/controller) | ✅ |
+| MyBatis 로 DB 연동 | MyBatis 4.0 `@Mapper` 인터페이스 18개 (`dao` 15 + `batch/dao` 3) | [dao/](back/src/main/java/com/ssafy/court/dao) | ✅ |
+| Controller - Service - Mapper 계층 | `controller` → `service` → `dao`(Mapper) 로 분리 | [court/](back/src/main/java/com/ssafy/court) | ✅ |
+| Spring Security · JWT 인증 / 인가 | JWT(jjwt) 발급 · 검증, BCrypt(`spring-security-crypto`) 비밀번호 암호화, `@Login` / `@Login(admin = true)` 로 권한 검사, 로그아웃 토큰 블랙리스트 | [auth/](back/src/main/java/com/ssafy/court/auth) | ✅ |
+| 외부 API · 생성형 AI 를 서버에서 호출 | API 키는 서버 `config.properties` 에만, 프론트는 백엔드 엔드포인트만 호출 | [ai/](back/src/main/java/com/ssafy/court/ai) · [external/](back/src/main/java/com/ssafy/court/external) | ✅ |
+| Vue.js SPA, REST API 호출 | Vue 3 + Axios, 화면 15개 | [front/src/](front/src) | ✅ |
+| Vue Router 로 화면 전환 · 접근 흐름 | `meta.auth` / `meta.admin` / `meta.guest` 라우터 가드 | [router/index.js](front/src/router/index.js) | ✅ |
+| Pinia 전역 상태 | 로그인 상태 · 사용자 정보(`auth` 스토어). 도메인 데이터는 화면별 상태로 관리 | [stores/auth.js](front/src/stores/auth.js) | ✅ |
+| MySQL, ERD · 정규화 기반 테이블 | MySQL 8, 23개 테이블, PK · FK · INDEX · UNIQUE | [schema.sql](back/db/schema.sql) · [ERD](docs/ERD.md) | ✅ |
+| 사용 데이터 | 공공 · 외부 데이터(RSS · KOSIS), 합성 데이터(data.sql 생성기), 회원 · 기능별 관리 데이터 | [docs/batch/](docs/batch/RUN_LOG.md) | ✅ |
+| Git 형상 관리 · 역할 분담 | 팀장 유현서 · 팀원 김보빈, WBS 로 역할 분담 | [WBS](planning/docs/WBS.md) | ✅ |
 
 ## 한눈에 보기
 
@@ -86,22 +186,7 @@
 
 ## 산출물
 
-### 최종 제출 (Final Project 명세서 1.6)
-
-| 구분 | 산출물 | 위치 |
-|---|---|---|
-| 설계 문서 | 요구사항 정의서 (명세서 F1301~F1314 대응표 포함) | [planning/docs/요구사항-명세서.md](planning/docs/요구사항-명세서.md) |
-| 〃 | Use-Case Diagram | [planning/docs/images/usecase.png](planning/docs/images/usecase.png) |
-| 〃 | ER Diagram (23개 테이블, 정규화 결과) | [docs/ERD.md](docs/ERD.md) · [erd.png](docs/images/erd.png) |
-| 〃 | WBS · Gantt Chart | [planning/docs/WBS.md](planning/docs/WBS.md) · [gantt.png](planning/docs/images/gantt.png) |
-| 〃 | 화면 설계서 | [planning/docs/화면설계서.pdf](planning/docs/화면설계서.pdf) |
-| 〃 | REST API 명세 | [docs/API.md](docs/API.md) · 실행 후 Swagger UI `http://localhost:8080/swagger-ui.html` |
-| 구현 결과물 | Back-End (Spring Boot) · Front-End (Vue.js) 소스 | [back/](back/) · [front/](front/) |
-| 〃 | DB Schema.sql | [back/db/schema.sql](back/db/schema.sql) (시연 데이터 [data.sql](back/db/data.sql)) |
-| 〃 | 활용 데이터 셋 | [docs/batch/news-dataset-20261211.csv](docs/batch/news-dataset-20261211.csv) (AI 켬), [news-dataset-20261209.csv](docs/batch/news-dataset-20261209.csv) (AI 끔), [data.sql 생성기](back/db/tools/generate-data.js) |
-| 결과 정리 | 최종 보고서 | [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) |
-| 〃 | 발표 자료 (PDF) | [docs/presentation/탕탕_발표자료.pdf](docs/presentation/탕탕_발표자료.pdf) (원본 [slides.html](docs/presentation/slides.html)) |
-| 〃 | 외부 API 및 생성형 AI 활용 정리 | [docs/AI_USAGE.md](docs/AI_USAGE.md) |
+최종 제출 산출물(명세서 1.6) 목록은 [평가 항목 대응표 1](#평가-항목-대응표)에 있습니다. 아래는 단계별 관통 프로젝트 산출물입니다.
 
 ### 프로젝트 기획 (8회차)
 
