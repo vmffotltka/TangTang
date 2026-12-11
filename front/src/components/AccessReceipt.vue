@@ -2,7 +2,10 @@
 import { computed, onMounted, ref } from "vue";
 import { useAuthStore } from "@/stores/auth";
 import AppButton from "./ui/AppButton.vue";
-const props = defineProps({ caseId: [String, Number] });
+const props = defineProps({
+  caseId: [String, Number],
+  consultationOnly: Boolean,
+});
 const auth = useAuthStore();
 const message = ref("");
 const access = computed(() =>
@@ -13,6 +16,9 @@ const access = computed(() =>
 );
 const number = computed(() =>
   access.value?.entryNumber?.replace(/(\d{5})(\d{5})/, "$1 $2"),
+);
+const isConsultation = computed(
+  () => props.consultationOnly || access.value?.type === "CONSULT",
 );
 onMounted(() => {
   if (auth.isGuest && !auth.access) auth.loadAccess().catch(() => {});
@@ -27,15 +33,26 @@ async function copy() {
 }
 </script>
 <template>
-  <section v-if="access" class="access-receipt" aria-label="내 재판 입장번호">
+  <section
+    v-if="access"
+    class="access-receipt"
+    :aria-label="isConsultation ? '내 상담 입장번호' : '내 재판 입장번호'"
+  >
     <div>
       <p class="small">
-        내 재판 입장번호 · {{ access.side === "P" ? "원고" : "피고" }}
+        {{
+          isConsultation
+            ? "내 상담 입장번호"
+            : `내 재판 입장번호 · ${access.side === "P" ? "원고" : "피고"}`
+        }}
       </p>
       <strong>{{ number }}</strong>
       <p class="muted small">
-        이 번호와 설정한 비밀번호 4자리로 다시 입장할 수 있습니다. 상대방에게는
-        초대 링크만 전달하세요.
+        이 번호와 설정한 비밀번호 4자리로 다시 입장할 수 있습니다.<template
+          v-if="!isConsultation"
+        >
+          상대방에게는 초대 링크만 전달하세요.</template
+        >
       </p>
       <p v-if="message" class="small" role="status">{{ message }}</p>
     </div>

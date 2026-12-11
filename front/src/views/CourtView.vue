@@ -62,6 +62,10 @@ async function load() {
       http.get(`/cases/${id}/votes`),
     ]);
     data.value = detail;
+    if (detail.case.type === "CONSULT") {
+      await router.replace(`/consultations/${id}`);
+      return;
+    }
     votes.value = opinions;
     if (detail.case.status === "SENTENCED" && route.query.stay !== "1")
       router.replace(`/cases/${id}/verdict`);
@@ -132,7 +136,11 @@ onMounted(async () => {
   await load();
   timer = setInterval(() => {
     clock.value = Date.now();
-    if (!document.hidden && !busy.value && c.value?.status !== "SENTENCED")
+    if (
+      !document.hidden &&
+      !busy.value &&
+      !["SENTENCED", "CLOSED"].includes(c.value?.status)
+    )
       load();
   }, 10000);
 });

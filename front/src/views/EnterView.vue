@@ -32,10 +32,12 @@ async function enter() {
     // Resume only a path within the case just authenticated, never an external URL or another case.
     const base = `/cases/${result.case.caseId}`;
     const safe =
-      redirect === base ||
-      ["/room", "/consult", "/statement", "/verdict"].some(
-        (s) => redirect === base + s,
-      );
+      result.case.type === "CONSULT"
+        ? redirect === `/consultations/${result.case.caseId}`
+        : redirect === base ||
+          ["/room", "/consult", "/statement", "/verdict"].some(
+            (s) => redirect === base + s,
+          );
     await router.replace(safe ? redirect : caseDestination(result.case, true));
   } catch (e) {
     error.value = e.message;
@@ -48,12 +50,12 @@ async function enter() {
   <PageLayout narrow>
     <div class="entry-page">
       <PageHeading
-        title="진행 중인 재판에 입장하기"
+        title="재판·상담 이어가기"
         description="본인의 입장번호 10자리와 비밀번호 4자리로 이어서 진행하세요."
       />
       <form class="card entry-form" @submit.prevent="enter">
         <label class="field"
-          ><span>재판 입장번호</span
+          ><span>입장번호</span
           ><input
             :value="entryNumber"
             @input="
@@ -78,8 +80,7 @@ async function enter() {
           >입장하기</AppButton
         >
         <p class="small muted">
-          입장번호는 재판을 열거나 초대에 참여할 때 발급됩니다. 원고와 피고는
-          각각 다른 번호를 사용합니다.
+          재판이나 상담을 시작할 때 발급받은 본인의 번호를 입력하세요.
         </p>
       </form>
       <div v-if="auth.entries.length" class="remembered">
@@ -96,7 +97,11 @@ async function enter() {
           <span>{{
             entry.entryNumber.replace(/(\d{5})(\d{5})/, "$1 $2")
           }}</span><span class="muted">{{
-            entry.side === "P" ? "원고" : "피고"
+            entry.type === "CONSULT"
+              ? "상담"
+              : entry.side === "P"
+                ? "원고"
+                : "피고"
           }}</span>
         </button>
         <p class="small muted">비밀번호는 저장하지 않습니다.</p>

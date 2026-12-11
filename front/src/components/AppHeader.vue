@@ -15,8 +15,9 @@ const transparent = computed(
   () => isHome.value && !scrolled.value && !open.value,
 );
 const links = [
+  { to: "/consultations/new", label: "AI 상담" },
   { to: "/cases", label: "공개 법정" },
-  { to: "/my-cases", label: "내 사건" },
+  { to: "/my-cases", label: "내 기록" },
   { to: "/precedents", label: "판결 기록" },
 ];
 watch(
@@ -75,7 +76,7 @@ async function logout() {
             :to="auth.isGuest ? '/my-cases' : '/me'"
             class="account-link"
             ><AppIcon name="user" :size="17" /><span>{{
-              auth.isGuest ? "내 재판" : auth.member?.nickname
+              auth.isGuest ? "내 기록" : auth.member?.nickname
             }}</span></RouterLink
           ><button
             class="icon-button logout"
@@ -84,7 +85,7 @@ async function logout() {
           >
             <AppIcon name="logout" :size="17" /></button></template
         ><RouterLink v-else to="/enter" class="account-link"
-          >재판 이어가기</RouterLink
+          >이어가기</RouterLink
         ><AppButton to="/cases/new" variant="metal" size="sm" class="header-new"
           >새 재판 열기<AppIcon name="plus" :size="14" /></AppButton
         ><button
@@ -111,6 +112,9 @@ async function logout() {
       ><RouterLink to="/boards">방청석 이야기</RouterLink
       ><RouterLink to="/qna">문의하기</RouterLink
       ><AppButton to="/cases/new">새 재판 열기</AppButton>
+      <AppButton v-if="auth.loggedIn" variant="secondary" @click="logout"
+        >로그아웃</AppButton
+      >
     </nav>
   </header>
 </template>

@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import PinField from "@/components/PinField.vue";
+const props = defineProps({ consultationOnly: Boolean });
 const auth = useAuthStore();
 const pin = ref(""),
   confirmation = ref("");
@@ -27,7 +28,10 @@ async function submit() {
   busy.value = true;
   error.value = "";
   try {
-    const result = await auth.createCase({
+    const create = props.consultationOnly
+      ? auth.createConsultation
+      : auth.createCase;
+    const result = await create({
       pin: pin.value,
       ...form.value,
       title: form.value.title.trim(),
@@ -35,7 +39,11 @@ async function submit() {
     });
     pin.value = "";
     confirmation.value = "";
-    router.replace(`/cases/${result.case.caseId}/room`);
+    router.replace(
+      props.consultationOnly
+        ? `/consultations/${result.case.caseId}`
+        : `/cases/${result.case.caseId}/room`,
+    );
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -48,21 +56,25 @@ async function submit() {
     ><RouterLink to="/my-cases" class="back-link"
       ><AppIcon name="back" :size="16" />내 사건</RouterLink
     ><PageHeading
-      eyebrow="OPEN A CASE"
-      title="새 재판 열기"
-      description="이메일 없이 사건을 접수하고, 담당 AI 변호사와 준비하세요."
+      :title="consultationOnly ? 'AI 변호사와 상담하기' : '새 재판 열기'"
+      :description="
+        consultationOnly
+          ? '재판 없이, 나와 AI 변호사만의 비공개 상담을 시작하세요.'
+          : '이메일 없이 사건을 접수하고, 담당 AI 변호사와 준비하세요.'
+      "
     />
     <div class="intake-layout">
       <form class="card intake-form" @submit.prevent="submit">
         <div class="form-section-heading">
           <span>01</span>
-          <h2>사건의 시작</h2>
+          <h2>{{ consultationOnly ? "상담할 내용" : "사건의 시작" }}</h2>
           <span class="badge outline">필수 정보</span>
         </div>
         <label class="field"
-          ><span>사건 제목</span
+          ><span>{{ consultationOnly ? "상담 제목" : "사건 제목" }}</span
           ><input
             v-model="form.title"
+            :aria-label="consultationOnly ? '상담 제목' : '사건 제목'"
             class="input"
             maxlength="40"
             placeholder="예: 함께 산 가전제품, 이사할 때는 어떻게 나눌까요?"
@@ -74,7 +86,7 @@ async function submit() {
           </div></label
         >
         <fieldset class="category-field">
-          <legend>어떤 분야의 이야기인가요?</legend>
+          <legend>{{ consultationOnly ? "상담 분야" : "사건 분야" }}</legend>
           <div class="row">
             <button
               v-for="c in CATEGORIES"
@@ -89,9 +101,16 @@ async function submit() {
           </div>
         </fieldset>
         <label class="field"
-          ><span>무슨 일이 있었나요?</span
+          ><span>{{
+            consultationOnly ? "어떤 도움이 필요한가요?" : "무슨 일이 있었나요?"
+          }}</span
           ><textarea
             v-model="form.summary"
+            :aria-label="
+              consultationOnly
+                ? '어떤 도움이 필요한가요?'
+                : '무슨 일이 있었나요?'
+            "
             class="textarea"
             rows="5"
             maxlength="200"
@@ -120,22 +139,56 @@ async function submit() {
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <div class="form-footer">
           <span
-            ><AppIcon name="info" :size="15" />접수 후 상대방을 초대할 수
-            있습니다.</span
+            ><AppIcon :name="consultationOnly ? 'lock' : 'info'" :size="15" />{{
+              consultationOnly
+                ? "상담 내용은 공개되지 않습니다."
+                : "접수 후 상대방을 초대할 수 있습니다."
+            }}</span
           ><AppButton
             type="submit"
             :loading="busy"
             :disabled="!valid"
             trailing="arrow"
             size="lg"
-            >사건 접수하기</AppButton
+            >{{
+              consultationOnly ? "비공개 상담 시작하기" : "사건 접수하기"
+            }}</AppButton
           >
         </div>
       </form>
       <aside class="intake-guide">
         <span class="guide-symbol"><AppIcon name="scale" :size="34" /></span>
-        <h3>재판은 이렇게 진행됩니다</h3>
-        <ol>
+        <h3>
+          {{
+            consultationOnly
+              ? "필요할 때, 상담만 편하게"
+              : "재판은 이렇게 진행됩니다"
+          }}
+        </h3>
+        <ol v-if="consultationOnly">
+          <li>
+            <span>1</span>
+            <div>
+              <b>상황과 질문을 남기세요</b>
+              <p>확인할 쟁점과 준비할 자료를 함께 정리합니다.</p>
+            </div>
+          </li>
+          <li>
+            <span>2</span>
+            <div>
+              <b>내 번호로 다시 이어가세요</b>
+              <p>입장번호와 비밀번호 4자리로 대화를 다시 열 수 있습니다.</p>
+            </div>
+          </li>
+          <li>
+            <span>3</span>
+            <div>
+              <b>원할 때 상담을 마치세요</b>
+              <p>상담이 끝나도 대화 기록은 남습니다.</p>
+            </div>
+          </li>
+        </ol>
+        <ol v-else>
           <li>
             <span>1</span>
             <div>

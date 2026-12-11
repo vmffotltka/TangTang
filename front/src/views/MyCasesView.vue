@@ -12,10 +12,10 @@ const cases = ref([]),
   error = ref(""),
   tab = ref("active");
 const active = computed(() =>
-  cases.value.filter((c) => c.status !== "SENTENCED"),
+  cases.value.filter((c) => !["SENTENCED", "CLOSED"].includes(c.status)),
 );
 const completed = computed(() =>
-  cases.value.filter((c) => c.status === "SENTENCED"),
+  cases.value.filter((c) => ["SENTENCED", "CLOSED"].includes(c.status)),
 );
 const shown = computed(() =>
   tab.value === "active" ? active.value : completed.value,
@@ -36,9 +36,10 @@ onMounted(load);
 <template>
   <PageLayout
     ><PageHeading
-      eyebrow="MY CASES"
-      title="내 사건"
-      description="준비하던 이야기부터 진행 중인 재판까지, 여기서 이어가세요."
+      title="내 재판·상담"
+      description="진행 중인 대화와 재판, 종료된 기록을 확인하세요."
+      ><AppButton to="/consultations/new" variant="secondary"
+        >AI 변호사 상담</AppButton
       ><AppButton to="/cases/new" icon="plus"
         >새 재판 열기</AppButton
       ></PageHeading
@@ -46,7 +47,7 @@ onMounted(load);
     <AccessReceipt />
     <div class="row" style="margin-bottom: 24px">
       <AppButton to="/enter" variant="secondary"
-        >번호로 다른 재판 입장</AppButton
+        >번호로 다른 기록 열기</AppButton
       >
     </div>
     <div class="tabs">
@@ -56,7 +57,7 @@ onMounted(load);
         :class="{ active: tab === 'completed' }"
         @click="tab = 'completed'"
       >
-        선고 완료 <span class="badge">{{ completed.length }}</span>
+        종료된 기록 <span class="badge">{{ completed.length }}</span>
       </button>
     </div>
     <AsyncState
@@ -66,9 +67,9 @@ onMounted(load);
       :title="
         tab === 'active'
           ? '진행 중인 내 사건이 없습니다'
-          : '아직 선고된 사건이 없습니다'
+          : '아직 종료된 기록이 없습니다'
       "
-      description="새 재판을 열거나, 전달받은 초대 링크로 사건에 참여하세요."
+      description="새 상담을 시작하거나, 재판을 열어보세요."
       retry
       @retry="load"
       ><template #action

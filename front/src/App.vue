@@ -66,7 +66,8 @@ onBeforeUnmount(() => {
       <div class="footer-links">
         <div>
           <b>법정</b><RouterLink to="/cases">공개 재판</RouterLink
-          ><RouterLink to="/my-cases">내 사건</RouterLink
+          ><RouterLink to="/consultations/new">AI 상담</RouterLink
+          ><RouterLink to="/my-cases">내 기록</RouterLink
           ><RouterLink to="/precedents">판결 기록</RouterLink>
         </div>
         <div>

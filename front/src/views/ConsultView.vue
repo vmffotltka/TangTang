@@ -10,6 +10,8 @@ import AppIcon from "@/components/ui/AppIcon.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 import CaseNavigation from "@/components/CaseNavigation.vue";
 import CounselBasis from "@/components/CounselBasis.vue";
+import AccessReceipt from "@/components/AccessReceipt.vue";
+import CaseLifecycleControls from "@/components/CaseLifecycleControls.vue";
 const router = useRouter(),
   id = useRoute().params.id;
 const data = ref(null),
@@ -23,6 +25,13 @@ const loading = ref(true),
   box = ref(null);
 let controller = null;
 const filled = computed(() => checklist.value.filter((c) => c.content).length);
+const standalone = computed(() => data.value?.case.type === "CONSULT");
+async function changed(status) {
+  if (status === "CLOSED") {
+    controller?.abort();
+    await load();
+  }
+}
 const open = computed(
   () =>
     data.value &&
@@ -133,23 +142,41 @@ onBeforeUnmount(() => controller?.abort());
       @retry="load"
     >
       <template v-if="data">
-        <CaseNavigation :id="id" :status="data.case.status" />
-        <div class="consult-layout">
+        <template v-if="standalone">
+          <nav class="case-navigation" aria-label="상담 기록">
+            <RouterLink to="/my-cases">내 상담 기록</RouterLink
+            ><RouterLink to="/consultations/new">새 상담 시작</RouterLink>
+          </nav>
+          <CaseLifecycleControls :id="id" @changed="changed" />
+          <AccessReceipt :case-id="id" consultation-only />
+        </template>
+        <CaseNavigation v-else :id="id" :status="data.case.status" />
+        <div :class="['consult-layout', { standalone }]">
           <aside class="counsel-profile">
             <div class="counsel-portrait">
               <AppIcon name="scale" :size="42" /><span>COUNSEL</span>
             </div>
             <p class="eyebrow">YOUR AI COUNSEL</p>
             <h2 class="profile-title">AI 변호사</h2>
-            <p class="counsel-side">{{ SIDE[data.side] }} 측 AI 변호사</p>
+            <p class="counsel-side">
+              {{
+                standalone
+                  ? "나의 비공개 상담"
+                  : `${SIDE[data.side]} 측 AI 변호사`
+              }}
+            </p>
             <div class="profile-rule" />
             <h2>{{ data.case.title }}</h2>
             <p class="case-no">{{ data.case.caseNo }}</p>
             <p class="privacy-note">
               <AppIcon name="lock" :size="15" />나와 AI 변호사의 비공개 상담
             </p>
-            <RouterLink :to="`/cases/${id}/room`" class="text-link"
-              ><AppIcon name="back" :size="14" />사건 대기실</RouterLink
+            <RouterLink
+              :to="standalone ? '/my-cases' : `/cases/${id}/room`"
+              class="text-link"
+              ><AppIcon name="back" :size="14" />{{
+                standalone ? "내 상담 기록" : "사건 대기실"
+              }}</RouterLink
             >
           </aside>
           <section class="consult-chat">
@@ -158,7 +185,7 @@ onBeforeUnmount(() => controller?.abort());
                 <span class="presence-dot" />
                 <h1>AI 변호사 상담실</h1>
                 <span class="chat-sub">{{
-                  open ? "변론 준비" : "상담 기록"
+                  open ? (standalone ? "상담 중" : "변론 준비") : "상담 기록"
                 }}</span>
               </div>
               <span class="badge outline">개인 상담</span>
@@ -175,7 +202,13 @@ onBeforeUnmount(() => controller?.abort());
                 <span class="welcome-mark"
                   ><AppIcon name="chat" :size="26"
                 /></span>
-                <h2>사건의 쟁점부터 살펴보겠습니다.</h2>
+                <h2>
+                  {{
+                    standalone
+                      ? "무엇이 궁금하신가요?"
+                      : "사건의 쟁점부터 살펴보겠습니다."
+                  }}
+                </h2>
                 <p>
                   사건이 발생한 경위와 확인할 자료를 알려주세요.<br />AI
                   변호사가 사실관계와 주장을 정리합니다.
@@ -245,7 +278,11 @@ onBeforeUnmount(() => controller?.abort());
                   rows="2"
                   maxlength="1000"
                   aria-label="상담 메시지"
-                  placeholder="AI 변호사에게 사건 경위를 알려주세요…"
+                  :placeholder="
+                    standalone
+                      ? '궁금한 점을 AI 변호사에게 물어보세요…'
+                      : 'AI 변호사에게 사건 경위를 알려주세요…'
+                  "
                   :disabled="streaming"
                   @keydown.enter.exact="handleEnter"
                 /><AppButton
@@ -262,16 +299,26 @@ onBeforeUnmount(() => controller?.abort());
               </div>
             </form>
             <div v-else class="chat-closed">
-              <p>제출한 진술서와 재판 진행 상황을 확인할 수 있습니다.</p>
+              <p>
+                {{
+                  standalone
+                    ? "상담이 종료되었습니다. 이전 대화를 다시 읽을 수 있습니다."
+                    : "저장된 상담과 진술서를 확인할 수 있습니다."
+                }}
+              </p>
               <AppButton
-                :to="`/cases/${id}/statement`"
+                :to="
+                  standalone ? '/consultations/new' : `/cases/${id}/statement`
+                "
                 variant="secondary"
                 size="sm"
-                >진술서 보기</AppButton
+                >{{
+                  standalone ? "새 상담 시작하기" : "진술서 보기"
+                }}</AppButton
               >
             </div>
           </section>
-          <aside class="consult-notes">
+          <aside v-if="!standalone" class="consult-notes">
             <div class="notes-heading">
               <AppIcon name="document" :size="20" />
               <h2>함께 정리한 내용</h2>
@@ -765,4 +812,6 @@ onBeforeUnmount(() => controller?.abort());
     margin-top: 22px;
   }
 }
+.consult-layout.standalone { grid-template-columns: 220px minmax(0, 1fr); max-width: 1120px; margin: 0 auto; }
+@media (max-width: 1120px) { .consult-layout.standalone { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -32,6 +32,10 @@ async function load() {
   error.value = "";
   try {
     data.value = await http.get(`/cases/${id}/statement`);
+    if (data.value.case.type === "CONSULT") {
+      await router.replace(`/consultations/${id}`);
+      return;
+    }
     items.value = (data.value.statement?.items || []).map((i) => ({
       itemType: i.itemType,
       slot: i.slot,

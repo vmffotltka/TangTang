@@ -27,6 +27,18 @@ const routes = [
     component: () => import("@/views/CaseNewView.vue"),
   }, // S03
   {
+    path: "/consultations/new",
+    name: "consultation-new",
+    component: () => import("@/views/CaseNewView.vue"),
+    props: { consultationOnly: true },
+  },
+  {
+    path: "/consultations/:id",
+    name: "standalone-consult",
+    component: () => import("@/views/ConsultView.vue"),
+    meta: { auth: true },
+  },
+  {
     path: "/my-cases",
     name: "my-cases",
     component: () => import("@/views/MyCasesView.vue"),

@@ -69,6 +69,11 @@ export const useAuthStore = defineStore("auth", {
         await http.post("/access/cases", form, { skipAuthReset: true }),
       );
     },
+    async createConsultation(form) {
+      return this.saveAccess(
+        await http.post("/access/consultations", form, { skipAuthReset: true }),
+      );
+    },
     forgetCase(caseId) {
       this.entries = this.entries.filter(
         (e) => String(e.caseId) !== String(caseId),
