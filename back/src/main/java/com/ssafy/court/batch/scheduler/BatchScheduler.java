@@ -43,4 +43,10 @@ public class BatchScheduler {
 	public void ranking() {
 		launcher.runScheduled(BatchJobsConfig.RANKING);
 	}
+
+	/** 법령은 자주 바뀌지 않으므로 주 1회 다시 받아 개정된 조문만 다시 임베딩합니다. */
+	@Scheduled(cron = "${batch.legal-corpus.cron}", zone = "Asia/Seoul")
+	public void legalCorpus() {
+		launcher.runScheduled(BatchJobsConfig.LEGAL_CORPUS);
+	}
 }

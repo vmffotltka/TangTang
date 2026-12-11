@@ -119,6 +119,18 @@ onMounted(load)
           <p class="row"><span v-for="p in v.citedPrecedents" :key="p" class="badge outline">{{ p }}</span></p>
         </template>
 
+        <template v-if="v.citedLaws?.length">
+          <p class="label-spaced">근거 법령</p>
+          <p class="muted small law-note">국가법령정보센터 현행 조문 · AI 판사가 판결 이유에 실제로 인용하고, 검색 결과로 확인된 조문만 표시합니다. 판단의 취지 참고용입니다.</p>
+          <ul class="laws">
+            <li v-for="l in v.citedLaws" :key="l.ref">
+              <a :href="l.url" target="_blank" rel="noopener" class="side-p"><b>{{ l.ref }}</b></a>
+              <span v-if="l.title" class="muted"> ({{ l.title }})</span>
+              <p class="small muted law-excerpt">{{ l.excerpt }}</p>
+            </li>
+          </ul>
+        </template>
+
         <template v-if="v.publicStats?.length">
           <p class="label-spaced">참고 공공 통계</p>
           <ul class="small">
@@ -186,6 +198,10 @@ onMounted(load)
 .reasons { padding-left: 20px; margin: 0; }
 .reasons li { margin-bottom: 10px; }
 .reasons p { color: var(--ink-2); }
+.laws { list-style: none; padding: 0; margin: 0 0 6px; display: grid; gap: 10px; }
+.laws li { border-left: 3px solid var(--line); padding-left: 12px; }
+.law-excerpt { margin-top: 2px; line-height: 1.55; }
+.law-note { margin: -4px 0 10px; }
 .planner { margin-top: 20px; }
 .disclaimer { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
 @media (max-width: 560px) { .document { padding: 20px 18px; } .big { font-size: 1.2rem; } .mark-wrap { width: 76px; } .v-gavel { width: 32px; height: 32px; } .mark-wrap .stamp.round { width: 64px; height: 64px; font-size: 0.9rem; } .doc-seal { width: 44px; height: 44px; font-size: 1.1rem; top: 16px; right: 16px; } }

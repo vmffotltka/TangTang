@@ -4,9 +4,9 @@
 
 ## 1. 배치 처리 흐름
 
-### 1.1 Job 5종
+### 1.1 Job 6종
 
-서비스에서 "요청 없이 정해진 때에 몰아서 처리해야 하는 일"을 Job 다섯 개로 나눴습니다. 모두 Tasklet 기반 Step 으로 구성했고, 스케줄은 `BatchScheduler`(Spring Scheduler, `Asia/Seoul`)가 맡습니다.
+서비스에서 "요청 없이 정해진 때에 몰아서 처리해야 하는 일"을 Job 여섯 개로 나눴습니다. 모두 Tasklet 기반 Step 으로 구성했고, 스케줄은 `BatchScheduler`(Spring Scheduler, `Asia/Seoul`)가 맡습니다.
 
 | Job | 주기 | Step 흐름 | 관련 요구사항 |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | publicDefenderJob (국선변호인 배정) | 10분마다 | assignDefender → advanceDebate | F905 |
 | verdictJob (판결 확정) | 매시 정각 | findVerdictTargets → judgeCases | F905 |
 | rankingJob (랭킹 정산) | 매일 04:00 | eloSettle → wilsonRecalc → matchRate → precedentVector | F905 |
+| legalCorpusJob (법령 근거 자료) | 매주 일 05:30 | collectLaw → describeLaw → embedLaw → exportLaw | F901, F902, F903, F905 |
 
 ```
 todayCaseJob
@@ -31,6 +32,13 @@ weeklyReportJob
  ├ summarizeWeeklyStep    AI 가 사건별 판결 요지 + 이번 주 총평 → JSON 파일      F903
  ├ renderWeeklyPdfStep    HTML/CSS → Openhtmltopdf → PDF (나눔고딕 내장)        F904
  └ saveWeeklyReportStep   weekly_report 에 경로 저장 → 판례 메뉴에서 내려받기
+
+legalCorpusJob (자세한 설명: RAG.md)
+ ├ collectLawStep     국가법령정보 Open API → 목록의 조문 58개를 항 · 호 단위 127개로 나눔   F901
+ │                    본문이 바뀐 것만 갱신(설명 · 임베딩 초기화), 목록에서 빠진 조문은 삭제   F902
+ ├ describeLawStep    AI 가 조문마다 "일상 상황" 설명 (10개씩, 빠진 항목은 하나씩 재요청)      F903
+ ├ embedLawStep       조문 + 설명을 임베딩 (없거나 모델이 바뀐 것만)
+ └ exportLawStep      CSV 데이터셋 + 메모리 검색 색인 교체
 ```
 
 ### 1.2 Step 사이 데이터 전달
@@ -97,10 +105,10 @@ AI 호출은 수 초 ~ 수십 초가 걸립니다. Step 전체를 DB 트랜잭�
 
 ### 3.1 장점 (이 프로젝트에서 실제로 얻은 것)
 
-- **사용자 요청과 무거운 작업의 분리** - 판결(AI 판사 Planner, Tool 9종)과 판례집 PDF 는 수 초 ~ 수십 초가 걸립니다. 투표 마감 · 주간 발행을 배치로 돌려 사용자는 기다리지 않습니다.
+- **사용자 요청과 무거운 작업의 분리** - 판결(AI 판사 Planner, Tool 10종)과 판례집 PDF 는 수 초 ~ 수십 초가 걸립니다. 투표 마감 · 주간 발행을 배치로 돌려 사용자는 기다리지 않습니다.
 - **실행 기록이 자동으로 남음** - 어느 Step 이 몇 건 읽고 썼는지, 얼마나 걸렸는지 `BATCH_STEP_EXECUTION` 에 남아 관리자 화면과 이 보고서를 그대로 만들 수 있었습니다.
 - **중복 실행 방지와 재시작** - 기준일을 JobParameter 로 둔 것만으로 "같은 날 두 번 발행"을 막았고, 실패한 날짜만 다시 돌릴 수 있습니다.
-- **비용 통제** - AI 를 부르는 횟수가 "하루 기사 최대 6건 + 주 1회 요약 5건"처럼 배치 설계로 정해집니다. 실시간 호출보다 예측이 쉽습니다.
+- **비용 통제** - AI 를 부르는 횟수가 "하루 기사 최대 6건 + 주 1회 요약 5건"처럼 배치 설계로 정해집니다. 실시간 호출보다 예측이 쉽습니다. 법령 조문의 상황 설명 · 임베딩도 배치에서 한 번 만들고 바뀐 조문만 다시 만들므로, 판결할 때는 검색어 임베딩 한 번만 부릅니다.
 - **부분 실패 허용** - 항목 단위 skip 덕분에 기사 하나의 AI 실패가 그날 Job 전체를 멈추지 않습니다.
 
 ### 3.2 한계와 분석

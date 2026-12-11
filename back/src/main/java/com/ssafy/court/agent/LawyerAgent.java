@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,8 +18,11 @@ import com.ssafy.court.common.JsonUtil;
 import com.ssafy.court.common.TextSafety;
 import com.ssafy.court.domain.StatementItem;
 import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.legal.LegalCitations;
+import com.ssafy.court.legal.LegalSearchService;
 import com.ssafy.court.service.TrialRecordService;
 import com.ssafy.court.tool.LawyerTools;
+import com.ssafy.court.tool.ToolContexts;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +30,8 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * 변론 변호사 에이전트 (F09, F10, F11).
  * 양측은 같은 모델 · 같은 프롬프트 템플릿 · 같은 토큰 한도를 씁니다 (NF01). 국선변호인은 지시 한 줄만 다릅니다.
- * 라운드마다 Tool(getStatement, getArguments, searchPrecedents)로 기록을 읽고 변론을 씁니다.
+ * 라운드마다 Tool(getStatement, getArguments, searchPrecedents, searchLaws)로 기록을 읽고 변론을 씁니다.
+ * 변론 속 법령 인용은 이번 변론에서 searchLaws 가 돌려준 조문만 남깁니다 (LegalCitations).
  */
 @Slf4j
 @Component
@@ -39,6 +45,7 @@ public class LawyerAgent {
 	private final Prompts prompts;
 	private final LawyerTools lawyerTools;
 	private final TrialRecordService recordService;
+	private final LegalSearchService legalSearch;
 
 	@Value("${court.ai.lawyer-max-tokens:700}")
 	private int maxTokens;
@@ -54,13 +61,16 @@ public class LawyerAgent {
 				"instruction", instruction == null || instruction.isBlank() ? "" : "의뢰인의 보충 지시(이번 라운드에 반영): " + instruction));
 		Map<String, Object> context = new HashMap<>(AiGateway.context(c.getCaseId(), side));
 		context.put("category", c.getCategory());
+		// searchLaws 가 이번 변론 중에 돌려준 조문 - 본문 속 법령 인용은 이 목록에 있는 것만 남깁니다.
+		Set<String> lawRefs = ConcurrentHashMap.newKeySet();
+		context.put(ToolContexts.LAW_REFS, lawRefs);
 		for (int attempt = 0; attempt < 2; attempt++) { // NF05: 유해 표현이 나오면 한 번 재생성
 			try {
 				String answer = ai.call("LAWYER", c.getCaseId(), client -> client.prompt().system(system)
 						.user("사건 " + c.getCaseNo() + " 「" + c.getTitle() + "」의 " + round + "라운드 변론을 작성하세요.")
 						.toolCallbacks(ToolCallbacks.from(lawyerTools)).toolContext(context)
 						.options(AiGateway.options(temperature, maxTokens)).call().content());
-				Draft draft = parse(answer);
+				Draft draft = verifyLaws(parse(answer), lawRefs);
 				if (!TextSafety.isToxic(draft.content())) return draft;
 				log.warn("[변론] 유해 표현 감지 - 재생성 ({}번째)", attempt + 1);
 			} catch (AiException e) {
@@ -86,6 +96,13 @@ public class LawyerAgent {
 		}
 		if (content.isBlank()) throw new AiException("변론 본문이 비어 있습니다.");
 		return new Draft(TextSafety.mask(content), TextSafety.mask(cut(summary, 390)), true);
+	}
+
+	/** 검색되지 않은 "OO법 제N조" 인용을 "관련 법령"으로 바꿉니다 (모델이 지어낸 조문 번호가 배심원에게 보이지 않도록). */
+	private Draft verifyLaws(Draft d, Set<String> lawRefs) {
+		Set<String> allowed = LegalCitations.keysOf(lawRefs);
+		Set<String> names = legalSearch.lawNames();
+		return new Draft(LegalCitations.sanitize(d.content(), allowed, names), LegalCitations.sanitize(d.summary(), allowed, names), d.aiUsed());
 	}
 
 	/** 규칙 기반 변론: 진술서 항목을 라운드 성격에 맞춰 배열합니다. */

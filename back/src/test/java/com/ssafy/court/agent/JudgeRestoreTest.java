@@ -27,6 +27,13 @@ class JudgeRestoreTest {
 	}
 
 	@Test
+	void 줄여_쓴_당사와_에게_같은_조사도_바꾼다() {
+		// 실제 판결에서 나온 형태 - "당사 A는 당사 B에게 커피 한 잔을 산다"
+		assertEquals("피고는 원고에게 커피 한 잔을 사고, 원고도 피고에서 받은 것을 돌려준다",
+				JudgeAgent.restore("당사 A는 당사 B에게 커피 한 잔을 사고, B도 A에서 받은 것을 돌려준다", ALIASES));
+	}
+
+	@Test
 	void 영문_단어나_조사_없는_A는_그대로_둔다() {
 		assertEquals("A4 용지와 Plan B, 그리고 A 이번 일", JudgeAgent.restore("A4 용지와 Plan B, 그리고 A 이번 일", ALIASES));
 		assertEquals("", JudgeAgent.restore(null, ALIASES));

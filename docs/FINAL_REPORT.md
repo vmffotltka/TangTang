@@ -28,8 +28,8 @@
 |---|---|
 | 명세서 필수 기능 F1301 ~ F1310 | 모두 구현 ([대응표](../planning/docs/요구사항-명세서.md#6-명세서-요구사항-대응표)) |
 | 추가 기능 (커뮤니티 · 검색 필터 · 관리자 · 랭킹 · 파일) | 공지 · 자유게시판 · 댓글 · QnA, 사건 필터 · 판례 검색, 관리자 대시보드 · 신고 처리 · 배치 실행, Wilson · Elo 랭킹, 주간 판례집 PDF |
-| 심화 기능 (외부 API · 생성형 AI) | 언론사 RSS · KOSIS · NAVER 검색, AI 변호사 · 판사 · 국선변호인 · 배치 요약 |
-| Spring Boot REST + Vue SPA + MySQL/MyBatis | 백엔드 Java 115개 파일, 화면 15개(S01~S15), 테이블 23개 |
+| 심화 기능 (외부 API · 생성형 AI) | 언론사 RSS · KOSIS · NAVER 검색 · 국가법령정보(법제처), AI 변호사 · 판사 · 국선변호인 · 배치 요약, 법령 근거 RAG |
+| Spring Boot REST + Vue SPA + MySQL/MyBatis | 백엔드 Java 115개 파일, 화면 15개(S01~S15), 테이블 24개 |
 
 ## 2. 팀과 역할
 
@@ -47,7 +47,7 @@
 |---|---|
 | 요구사항 정의서 (기능 29, 비기능 11) · 페르소나 · 시나리오 | [planning/docs/요구사항-명세서.md](../planning/docs/요구사항-명세서.md) |
 | Use-Case Diagram (액터 6, 유스케이스 16) | [planning/docs/images/usecase.png](../planning/docs/images/usecase.png) |
-| ER Diagram (23개 테이블, 정규화 결과) | [docs/ERD.md](ERD.md) |
+| ER Diagram (24개 테이블, 정규화 결과) | [docs/ERD.md](ERD.md) |
 | WBS · Gantt Chart | [planning/docs/WBS.md](../planning/docs/WBS.md), [gantt.png](../planning/docs/images/gantt.png) |
 | 화면 설계서 (S01~S15, 화면 흐름) | [planning/docs/화면설계서.pdf](../planning/docs/화면설계서.pdf) |
 | REST API 명세 (Swagger) | [docs/API.md](API.md), 실행 후 `/swagger-ui.html` |
@@ -116,10 +116,12 @@ flowchart LR
 - **AI 판사** (F1314: 저장된 도메인 데이터 분석)
   - Planner 가 정한 순서로 Tool 을 부릅니다: 사건 · 진술서 · 변론 → 쟁점 추출(사실 / 취향 / 약속) → 쟁점별 유사 판례 → 사실 쟁점만 웹 검색 · KOSIS → 분야별 과거 민심.
   - 그 결과만 근거로 판결문을 씁니다.
+  - 법령 근거 RAG: 쟁점마다 현행 조문을 키워드 + 의미 하이브리드로 검색해 주고, 검색되지 않은 조문 인용은 서버가 지웁니다. 판결문에는 실제로 쓴 조문만 원문 링크와 함께 나옵니다 ([RAG](RAG.md)).
   - 당사자는 A / B 로 익명화하고, 누가 A 인지는 무작위로 섞습니다.
 - **외부 API**
   - 언론사 사회면 RSS 6곳으로 "오늘의 사건"을 만듭니다.
   - 판사의 사실 확인에 통계청 KOSIS 와 NAVER 검색을 씁니다.
+  - 국가법령정보 Open API(법제처)로 생활 분쟁 조문 58개를 매주 수집합니다.
 - **안전장치**
   - 3회 재시도, 사건당 호출 상한, 호출 기록(`llm_call_log`).
   - 개인정보 마스킹, 유해 표현을 걸러 다시 생성.

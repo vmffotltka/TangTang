@@ -1,7 +1,7 @@
 # 외부 API 및 생성형 AI 활용 정리
 
 > 명세서 1.6 산출물 "외부 API 및 생성형 AI 활용 내용 정리 문서".
-> 탕탕은 일상 속 사소한 분쟁을 AI 변호사가 변론하고, AI 판사와 사용자 배심원이 각각 판결하는 서비스입니다. 생성형 AI 는 이 재판의 대부분 단계에 들어가고, 외부 API 는 오늘의 사건 수집과 판사의 사실 확인에 씁니다.
+> 탕탕은 일상 속 사소한 분쟁을 AI 변호사가 변론하고, AI 판사와 사용자 배심원이 각각 판결하는 서비스입니다. 생성형 AI 는 이 재판의 대부분 단계에 들어가고, 외부 API 는 오늘의 사건 수집, 판사의 사실 확인, 판결 · 변론의 법령 근거(RAG)에 씁니다.
 
 ## 1. 한눈에 보기
 
@@ -12,9 +12,11 @@
 | 생성형 AI | AI 변호사 3라운드 변론, AI 국선변호인 | 법정 S07, 배치 | F1314 |
 | 생성형 AI | AI 판사: 쟁점 추출 → 판례 · 통계 근거 → 판결문 | 선고 S08, 배치 | **F1314** 저장된 도메인 데이터를 AI 입력으로 분석 |
 | 생성형 AI | 뉴스 기사 → "생활 논쟁" 후보 변환, 주간 판례집 요지 · 총평 | Spring Batch | F1314 |
+| 생성형 AI · 임베딩 | 법령 조문 → "일상 상황" 설명 + 임베딩, 하이브리드 검색으로 판사 · 변호사에게 조문 제공 (RAG) | legalCorpusJob, 판사 · 변호사 Tool `searchLaws`, 선고 S08 · 상담 S05 · 판례 S09 | F1314 · [RAG](RAG.md) |
 | 외부 API | 언론사 사회면 RSS 6곳 | 오늘의 사건 (todayCaseJob) | 심화: 외부 데이터 |
 | 외부 API | 통계청 KOSIS 공유서비스 Open API | 판사 Tool `getPublicStats` | 심화: 공공 데이터 |
 | 외부 API | NAVER 검색 API (웹 문서) | 판사 Tool `webSearch` | 심화: 외부 API |
+| 외부 API | 국가법령정보 공동활용 Open API (법제처) | 법령 근거 자료 (legalCorpusJob) | 심화: 공공 데이터 |
 
 모든 AI 호출은 **백엔드에서만** 합니다. 프론트는 우리 서버의 REST API(`/api/cases/{id}/consult` 등)만 부르고, API 키는 브라우저에 나가지 않습니다.
 
@@ -32,13 +34,15 @@ flowchart LR
     SVC --> AG[Agent<br/>Consult · Lawyer · Judge]
     PL[JudgePlanner] --> TOOLS
     AG --> GW[AiGateway<br/>재시도 · 호출 상한 · 로그]
-    AG --> TOOLS[Tool 9종<br/>@Tool]
+    AG --> TOOLS[Tool 10종<br/>@Tool]
     TOOLS --> DB[(MySQL)]
     TOOLS --> EXT[외부 API<br/>KOSIS · NAVER]
-    BATCH[Spring Batch<br/>Job 5종] --> AG
+    TOOLS --> LAW[법령 검색<br/>TF-IDF + 임베딩 RRF]
+    BATCH[Spring Batch<br/>Job 6종] --> AG
     BATCH --> RSS[언론사 RSS]
+    BATCH --> OPENLAW[국가법령정보<br/>Open API]
   end
-  GW -->|OpenAI 호환| GMS[SSAFY GMS<br/>gpt-4o-mini]
+  GW -->|OpenAI 호환| GMS[SSAFY GMS<br/>gpt-4o-mini<br/>text-embedding-3-large]
 ```
 
 | 계층 | 클래스 | 역할 |
@@ -47,9 +51,10 @@ flowchart LR
 | 에이전트 | `agent/ConsultAgent`, `LawyerAgent`, `JudgeAgent`, `IssueExtractor` | 역할별 프롬프트 · 온도 · 토큰 한도 |
 | Tool | `tool/ConsultTools`, `LawyerTools`, `JudgeTools` | 모델이 부르는 함수 (Spring AI `@Tool`) |
 | Planner | `planner/JudgePlanner` | 판사 Tool 호출 순서를 코드로 정함 |
-| 배치 | `batch/ai/IssueConverter`, `WeeklyReportWriter` | 뉴스 변환, 판례집 요약 |
-| 외부 | `external/KosisClient`, `WebSearchClient`, `batch/tasklet/NewsCrawler` | 외부 API 호출 |
-| 프롬프트 | `resources/prompts/*.txt` 8개 | 상담, 진술서, 변호사, 국선변호인, 쟁점, 판사, 오늘의 사건, 판례집 |
+| 배치 | `batch/ai/IssueConverter`, `WeeklyReportWriter`, `LawGlossWriter` | 뉴스 변환, 판례집 요약, 조문 상황 설명 |
+| 법령 RAG | `legal/LawChunker`, `LegalSearchService`, `LegalCitations` | 조문 나누기, 하이브리드 검색, 인용 조문 검증 ([RAG](RAG.md)) |
+| 외부 | `external/KosisClient`, `WebSearchClient`, `LawApiClient`, `batch/tasklet/NewsCrawler` | 외부 API 호출 |
+| 프롬프트 | `resources/prompts/*.txt` 9개 | 상담, 진술서, 변호사, 국선변호인, 쟁점, 판사, 오늘의 사건, 판례집, 조문 상황 설명 |
 
 ## 3. 모델과 설정
 
@@ -58,6 +63,7 @@ flowchart LR
 | 프레임워크 | Spring AI 2.0 (`spring-ai-starter-model-openai`) | `pom.xml` |
 | 엔드포인트 | SSAFY GMS (OpenAI 호환) `https://gms.ssafy.io/gmsapi/api.openai.com/v1` | `config.properties` |
 | 모델 | `gpt-4o-mini` (설정만 바꾸면 다른 모델로 교체) | `spring.ai.openai.chat.model` |
+| 임베딩 | `text-embedding-3-large` (3072차원, 조문 127개 · 검색어). 없으면 키워드 검색만 | `spring.ai.openai.embedding.model` |
 | 온도 | 변호사 0.7 (말투 다양성), 판사 0.2 (판결 일관성) | `court.ai.*-temperature` |
 | 토큰 한도 | 변호사 700 (양측 동일) | `court.ai.lawyer-max-tokens` |
 | 재시도 · 상한 | 3회, 사건당 60회 | `court.ai.max-attempts`, `max-calls-per-case` |
@@ -96,11 +102,12 @@ API 키는 `back/src/main/resources/config.properties` 에만 두고, 이 파일
 | 1 | `getCaseSummary`, `getStatement`, `getArguments` | 사건 자료. 원고 · 피고를 **당사자 A / B** 로 익명화하고, 누가 A 인지는 무작위로 섞음 (위치 편향 방지) |
 | 2 | `extractIssues` | 쟁점 2~3개와 유형: 사실(FACT) · 취향(TASTE) · 약속(PROMISE) |
 | 3 | `searchPrecedents` | 쟁점마다 비슷한 과거 판례 상위 3건 (TF-IDF 코사인 + 최소 힙) |
+| 3-1 | `searchLaws` | 사건 요약 + 쟁점별 법률 개념(`lawQuery`)으로 조문을 찾고 RRF 로 합쳐 상위 5개 (RAG-Fusion). 판사는 이 목록 밖의 조문을 인용할 수 없음 ([RAG 5장](RAG.md#5-ai-에-연결)) |
 | 4 | `webSearch`, `getPublicStats` | **사실 쟁점에만** 웹 검색 · KOSIS 공공 통계. 취향 · 약속 다툼은 건너뜀 (불필요한 호출 줄이기) |
 | 5 | `getCategoryStats` | 같은 분야 과거 사건의 AI 판결 · 배심원 다수결 분포 |
 | 6 | (판결) | 1~5 결과만 근거로 주문 · 이유 · 형량을 JSON 으로 작성. 인용한 판례 번호와 통계 출처를 남김 |
 
-- 선고 화면에는 판결문과 함께 Planner 가 밟은 단계(trace), 인용 판례, 공공 통계, 배심원 결과가 나란히 나옵니다.
+- 선고 화면에는 판결문과 함께 Planner 가 밟은 단계(trace), 인용 판례, **근거 법령**(이유에 실제로 쓴 조문만, 원문 링크), 공공 통계, 배심원 결과가 나란히 나옵니다.
 - 판결에 실패하면 사건은 휴정(RECESS)으로 가고, 배치가 다시 시도합니다.
 
 ### 4.5 Spring Batch 의 AI
@@ -111,6 +118,7 @@ API 키는 `back/src/main/resources/config.properties` 에만 두고, 이 파일
 | weeklyReportJob | 지난주 화제 판결 5건의 요지와 한 주 총평 | 규칙 기반 요약으로 대체하고 PDF 에 "AI 미사용" 표시 |
 | verdictJob | 투표 마감 사건 판결 (4.4) | 휴정 후 다음 실행에서 재시도 |
 | publicDefenderJob | 국선변호인 진술서 · 멈춘 변론 진행 | 다음 실행에서 재시도 |
+| legalCorpusJob | 조문마다 "이런 일상 상황에 해당" 설명 (색인 · 임베딩에만 쓰고 화면에는 원문만) + 임베딩 | 빠진 항목은 하나씩 다시 요청, 그래도 실패하면 skip 하고 설명 없이 원문만 색인 |
 
 ## 5. 외부 API
 
@@ -119,6 +127,7 @@ API 키는 `back/src/main/resources/config.properties` 에만 두고, 이 파일
 | 언론사 RSS (연합뉴스, 동아일보, 경향신문, SBS, JTBC, 조선일보 사회면) | `NewsCrawler` (Jsoup) | 매일 07:00 RSS XML + 기사 본문 | 제목 · 본문 · 언론사 · 시각을 `news_source` 에 저장. URL SHA-256 로 중복 제거, 광고 · 정치 · 사건사고 · 민감 사안 제외, 본문 정제 | 키 필요 없음. 언론사 한 곳이 실패해도 나머지로 진행 |
 | 통계청 KOSIS 공유서비스 (`statisticsSearch.do`) | `KosisClient` → 판사 `getPublicStats` | 쟁점 키워드 (예: 가사노동시간, 1인 가구) | 통계표 이름 · 기관 · 기간 · 링크를 판결 근거로 표시 | `kosis.api-key`. 없으면 "설정되지 않음"을 돌려주고 통계를 지어내지 않음 |
 | NAVER 검색 (웹 문서) | `WebSearchClient` → 판사 `webSearch` | 확인할 사실 문장 | 상위 결과의 제목 · 요약 · 링크를 사실 확인 근거로 사용 | `naver.client-id/secret`. 없으면 "설정되지 않음" |
+| 국가법령정보 공동활용 (`lawSearch.do`, `lawService.do`) | `LawApiClient` → legalCorpusJob | 법령명으로 현행 법령 ID 검색 → 본문 XML | 목록(`corpus.json`)에 적은 조문만 항 · 호 단위로 나눠 `legal_doc` 에 저장. 판결 · 변론 · 상담 · 판례 화면의 근거 법령 | `law.oc` (무료, 서버 IP 등록 필요). 없거나 실패하면 이미 저장된 조문으로 검색 계속 |
 
 ## 6. 안전장치
 
@@ -128,6 +137,7 @@ API 키는 `back/src/main/resources/config.properties` 에만 두고, 이 파일
 | 비용 폭주 | 사건당 호출 상한 60회, 사실 쟁점에만 외부 검색 | `AiGateway`, `JudgePlanner` |
 | 판결 편향 | 당사자 A/B 익명화 + 순서 무작위, 양측 변호사 같은 조건 | `JudgeTools`, `LawyerAgent` |
 | 근거 없는 판결 (환각) | Planner 가 모은 Tool 결과만 근거로 쓰게 하고, 인용 판례 번호 · 통계 출처를 함께 저장 | `prompts/judge.txt`, `verdict.cited_precedents` |
+| 지어낸 조문 인용 | 검색 결과에 없는 "OO법 제N조"는 서버가 "관련 법령"으로 바꿈. 근거 법령 목록은 모델이 낸 목록이 아니라 이유 본문에서 다시 뽑음 | `legal/LegalCitations`, `JudgeAgent`, `LawyerAgent`, `verdict.cited_laws` |
 | 개인정보 | 실명 · 전화번호 · 이메일 패턴 마스킹 (입력 · 진술 · 판결문) | `common/TextSafety` |
 | 유해 표현 | 생성 뒤 모욕 · 혐오 표현 검사, 걸리면 한 번 다시 생성 | `TextSafety`, 각 Agent |
 | 뉴스 오남용 | AI 없이 규칙으로 고른 후보는 자동 공개하지 않고 관리자 검토 | `TodayCaseRegistrar`, 관리자 S14 |
@@ -142,7 +152,8 @@ API 키는 `back/src/main/resources/config.properties` 에만 두고, 이 파일
 | `lawyer.txt` | `{round}` 라운드 성격(모두진술 · 반박 · 최종변론)에 맞게, `getStatement` · `getArguments` · `searchPrecedents` 사용, 진술서에 없는 사실 금지, `[사실1]` 처럼 항목 번호 인용 |
 | `defender-statement.txt` | 원고 진술에서 피고에게 유리한 해석만 찾고 새 사실은 만들지 않음, CLAIM 은 "~가 확인되지 않는다"처럼 신중하게 |
 | `issues.txt` | 익명화된 A · B 진술서에서 쟁점 2~3개와 유형(FACT / TASTE / PROMISE), FACT 면 통계 검색어 |
-| `judge.txt` | [Tool 결과]만 근거, 없는 사실 · 판례 · 통계는 만들지 않음, 진술 항목 번호 · 판례 사건번호 · 통계표명과 기준 시점을 이유에 적기, 화해 권고 가능 |
+| `judge.txt` | [Tool 결과]만 근거, 없는 사실 · 판례 · 통계는 만들지 않음, 진술 항목 번호 · 판례 사건번호 · 통계표명과 기준 시점을 이유에 적기, 화해 권고 가능. 조문은 `searchLaws` 결과에 있는 것만 "취지"로 인용, 맞는 조문이 없으면 법령을 언급하지 않음 |
+| `legal-gloss.txt` | 조문마다 그 조문이 걸리는 구체적인 생활 장면 2~3개 + 키워드, "관계" · "문제" 같은 막연한 말 금지, 받은 항목은 모두 출력 |
 | `today-case.txt` | 실제 인물 · 기관 · 정치 이슈 제외, 기사 속 사람은 가상의 일반인으로, 사건 사고 · 범죄 · 광고는 `suitable=false`, 찬반이 팽팽할수록 debateScore 높게 |
 | `weekly-report.txt` | 사건별 판결 요지 2~3문장(판결문에 없는 내용 금지), "이번 주 민심" 총평 4~5문장, AI 와 배심원이 엇갈린 이유 짚기 |
 

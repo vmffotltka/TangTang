@@ -1,7 +1,7 @@
 # 탕탕 ER Diagram
 
 > 명세서 1.2 Database "ER Diagram 및 정규화 결과를 기반으로 테이블을 구성한다", 1.6 산출물 "ER Diagram".
-> [back/db/schema.sql](../back/db/schema.sql) 에서 바로 뽑은 그림입니다 (23개 테이블). Spring Batch 메타 테이블(`BATCH_*`)은 서버 시작 때 자동으로 만들어지므로 뺐습니다.
+> [back/db/schema.sql](../back/db/schema.sql) 에서 바로 뽑은 그림입니다 (24개 테이블). Spring Batch 메타 테이블(`BATCH_*`)은 서버 시작 때 자동으로 만들어지므로 뺐습니다.
 > 기획서 10장의 ERD(19개)는 기획 단계 초안이고, 이 문서가 최종입니다.
 
 ![ER Diagram](images/erd.png)
@@ -19,6 +19,7 @@
 | 변론 · 투표 · 판결 | `argument`, `jury_vote`, `reaction`, `verdict`, `appeal` | 라운드별 변론(사건 × 라운드 × 측 UK), 배심원 투표(사건 × 회원 UK), 추천, 판결문(사건 × 심급 UK), 항소(사건당 1건) |
 | 알고리즘 결과 | `precedent_vector`, `precedent_idf`, `match_stats`, `elo_history` | TF-IDF 벡터 · IDF, 분야별 AI vs 민심 일치율, Elo 변동 이력 |
 | 배치 | `news_source`, `weekly_report`, `batch_log` | 수집 기사와 가공 결과(URL 해시 UK), 주간 판례집(주 UK), 배치 실행 기록 |
+| 법령 근거 (RAG) | `legal_doc` | 국가법령정보 현행 조문 덩어리(`source_key` = 법령ID:조문[:항[:호]] UK), AI 상황 설명, float32 임베딩 BLOB. 다른 테이블과 FK 없이 독립 - 판결이 인용한 조문은 `verdict.cited_laws` 에 인용 시점의 본문 발췌 · 링크를 JSON 으로 남겨, 법령이 개정돼 다시 수집돼도 판결문이 바뀌지 않음 |
 | 커뮤니티 · 관리 | `notice`, `board`, `comment`, `qna`, `report`, `llm_call_log` | 공지, 자유게시판, 댓글(사건 방청석 · 게시판 공용), QnA, 신고, LLM 호출 기록 |
 
 ## 정규화 결과
@@ -171,6 +172,7 @@ erDiagram
     text reason
     varchar penalty
     varchar cited_precedents
+    text cited_laws
     text public_stats
     text planner_trace
     varchar jury_result
@@ -197,6 +199,20 @@ erDiagram
   precedent_idf {
     varchar term PK
     double idf
+  }
+  legal_doc {
+    bigint doc_id PK
+    varchar source_key UK
+    varchar law_name
+    varchar ref
+    varchar title
+    text content
+    varchar url
+    char effective_date
+    text gloss
+    mediumblob embedding
+    varchar embedding_model
+    datetime collected_at
   }
   match_stats {
     varchar category PK

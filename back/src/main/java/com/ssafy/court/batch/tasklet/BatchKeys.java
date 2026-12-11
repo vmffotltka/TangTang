@@ -20,9 +20,13 @@ public final class BatchKeys {
 	public static final String WEEKLY_PDF = "weeklyPdf";
 	public static final String TARGET_CASE_IDS = "targetCaseIds";
 	public static final String FAIL_COUNT = "failCount";
+	public static final String LEGAL_DOCS = "legalDocs";
+	public static final String LEGAL_EMBEDDED = "legalEmbedded";
+	public static final String LEGAL_GLOSSED = "legalGlossed";
+	public static final String LEGAL_FILE = "legalFile";
 
 	public static final String[] PROMOTED = { COLLECTED_COUNT, FILTERED_IDS, CONVERTED_COUNT, REGISTERED_CASE_ID, DATASET_FILE,
-			WEEKLY_CASE_IDS, WEEKLY_JSON, WEEKLY_PDF, TARGET_CASE_IDS };
+			WEEKLY_CASE_IDS, WEEKLY_JSON, WEEKLY_PDF, TARGET_CASE_IDS, LEGAL_DOCS, LEGAL_GLOSSED, LEGAL_EMBEDDED, LEGAL_FILE };
 
 	private BatchKeys() {
 	}

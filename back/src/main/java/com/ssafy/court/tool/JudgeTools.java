@@ -11,6 +11,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.ssafy.court.agent.IssueExtractor;
+import com.ssafy.court.legal.LegalSearchService;
 import com.ssafy.court.service.FactCheckService;
 import com.ssafy.court.service.PrecedentService;
 import com.ssafy.court.service.TrialRecordService;
@@ -20,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * AI 판사가 쓰는 Tool - Planner(JudgePlanner)가 순서와 생략 여부를 정해 호출합니다.
  * getCaseSummary, getStatement(A/B 익명), getArguments(A/B 익명), extractIssues, searchPrecedents,
- * webSearch, getCategoryStats, getPublicStats
+ * searchLaws, webSearch, getCategoryStats, getPublicStats
  */
 @Component
 @RequiredArgsConstructor
@@ -30,6 +31,7 @@ public class JudgeTools {
 	private final PrecedentService precedentService;
 	private final FactCheckService factCheckService;
 	private final IssueExtractor issueExtractor;
+	private final LegalSearchService legalSearch;
 
 	@Tool(description = "사건번호, 제목, 카테고리, 한 줄 요약을 조회합니다.")
 	public Map<String, Object> getCaseSummary(ToolContext ctx) {
@@ -64,6 +66,16 @@ public class JudgeTools {
 	@Tool(description = "쟁점과 비슷한 과거 판례 상위 3건을 찾습니다. 인용할 때는 사건번호를 표기하세요.")
 	public List<Map<String, Object>> searchPrecedents(@ToolParam(description = "쟁점 문장") String issue, ToolContext ctx) {
 		return precedentService.search(issue, ToolContexts.category(ctx), 3, ToolContexts.caseId(ctx));
+	}
+
+	@Tool(description = "쟁점과 관련된 현행 법령 조문을 국가법령정보센터 자료에서 찾습니다 (키워드 + 의미 하이브리드 검색). laws 가 비면 직접 적용되는 법령이 없다는 뜻입니다.")
+	public Map<String, Object> searchLaws(@ToolParam(description = "쟁점 문장이나 상황") String query) {
+		return legalSearch.toolResult(query, 3);
+	}
+
+	/** Planner 용 - 여러 질의 결과를 순위로 합치려면 질의마다 후보를 넉넉히 받아야 합니다 (Tool 로 노출하지 않음). */
+	public Map<String, Object> searchLaws(String query, int k) {
+		return legalSearch.toolResult(query, k);
 	}
 
 	@Tool(description = "사실관계 확인이 필요한 쟁점을 외부 웹 검색으로 확인합니다. 유형이 FACT 인 쟁점에만 사용합니다.")

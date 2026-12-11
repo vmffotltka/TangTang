@@ -15,9 +15,9 @@ import com.ssafy.court.domain.Verdict;
 public interface VerdictDao {
 
 	@Insert("""
-			INSERT INTO verdict (case_id, instance, ruling, order_text, reason, penalty, cited_precedents, public_stats,
+			INSERT INTO verdict (case_id, instance, ruling, order_text, reason, penalty, cited_precedents, cited_laws, public_stats,
 			  planner_trace, jury_result, jury_p, jury_d, jury_settle, is_matched)
-			VALUES (#{caseId}, #{instance}, #{ruling}, #{orderText}, #{reason}, #{penalty}, #{citedPrecedents}, #{publicStats},
+			VALUES (#{caseId}, #{instance}, #{ruling}, #{orderText}, #{reason}, #{penalty}, #{citedPrecedents}, #{citedLaws}, #{publicStats},
 			  #{plannerTrace}, #{juryResult}, #{juryP}, #{juryD}, #{jurySettle}, #{isMatched})""")
 	@Options(useGeneratedKeys = true, keyProperty = "verdictId")
 	int insert(Verdict verdict);

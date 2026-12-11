@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import http from '@/api/http'
 import { CATEGORIES, formatDate, rulingLabel } from '@/utils/format'
+import LawList from '@/components/LawList.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -12,6 +13,20 @@ const category = ref(route.query.category || '')
 const results = ref(null)
 const reports = ref([])
 const error = ref('')
+const lawQ = ref(route.query.lq || '')
+const lawResult = ref(null)
+const lawError = ref('')
+
+async function searchLaws() {
+  if (!lawQ.value.trim()) return
+  lawError.value = ''
+  router.replace({ query: { tab: 'laws', lq: lawQ.value } })
+  try {
+    lawResult.value = await http.get('/legal/search', { params: { q: lawQ.value, k: 5 } })
+  } catch (e) {
+    lawError.value = e.message
+  }
+}
 
 async function search() {
   if (!q.value.trim()) return
@@ -28,14 +43,16 @@ function submit() {
 onMounted(async () => {
   reports.value = await http.get('/reports/weekly')
   if (q.value) search()
+  if (lawQ.value) searchLaws()
 })
 </script>
 
 <template>
   <div class="container">
-    <div class="page-head"><p class="eyebrow">판례</p><h1>판례 검색 · 주간 판례집</h1><p>내 상황과 비슷한 과거 판결을 찾아보세요. TF-IDF 코사인 유사도로 가장 가까운 판례를 보여 줍니다.</p></div>
+    <div class="page-head"><p class="eyebrow">판례</p><h1>판례 · 법령 검색</h1><p>내 상황과 비슷한 과거 판결과, 관련된 현행 법령 조문을 찾아보세요.</p></div>
     <div class="tabs">
       <button :class="{ active: tab === 'search' }" @click="tab = 'search'">판례 검색</button>
+      <button :class="{ active: tab === 'laws' }" @click="tab = 'laws'">법령 검색</button>
       <button :class="{ active: tab === 'weekly' }" @click="tab = 'weekly'">주간 판례집 PDF</button>
     </div>
 
@@ -58,6 +75,20 @@ onMounted(async () => {
           <p class="small"><b>주문</b> {{ p.orderText }}</p>
           <p class="row small"><span class="badge ink">AI {{ rulingLabel(p.ruling) }}</span><span class="badge">민심 {{ rulingLabel(p.juryResult) }}</span></p>
         </RouterLink>
+      </template>
+    </section>
+
+    <section v-else-if="tab === 'laws'" class="stack">
+      <p class="info-box">국가법령정보센터(법제처 Open API)에서 모은 생활 분쟁 관련 현행 조문을 찾습니다. 키워드(TF-IDF)와 의미(임베딩) 검색을 합쳐(RRF) 일상어로 물어도 맞는 조문이 나오도록 했습니다. AI 판사 · 변호사도 이 검색 결과만 인용합니다.</p>
+      <form class="card row" @submit.prevent="searchLaws">
+        <input v-model="lawQ" class="input spacer" placeholder="예) 윗집 발망치 소리 때문에 잠을 못 자요" />
+        <button class="btn primary">검색</button>
+      </form>
+      <p v-if="lawError" class="error">{{ lawError }}</p>
+      <template v-if="lawResult">
+        <p class="muted small">검색 방식 {{ lawResult.mode }} · 출처 {{ lawResult.source }}</p>
+        <div v-if="lawResult.items.length" class="card"><LawList :laws="lawResult.items" /></div>
+        <p v-else class="empty">직접 관련된 조문을 찾지 못했습니다. 다른 표현으로 검색해 보세요.</p>
       </template>
     </section>
 

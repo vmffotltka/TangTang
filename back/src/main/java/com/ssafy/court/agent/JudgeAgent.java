@@ -1,9 +1,11 @@
 package com.ssafy.court.agent;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -15,6 +17,8 @@ import com.ssafy.court.common.JsonUtil;
 import com.ssafy.court.common.TextSafety;
 import com.ssafy.court.domain.TrialCase;
 import com.ssafy.court.domain.Verdict;
+import com.ssafy.court.legal.LegalCitations;
+import com.ssafy.court.legal.LegalSearchService;
 import com.ssafy.court.planner.JudgePlanner.Plan;
 
 import lombok.RequiredArgsConstructor;
@@ -30,11 +34,12 @@ import lombok.extern.slf4j.Slf4j;
 public class JudgeAgent {
 
 	public record Judgement(String ruling, String orderText, String reasonJson, String penalty, List<String> citedPrecedents,
-			String publicStatsJson, boolean aiUsed) {
+			String publicStatsJson, boolean aiUsed, List<Map<String, Object>> citedLaws) {
 	}
 
 	private final AiGateway ai;
 	private final Prompts prompts;
+	private final LegalSearchService legalSearch;
 
 	@Value("${court.ai.judge-temperature:0.2}")
 	private double temperature;
@@ -69,9 +74,17 @@ public class JudgeAgent {
 		default -> throw new IllegalArgumentException("ruling 값이 올바르지 않습니다: " + n.path("ruling"));
 		};
 		List<Map<String, String>> reasons = new ArrayList<>();
+		// 법령 인용 검증 (RAG) - Planner 가 찾은 조문만 인정, 나머지 "OO법 제N조" 는 "관련 법령" 으로 바꿈
+		Set<String> allowedLaws = LegalCitations.keysOf(plan.laws().stream().map(l -> (String) l.get("ref")).toList());
+		Set<String> lawNames = legalSearch.lawNames();
+		StringBuilder citedText = new StringBuilder();
 		for (JsonNode r : n.path("reasons")) {
-			reasons.add(Map.of("issue", restore(r.path("issue").asText(), plan.aliases()), "judgment", restore(r.path("judgment").asText(), plan.aliases())));
+			String issue = LegalCitations.sanitize(restore(r.path("issue").asText(), plan.aliases()), allowedLaws, lawNames);
+			String judgment = LegalCitations.sanitize(restore(r.path("judgment").asText(), plan.aliases()), allowedLaws, lawNames);
+			reasons.add(Map.of("issue", issue, "judgment", judgment));
+			citedText.append(judgment).append('\n');
 		}
+		List<Map<String, Object>> citedLaws = citedLaws(citedText.toString(), plan.laws(), lawNames);
 		List<String> cited = new ArrayList<>();
 		n.path("citedPrecedents").forEach(p -> cited.add(p.asText()));
 		// 판례는 Tool 결과에 있던 사건번호만 인정 (NF03)
@@ -79,10 +92,35 @@ public class JudgeAgent {
 		cited.removeIf(no -> !known.contains(no));
 		List<Map<String, Object>> stats = plan.publicStats().stream().flatMap(s -> ((List<?>) s.get("tables")).stream())
 				.map(t -> (Map<String, Object>) toMap(t)).toList();
-		String orderText = restore(n.path("orderText").asText(), plan.aliases());
+		String orderText = LegalCitations.sanitize(restore(n.path("orderText").asText(), plan.aliases()), allowedLaws, lawNames);
 		if (orderText.isBlank() || reasons.isEmpty()) throw new IllegalArgumentException("주문이나 이유가 비어 있습니다.");
 		return new Judgement(ruling, TextSafety.mask(orderText), TextSafety.mask(JsonUtil.write(reasons)),
-				TextSafety.mask(restore(n.path("penalty").asText("커피 한 잔"), plan.aliases())), cited, JsonUtil.write(stats), true);
+				TextSafety.mask(restore(n.path("penalty").asText("커피 한 잔"), plan.aliases())), cited, JsonUtil.write(stats), true, citedLaws);
+	}
+
+	/**
+	 * 판결 이유에 실제로 쓴 인용 중 검색된 조문만, 검색 결과(본문 발췌 · 원문 링크)와 묶어 돌려줍니다.
+	 * 모델이 따로 내는 "인용 목록"은 믿지 않습니다 - 이유에 쓰지 않은 조문을 목록에만 채우는 경우가 있었음 (설거지 당번 사건에 민법 제609조).
+	 */
+	static List<Map<String, Object>> citedLaws(String text, List<Map<String, Object>> retrieved, Collection<String> lawNames) {
+		Map<String, Map<String, Object>> byKey = new LinkedHashMap<>();
+		retrieved.forEach(l -> byKey.putIfAbsent(LegalCitations.keyOfRef((String) l.get("ref")), l));
+		Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+		for (LegalCitations.Citation c : LegalCitations.extract(text, lawNames)) {
+			Map<String, Object> law = byKey.get(c.key());
+			if (law != null) out.putIfAbsent(c.key(), lawView(law));
+		}
+		return new ArrayList<>(out.values());
+	}
+
+	static Map<String, Object> lawView(Map<String, Object> law) {
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("ref", law.get("ref"));
+		m.put("title", law.get("title"));
+		String content = String.valueOf(law.get("content"));
+		m.put("excerpt", content.length() <= 200 ? content : content.substring(0, 200) + "…");
+		m.put("url", law.get("url"));
+		return m;
 	}
 
 	/** 규칙 기반 판결 (AI 미연결 환경의 시연용): 같은 카테고리 과거 민심을 따르고, 없으면 화해 권고 */
@@ -101,7 +139,9 @@ public class JudgeAgent {
 			reasons.add(Map.of("issue", issue.issue(), "judgment", "같은 카테고리의 과거 판결 경향과 양측 진술서를 종합하여 판단하였다."));
 		}
 		List<String> cited = plan.precedents().stream().map(p -> String.valueOf(p.get("caseNo"))).limit(2).toList();
-		return new Judgement(ruling, order, JsonUtil.write(reasons), "패소한 쪽이 커피 한 잔을 산다", cited, "[]", false);
+		// AI 없이 적용 여부를 판단할 수 없으므로 검색 상위 2개를 "참고 법령"으로만 붙입니다.
+		List<Map<String, Object>> laws = plan.laws().stream().limit(2).map(JudgeAgent::lawView).toList();
+		return new Judgement(ruling, order, JsonUtil.write(reasons), "패소한 쪽이 커피 한 잔을 산다", cited, "[]", false, laws);
 	}
 
 	private static Object toMap(Object o) {
@@ -144,7 +184,7 @@ public class JudgeAgent {
 
 	/** (당사자 )A|B + 조사 또는 " 측". 영문 단어 속 A/B 는 건드리지 않습니다. 조사 "이" 는 뒤가 끊길 때만 조사로 봅니다("이번" 오인 방지). */
 	private static final java.util.regex.Pattern ALIAS_REF = java.util.regex.Pattern.compile(
-			"(당사자\\s?)?(?<![A-Za-z0-9])([AB])(?![A-Za-z0-9])(?:(으로|로|은|는|을|를|과|와|가|의|이(?=[\\s,.)\\]]|$))|(\\s?측))?");
+			"(당사자?\\s?)?(?<![A-Za-z0-9])([AB])(?![A-Za-z0-9])(?:(에게|에서|에|도|만|보다|까지|처럼|으로|로|은|는|을|를|과|와|가|의|이(?=[\\s,.)\\]]|$))|(\\s?측))?");
 
 	private static final Map<String, String> NO_FINAL = Map.of("이", "가", "은", "는", "을", "를", "과", "와", "으로", "로");
 

@@ -20,6 +20,7 @@ import com.ssafy.court.batch.tasklet.ConvertIssueTasklet;
 import com.ssafy.court.batch.tasklet.ExportDatasetTasklet;
 import com.ssafy.court.batch.tasklet.FindVerdictTargetsTasklet;
 import com.ssafy.court.batch.tasklet.JudgeCasesTasklet;
+import com.ssafy.court.batch.tasklet.LegalCorpusTasklets;
 import com.ssafy.court.batch.tasklet.RankingTasklets;
 import com.ssafy.court.batch.tasklet.RefineNewsTasklet;
 import com.ssafy.court.batch.tasklet.RegisterCaseTasklet;
@@ -57,6 +58,7 @@ public class BatchJobsConfig {
 	public static final String PUBLIC_DEFENDER = "publicDefenderJob";
 	public static final String VERDICT = "verdictJob";
 	public static final String RANKING = "rankingJob";
+	public static final String LEGAL_CORPUS = "legalCorpusJob";
 
 	private final JobRepository jobRepository;
 	private final BatchLogListener batchLogListener;
@@ -113,6 +115,17 @@ public class BatchJobsConfig {
 				.next(step("wilsonRecalcStep", ranking.wilson()))
 				.next(step("matchRateStep", ranking.matchRate()))
 				.next(step("precedentVectorStep", ranking.precedentVectors()))
+				.build();
+	}
+
+	// ------------------------------------------------------------------ 법령 근거 자료 (RAG)
+	@Bean
+	public Job legalCorpusJob(LegalCorpusTasklets legal) {
+		return new JobBuilder(LEGAL_CORPUS, jobRepository).listener(batchLogListener)
+				.start(step("collectLawStep", legal.collect()))
+				.next(step("describeLawStep", legal.describe()))
+				.next(step("embedLawStep", legal.embed()))
+				.next(step("exportLawStep", legal.export()))
 				.build();
 	}
 

@@ -42,6 +42,21 @@ public class DatasetExporter {
 		return file;
 	}
 
+	/** 법령 근거 자료 CSV - 법령은 저작권법 제7조에 따라 보호받지 않는 저작물이라 본문 전체를 남깁니다. */
+	public Path exportLegal(LocalDate runDate, List<com.ssafy.court.domain.LegalDoc> rows) throws IOException {
+		Path file = output.dir().resolve("legal-corpus-" + runDate.format(FILE) + ".csv");
+		try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+			w.write('﻿');
+			w.write("doc_id,law_name,ref,title,effective_date,embedding_model,url,content,ai_gloss\n");
+			for (var d : rows) {
+				w.write(String.join(",", String.valueOf(d.getDocId()), csv(d.getLawName()), csv(d.getRef()), csv(d.getTitle()),
+						csv(d.getEffectiveDate()), csv(d.getEmbeddingModel()), csv(d.getUrl()), csv(d.getContent()), csv(d.getGloss())));
+				w.write('\n');
+			}
+		}
+		return file;
+	}
+
 	public Path exportJson(String name, Object data) throws IOException {
 		Path file = output.dir().resolve(name);
 		Files.writeString(file, JsonUtil.MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(data), StandardCharsets.UTF_8);

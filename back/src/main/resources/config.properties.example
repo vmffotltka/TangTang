@@ -13,6 +13,12 @@ spring.ai.model.chat=openai
 spring.ai.openai.api-key=
 spring.ai.openai.base-url=https://gms.ssafy.io/gmsapi/api.openai.com/v1
 spring.ai.openai.chat.model=gpt-4o-mini
+# 법령 근거 검색(RAG) 임베딩 - none 이면 TF-IDF 키워드 검색만 씁니다.
+spring.ai.model.embedding=openai
+spring.ai.openai.embedding.model=text-embedding-3-large
+
+# 국가법령정보 공동활용 Open API (https://open.law.go.kr) - 신청한 OC(계정 ID). 호출하는 PC 의 IP 등록 필요
+law.oc=
 
 # 통계청 KOSIS 공유서비스 Open API 인증키 (F29, 판사 getPublicStats Tool)
 kosis.api-key=

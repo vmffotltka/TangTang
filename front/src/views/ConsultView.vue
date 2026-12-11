@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import http from '@/api/http'
 import { postStream } from '@/api/sse'
 import { SIDE } from '@/utils/format'
+import LawList from '@/components/LawList.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,6 +18,8 @@ const drafting = ref(false)
 const error = ref('')
 const box = ref(null)
 let controller = null
+const laws = ref(null)
+const lawsLoading = ref(false)
 
 const filled = computed(() => checklist.value.filter((c) => c.content).length)
 const allFilled = computed(() => checklist.value.length > 0 && filled.value === checklist.value.length)
@@ -33,6 +36,21 @@ async function load() {
     scroll()
   } catch (e) {
     error.value = e.message
+  }
+}
+
+/** 관련 법령 (RAG 검색) - 사건 제목과 지금까지 확인한 사실로 찾습니다. 상담 답변과 별개로 바로 보여 주는 참고 자료입니다. */
+async function findLaws() {
+  if (!data.value) return
+  const facts = checklist.value.filter((c) => c.content).map((c) => c.content)
+  const q = [data.value.case.title, data.value.case.summary, ...facts].filter(Boolean).join(' ').slice(0, 400)
+  lawsLoading.value = true
+  try {
+    laws.value = (await http.get('/legal/search', { params: { q, k: 3 } })).items
+  } catch {
+    laws.value = []
+  } finally {
+    lawsLoading.value = false
   }
 }
 
@@ -88,7 +106,10 @@ async function draft() {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  findLaws()
+})
 onBeforeUnmount(() => controller?.abort())
 </script>
 
@@ -131,7 +152,13 @@ onBeforeUnmount(() => controller?.abort())
             </li>
           </ul>
         </div>
-        <div :class="['card stack-sm enter', { ready: allFilled && open }]" style="--i: 2">
+        <div class="card stack-sm enter" style="--i: 2">
+          <div class="between"><h3>관련 법령</h3><button class="btn ghost small" :disabled="lawsLoading" @click="findLaws">{{ lawsLoading ? '찾는 중…' : '다시 찾기' }}</button></div>
+          <p class="muted small">사건 내용과 확인한 사실로 국가법령정보센터 현행 조문을 찾았습니다. 참고용이며, AI 변호사 · 판사도 같은 자료만 근거로 인용합니다.</p>
+          <LawList v-if="laws?.length" :laws="laws" compact />
+          <p v-else-if="laws" class="muted small">직접 관련된 조문을 찾지 못했습니다.</p>
+        </div>
+        <div :class="['card stack-sm enter', { ready: allFilled && open }]" style="--i: 3">
           <h3>진술서 작성</h3>
           <p class="muted small">상담 내용을 바탕으로 AI 변호사가 진술서 초안을 씁니다. 초안은 직접 고칠 수 있습니다.</p>
           <button class="btn seal block" :disabled="drafting || streaming || !open" @click="draft">{{ drafting ? '작성 중…' : '진술서 초안 만들기' }}</button>

@@ -71,6 +71,7 @@ public class VerdictService {
 			v.setReason(j.reasonJson());
 			v.setPenalty(TextSafety.scrub(j.penalty()));
 			v.setCitedPrecedents(JsonUtil.write(j.citedPrecedents()));
+			v.setCitedLaws(JsonUtil.write(j.citedLaws()));
 			v.setPublicStats(j.publicStatsJson());
 			v.setPlannerTrace(JsonUtil.write(Map.of("trace", plan.trace(), "aiUsed", j.aiUsed())));
 			v.setJuryResult(jury);
@@ -127,6 +128,7 @@ public class VerdictService {
 		m.put("reasons", JsonUtil.plain(v.getReason(), List.of()));
 		m.put("penalty", v.getPenalty());
 		m.put("citedPrecedents", JsonUtil.readStrings(v.getCitedPrecedents()));
+		m.put("citedLaws", JsonUtil.plain(v.getCitedLaws(), List.of()));
 		m.put("publicStats", JsonUtil.plain(v.getPublicStats(), List.of()));
 		m.put("planner", JsonUtil.plain(v.getPlannerTrace(), null));
 		m.put("jury", Map.of("P", v.getJuryP(), "D", v.getJuryD(), "SETTLE", v.getJurySettle(), "result", v.getJuryResult() == null ? "" : v.getJuryResult()));

@@ -33,10 +33,10 @@
 |---|---|
 | 필수 기능 F1301 ~ F1310 | **10 / 10 구현** |
 | 추가 기능 F1311 · F1312 + 추가 목록 | 커뮤니티 · 검색 필터 · 관리자 · 랭킹 · 파일(PDF) 구현 |
-| 심화 기능 F1313 · F1314 | 외부 API 3종 + 생성형 AI 데이터 분석(AI 판사) 구현 |
+| 심화 기능 F1313 · F1314 | 외부 API 4종(법제처 국가법령정보 포함) + 생성형 AI 데이터 분석(AI 판사, **법령 근거 RAG**) 구현 |
 | 비기능 NF1301 ~ NF1304 | 4 / 4 대응 |
 | 제출 산출물 (명세서 1.6) | **14 / 14 제출** |
-| 검증 | 단위 테스트 33건 · API E2E 28건 통과, SSAFY GMS 실호출로 재판 전 과정 확인 |
+| 검증 | 단위 테스트 55건 · API E2E 28건 통과, SSAFY GMS 실호출로 재판 전 과정 확인, 법령 검색 평가(질의 28개, [RAG 4장](docs/RAG.md#4-검색과-평가)) |
 
 ### 1. 제출 산출물 (명세서 1.6)
 
@@ -44,7 +44,7 @@
 |---|---|---|:---:|
 | 설계 문서 | 요구사항 정의서 | [planning/docs/요구사항-명세서.md](planning/docs/요구사항-명세서.md) (명세서 번호 대응표 6장) | ✅ |
 | 〃 | Use-Case Diagram | [planning/docs/images/usecase.png](planning/docs/images/usecase.png) | ✅ |
-| 〃 | ER Diagram | [docs/ERD.md](docs/ERD.md) · [erd.png](docs/images/erd.png) - 23개 테이블, 정규화 설명 | ✅ |
+| 〃 | ER Diagram | [docs/ERD.md](docs/ERD.md) · [erd.png](docs/images/erd.png) - 24개 테이블, 정규화 설명 | ✅ |
 | 〃 | WBS | [planning/docs/WBS.md](planning/docs/WBS.md) | ✅ |
 | 〃 | Gantt Chart | [planning/docs/images/gantt.png](planning/docs/images/gantt.png) | ✅ |
 | 〃 | 화면 설계서 | [planning/docs/화면설계서.pdf](planning/docs/화면설계서.pdf) (화면 15개) · 구현 화면 [docs/SCENARIOS.md](docs/SCENARIOS.md) (44장) | ✅ |
@@ -87,14 +87,14 @@
 | ③ 관리자 기능 | | 대시보드, 신고 처리(가리기 / 기각), 배치 즉시 실행, 오늘의 사건 후보 승인 | S14 · [AdminController](back/src/main/java/com/ssafy/court/controller/AdminController.java) | ✅ |
 | ⑤ 랭킹 | | 인기 사건(Wilson score), 배심원 논리력(Elo), 분야별 AI vs 민심 일치율 | S10 · [algorithm/](back/src/main/java/com/ssafy/court/algorithm) | ✅ |
 | ⑥ 파일 | | 주간 판례집 PDF 생성 · 다운로드, 판결문 카드 이미지 저장 | S09 · S08 · [batch/pdf](back/src/main/java/com/ssafy/court/batch/pdf) | ✅ |
-| ⑦ 일정 (자동 실행) | | Spring Batch 스케줄러 5종 (오늘의 사건 · 국선변호인 · 판결 · 랭킹 · 주간 판례집) | [batch/](back/src/main/java/com/ssafy/court/batch) · [배치 고찰 보고서](docs/BATCH_REPORT.md) | ✅ |
+| ⑦ 일정 (자동 실행) | | Spring Batch 스케줄러 6종 (오늘의 사건 · 국선변호인 · 판결 · 랭킹 · 주간 판례집 · 법령 근거 자료) | [batch/](back/src/main/java/com/ssafy/court/batch) · [배치 고찰 보고서](docs/BATCH_REPORT.md) | ✅ |
 
 ### 4. 심화 기능 - 외부 API · 생성형 AI (명세서 1.4 - 3)
 
 | 번호 | 요구사항 | 탕탕 구현 | 근거 | |
 |---|---|---|---|:---:|
-| F1313 | 외부 API 연동 | 날씨 대신 주제에 맞는 외부 API 3종: **언론사 RSS 6곳**(매일 "오늘의 사건" 생성), **통계청 KOSIS**(판사의 공공 통계 근거), **NAVER 검색**(판사의 사실 확인). JSON / XML 응답을 서버에서 받아 가공 | [external/](back/src/main/java/com/ssafy/court/external) · [AI 활용 정리 5장](docs/AI_USAGE.md#5-외부-api) | ✅ |
-| F1314 | AI 데이터 분석 | **저장된 도메인 데이터(사건 · 진술서 · 변론 · 과거 판결 · 배심원 통계)를 AI 입력으로** 사용해, AI 판사가 쟁점을 나누고 판례 · 통계를 근거로 **판결문을 자연어로 출력**. 상담 → 진술서 구조화, 주간 판례집 총평도 AI 가 작성. 실제 SSAFY GMS(`gpt-4o-mini`) 연동 | S08 선고 · [JudgeAgent](back/src/main/java/com/ssafy/court/agent/JudgeAgent.java) · [AI 활용 정리 4장 · 8.1](docs/AI_USAGE.md#4-ai-기능별-설명) | ✅ |
+| F1313 | 외부 API 연동 | 날씨 대신 주제에 맞는 외부 API 4종: **언론사 RSS 6곳**(매일 "오늘의 사건" 생성), **통계청 KOSIS**(판사의 공공 통계 근거), **NAVER 검색**(판사의 사실 확인), **국가법령정보 Open API(법제처)**(판결 · 변론의 법령 근거 - 현행 조문 58개를 배치로 수집). JSON / XML 응답을 서버에서 받아 가공 | [external/](back/src/main/java/com/ssafy/court/external) · [AI 활용 정리 5장](docs/AI_USAGE.md#5-외부-api) · [RAG 3장](docs/RAG.md#3-자료-수집---legalcorpusjob) | ✅ |
+| F1314 | AI 데이터 분석 | **저장된 도메인 데이터(사건 · 진술서 · 변론 · 과거 판결 · 배심원 통계)를 AI 입력으로** 사용해, AI 판사가 쟁점을 나누고 판례 · 통계를 근거로 **판결문을 자연어로 출력**. 상담 → 진술서 구조화, 주간 판례집 총평도 AI 가 작성. **법령 근거 검색(RAG)**: 현행 조문을 AI 상황 설명과 함께 임베딩하고 키워드 + 의미 하이브리드로 찾아 판결 이유에 인용, 검색되지 않은 조문 번호는 서버가 지움. 실제 SSAFY GMS(`gpt-4o-mini`, `text-embedding-3-large`) 연동 | S08 선고 · [JudgeAgent](back/src/main/java/com/ssafy/court/agent/JudgeAgent.java) · [AI 활용 정리 4장 · 8.1](docs/AI_USAGE.md#4-ai-기능별-설명) · [RAG](docs/RAG.md) | ✅ |
 
 ### 5. 비기능 요구사항 (명세서 1.4)
 
@@ -103,22 +103,22 @@
 | NF1301 | 사용자 편의성 | 재판 진행 단계 표시, 접수 후 "다음에 할 일" 안내, AI 상담의 사실 체크리스트, 라운드별 3줄 요약, 필수 · 선택 항목 표시 | ✅ |
 | NF1302 | 가용성 (다양한 디바이스) | 반응형(PC · 모바일 390px 확인, [모바일 화면](docs/screenshots/08-verdict-mobile.png)), AI 장애 시 대체 응답 · 휴정 후 배치 재처리 | ✅ |
 | NF1303 | 응답성 | 상담 스트리밍(첫 글자 1.5 ~ 5.6초 실측), 목록 인덱스, 정렬 값(Wilson · Elo) 미리 저장, 알고리즘 성능 테스트([보고서](docs/ALGORITHM_REPORT.md)) | ✅ |
-| NF1304 | 정확성 | 판결은 Tool 결과(판례 번호 · 통계 출처)만 인용, 당사자 A/B 익명화로 위치 편향 제거, 키가 없으면 통계를 지어내지 않음. 실호출 검증 결과 [AI 활용 정리 8.1](docs/AI_USAGE.md#81-gms-로-실제-호출해-확인한-것-2026-12-11) | ✅ |
+| NF1304 | 정확성 | 판결은 Tool 결과(판례 번호 · 통계 출처 · 검색된 법령 조문)만 인용 - 검색되지 않은 "OO법 제N조"는 서버가 "관련 법령"으로 바꾸고 근거 법령에는 국가법령정보센터 원문 링크를 붙임, 당사자 A/B 익명화로 위치 편향 제거, 키가 없으면 통계를 지어내지 않음. 실호출 검증 결과 [AI 활용 정리 8.1](docs/AI_USAGE.md#81-gms-로-실제-호출해-확인한-것-2026-12-11) | ✅ |
 
 ### 6. 프로젝트 구조 · 기술 요건 (명세서 1.2)
 
 | 요건 | 탕탕 구현 | 위치 | |
 |---|---|---|:---:|
-| Spring Boot REST API 서버 | Spring Boot 4.1, REST 컨트롤러 5개, Swagger(OpenAPI) 문서 | [controller/](back/src/main/java/com/ssafy/court/controller) | ✅ |
-| MyBatis 로 DB 연동 | MyBatis 4.0 `@Mapper` 인터페이스 18개 (`dao` 15 + `batch/dao` 3) | [dao/](back/src/main/java/com/ssafy/court/dao) | ✅ |
+| Spring Boot REST API 서버 | Spring Boot 4.1, REST 컨트롤러 6개, Swagger(OpenAPI) 문서 | [controller/](back/src/main/java/com/ssafy/court/controller) | ✅ |
+| MyBatis 로 DB 연동 | MyBatis 4.0 `@Mapper` 인터페이스 19개 (`dao` 16 + `batch/dao` 3) | [dao/](back/src/main/java/com/ssafy/court/dao) | ✅ |
 | Controller - Service - Mapper 계층 | `controller` → `service` → `dao`(Mapper) 로 분리 | [court/](back/src/main/java/com/ssafy/court) | ✅ |
 | Spring Security · JWT 인증 / 인가 | JWT(jjwt) 발급 · 검증, BCrypt(`spring-security-crypto`) 비밀번호 암호화, `@Login` / `@Login(admin = true)` 로 권한 검사, 로그아웃 토큰 블랙리스트 | [auth/](back/src/main/java/com/ssafy/court/auth) | ✅ |
 | 외부 API · 생성형 AI 를 서버에서 호출 | API 키는 서버 `config.properties` 에만, 프론트는 백엔드 엔드포인트만 호출 | [ai/](back/src/main/java/com/ssafy/court/ai) · [external/](back/src/main/java/com/ssafy/court/external) | ✅ |
 | Vue.js SPA, REST API 호출 | Vue 3 + Axios, 화면 15개 | [front/src/](front/src) | ✅ |
 | Vue Router 로 화면 전환 · 접근 흐름 | `meta.auth` / `meta.admin` / `meta.guest` 라우터 가드 | [router/index.js](front/src/router/index.js) | ✅ |
 | Pinia 전역 상태 | 로그인 상태 · 사용자 정보(`auth` 스토어), 도메인 데이터(`cases` 스토어 - 사건 목록 · 상세 캐시, 접수 · 수정 · 취하 후 목록과 법정 화면에 즉시 반영, 로그아웃 시 초기화) | [stores/auth.js](front/src/stores/auth.js) · [stores/cases.js](front/src/stores/cases.js) | ✅ |
-| MySQL, ERD · 정규화 기반 테이블 | MySQL 8, 23개 테이블, PK · FK · INDEX · UNIQUE | [schema.sql](back/db/schema.sql) · [ERD](docs/ERD.md) | ✅ |
-| 사용 데이터 | 공공 · 외부 데이터(RSS · KOSIS), 합성 데이터(data.sql 생성기), 회원 · 기능별 관리 데이터 | [docs/batch/](docs/batch/RUN_LOG.md) | ✅ |
+| MySQL, ERD · 정규화 기반 테이블 | MySQL 8, 24개 테이블, PK · FK · INDEX · UNIQUE | [schema.sql](back/db/schema.sql) · [ERD](docs/ERD.md) | ✅ |
+| 사용 데이터 | 공공 · 외부 데이터(RSS · KOSIS · 국가법령정보 현행 조문), 합성 데이터(data.sql 생성기), 회원 · 기능별 관리 데이터 | [docs/batch/](docs/batch/RUN_LOG.md) | ✅ |
 | Git 형상 관리 · 역할 분담 | 팀장 유현서 · 팀원 김보빈, WBS 로 역할 분담 | [WBS](planning/docs/WBS.md) | ✅ |
 
 ## 한눈에 보기
@@ -210,6 +210,7 @@
 | 수집한 데이터셋 | [docs/batch/news-dataset-20261211.csv](docs/batch/news-dataset-20261211.csv) - 2026-12-11 사회면 기사 367건과 가공 · AI 변환 결과 (AI 없이 만든 [2026-12-09 369건](docs/batch/news-dataset-20261209.csv)도 비교용으로 둠) |
 | 생성된 PDF 문서 | [docs/batch/weekly-precedents-20261130.pdf](docs/batch/weekly-precedents-20261130.pdf) - 주간 판례집 (중간 데이터: [JSON](docs/batch/weekly-precedents-20261130.json)) |
 | 배치 실행 기록 | [docs/batch/RUN_LOG.md](docs/batch/RUN_LOG.md) - Job · Step 별 read/write 수, 걸린 시간, 가공 결과 분포 |
+| 법령 근거 자료 (legalCorpusJob) | [docs/rag/legal-corpus-20261211.csv](docs/rag/legal-corpus-20261211.csv) - 현행 조문 127개 덩어리 + AI 상황 설명, 검색 평가 [결과](docs/rag/eval-result-20261211.txt) · [설명](docs/RAG.md) |
 | 고찰 보고서 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) - 배치 처리 흐름, 데이터 수집 방식, 장점 · 한계, F906 데이터 품질과 AI 결과, 운영 개선 |
 | README | 이 문서 - 프로젝트 개요, 실행 방법, 전체 기능 |
 
@@ -238,7 +239,7 @@
 | 알고리즘 | 알고리즘 2개 이상 적용, 적용 기획서, Big-O · 성능 테스트 | 4개 적용, 기획서 9장, [알고리즘 결과 보고서](docs/ALGORITHM_REPORT.md) |
 | ChatBot | 생성형 AI 챗봇, 채팅 UI, 서버 통신 | AI 변호사 상담실 (SSE 스트리밍) |
 | Spring AI | 구조 분리, 단일 · 다중 Tool 호출, Tool 결과 기반 응답, Planner | Tool 9종, AI 판사 Planner ([AI 구성](#ai-구성)) |
-| Spring Batch | 수집 · 저장 · AI 요약 · PDF · 스케줄러 · 고찰 보고서 | Job 5종, [고찰 보고서](docs/BATCH_REPORT.md) |
+| Spring Batch | 수집 · 저장 · AI 요약 · PDF · 스케줄러 · 고찰 보고서 | Job 6종, [고찰 보고서](docs/BATCH_REPORT.md) |
 | 기획 | README · WBS · 간트 차트 · 유스케이스 · 화면 설계 | [planning/](planning/) |
 
 ## 기술 스택
@@ -246,32 +247,33 @@
 | 구분 | 사용 |
 |---|---|
 | Backend | Java 17, Spring Boot 4.1, Spring Batch 6.0 (`spring-boot-starter-batch-jdbc`), Spring Scheduler, MyBatis 4.0, MySQL 8 |
-| AI | Spring AI 2.0 (OpenAI 호환, SSAFY GMS `gpt-4o-mini`), `@Tool` 9종, 판사 Planner |
+| AI | Spring AI 2.0 (OpenAI 호환, SSAFY GMS `gpt-4o-mini` · `text-embedding-3-large`), `@Tool` 10종, 판사 Planner, 법령 RAG (TF-IDF + 임베딩 하이브리드, RRF) |
 | 배치 라이브러리 | Jsoup 1.18 (RSS · 본문 수집), Openhtmltopdf 1.0.10 (PDF), 나눔고딕(OFL) 임베드 |
 | 인증 | JWT (jjwt 0.13), BCrypt |
 | Frontend | Vue 3.5, Vite 8, Vue Router 5, Pinia 4, Axios |
-| 외부 API | 언론사 RSS 6곳, 통계청 KOSIS Open API, NAVER 검색 API (판사 사실 확인 Tool) |
+| 외부 API | 언론사 RSS 6곳, 통계청 KOSIS Open API, NAVER 검색 API (판사 사실 확인 Tool), 국가법령정보 공동활용 Open API (법제처) |
 
 ## 폴더 구조
 
 ```
 .
 ├─ back/                         Spring Boot (포트 8080)
-│  ├─ db/schema.sql              DDL - 23개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
+│  ├─ db/schema.sql              DDL - 24개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
 │  ├─ db/data.sql                시연 데이터 (회원 41, 사건 22, 투표 335) - db/tools/generate-data.js 로 생성
 │  └─ src/main/java/com/ssafy/court
 │     ├─ batch/                  ★ Spring Batch
-│     │  ├─ config/              Job 5종 정의 (BatchJobsConfig), Job 실행 기록 리스너 (BatchLogListener)
-│     │  ├─ tasklet/             Step 18개의 Tasklet, 뉴스 수집기(NewsCrawler), 가공 규칙(NewsRules)
+│     │  ├─ config/              Job 6종 정의 (BatchJobsConfig), Job 실행 기록 리스너 (BatchLogListener)
+│     │  ├─ tasklet/             Step 21개의 Tasklet, 뉴스 수집기(NewsCrawler), 가공 규칙(NewsRules)
 │     │  ├─ scheduler/           @Scheduled 실행 (BatchScheduler), 중복 실행 방지 실행기 (BatchLauncher)
-│     │  ├─ ai/                  뉴스 → 논쟁 후보 변환 (IssueConverter), 판례집 요약 (WeeklyReportWriter)
+│     │  ├─ ai/                  뉴스 → 논쟁 후보 변환 (IssueConverter), 판례집 요약 (WeeklyReportWriter), 조문 상황 설명 (LawGlossWriter)
 │     │  ├─ pdf/                 판례집 PDF (WeeklyReportPdfRenderer), 데이터셋 CSV (DatasetExporter)
 │     │  ├─ domain/ · dao/       NewsSource, WeeklyReport ... / MyBatis 매퍼
 │     │  └─ service/             후보 → 공개 사건 등록 (TodayCaseRegistrar)
-│     ├─ agent/ · tool/ · planner/   AI 변호사 · 판사 에이전트, Tool 9종, 판사 Planner
-│     ├─ algorithm/              Wilson score, Elo, TF-IDF + 최소 힙 top-k, 층화 무작위 추출
+│     ├─ agent/ · tool/ · planner/   AI 변호사 · 판사 에이전트, Tool 10종, 판사 Planner
+│     ├─ legal/                  ★ 법령 RAG - 조문 나누기, 하이브리드 검색, 인용 검증
+│     ├─ algorithm/              Wilson score, Elo, TF-IDF + 최소 힙 top-k, 층화 무작위 추출, 임베딩 코사인 top-k, RRF
 │     ├─ controller/ · service/ · dao/ · domain/
-│     └─ external/               KOSIS, NAVER 검색
+│     └─ external/               KOSIS, NAVER 검색, 국가법령정보(법제처)
 ├─ front/                        Vue 3 (포트 5173, /api → 8080 프록시)
 ├─ planning/                     프로젝트 기획 산출물 (기획서, 요구사항, WBS, 간트 차트, 유스케이스, 화면 설계서)
 └─ docs/
@@ -279,6 +281,8 @@
    ├─ API.md                     REST API 명세
    ├─ ERD.md                     ER Diagram · 정규화 결과
    ├─ AI_USAGE.md                외부 API 및 생성형 AI 활용 정리
+   ├─ RAG.md                     법령 근거 검색 (RAG) - 수집 · 검색 · 평가 · 인용 검증
+   ├─ rag/                       법령 데이터셋 CSV, 평가 질의 · 스크립트 · 결과
    ├─ presentation/              발표 자료 (PDF · HTML 원본)
    ├─ BATCH_REPORT.md            Spring Batch 고찰 보고서
    ├─ ALGORITHM_REPORT.md        알고리즘 성능 테스트 결과 보고서
@@ -311,6 +315,8 @@ cp back/src/main/resources/config.properties.example back/src/main/resources/con
 `config.properties` 는 `.gitignore` 에 있어 커밋되지 않습니다. 넣을 값:
 
 - `spring.ai.openai.api-key` - SSAFY GMS 키. **키가 없으면 `spring.ai.model.chat=none` 으로 두세요.** 이때 AI 변호사 · 판사 · 배치 요약은 규칙 기반 대체 응답으로 동작합니다 (화면과 PDF 에 "AI 미사용"으로 표시).
+- `law.oc` - 선택. 국가법령정보 공동활용(open.law.go.kr) OC, 무료 · 호출 서버 IP 등록 필요. 없으면 법령 수집을 건너뛰고 DB 에 있는 조문만 씁니다.
+- `spring.ai.model.embedding=openai`, `spring.ai.openai.embedding.model=text-embedding-3-large` - 법령 의미 검색. 끄면(`none`) 키워드 검색만 씁니다.
 - `kosis.api-key`, `naver.client-id/secret` - 선택. 없으면 판사의 통계 · 검색 Tool 이 "설정되지 않음"을 돌려주고, 통계를 지어내지 않습니다.
 - DB 접속 정보가 다르면 `db.url / db.username / db.password`
 
@@ -347,6 +353,7 @@ TOKEN=$(curl -s -X POST localhost:8080/api/auth/login -H 'Content-Type: applicat
   -d '{"email":"admin@court.kr","password":"admin1234"}' | jq -r .accessToken)
 curl -X POST "localhost:8080/api/admin/batch/todayCaseJob/run" -H "Authorization: Bearer $TOKEN"
 curl -X POST "localhost:8080/api/admin/batch/weeklyReportJob/run?date=2026-11-30" -H "Authorization: Bearer $TOKEN"
+curl -X POST "localhost:8080/api/admin/batch/legalCorpusJob/run" -H "Authorization: Bearer $TOKEN"   # 법령 수집 · 상황 설명 · 임베딩
 ```
 
 결과 파일은 `back/report-output/` (설정 `batch.output-dir`) 에 생깁니다. 판례집 PDF 는 판례 메뉴 → 주간 판례집에서도 열 수 있습니다.
@@ -354,7 +361,8 @@ curl -X POST "localhost:8080/api/admin/batch/weeklyReportJob/run?date=2026-11-30
 ### 7. 테스트
 
 ```bash
-cd back && ./mvnw test          # 33건: 알고리즘 4종(AlgorithmTest), 알고리즘 성능(AlgorithmPerformanceTest), 뉴스 가공 규칙(NewsRulesTest), 사건 수정 · 취하 · 탈퇴 정책(CaseAndMemberPolicyTest), AI 입력 익명화 · 판결문 복원(JudgeAnonymizeTest, JudgeRestoreTest, StatementRelationTest)
+cd back && ./mvnw test          # 55건: 알고리즘 4종(AlgorithmTest), 알고리즘 성능(AlgorithmPerformanceTest), 뉴스 가공 규칙(NewsRulesTest), 사건 수정 · 취하 · 탈퇴 정책(CaseAndMemberPolicyTest), AI 입력 익명화 · 판결문 복원(JudgeAnonymizeTest, JudgeRestoreTest, StatementRelationTest),
+                                #       법령 RAG(LawChunkerTest, LegalCitationsTest, LegalSearchServiceTest, DenseRetrievalTest, JudgeCitedLawsTest)
 ```
 
 ## Spring Batch 구현
@@ -367,10 +375,10 @@ cd back && ./mvnw test          # 33건: 알고리즘 4종(AlgorithmTest), 알�
 | F902 가공 후 DB 저장 | 광고 · 정치 · 사건사고 · 민감 사안 제외, 생활 장면 + 논쟁 신호 키워드 검사, 제목 2-gram 중복 제거, 본문 정제(사진 설명 · 바이라인 · 이메일 · 저작권 문구 제거), 적합도 정렬. 제외한 기사도 사유와 함께 저장 | `tasklet/RefineNewsTasklet`, `tasklet/NewsRules` |
 | F903 AI 요약 · 변환 + 실패 처리 | 기사 → "양쪽 입장이 갈리는 생활 논쟁" JSON 변환, 판례집 요지 · 총평 요약. 3회 재시도 후 실패한 항목만 skip 하고 `batch_log` · `llm_call_log` 에 기록. 판례집은 규칙 기반 요약으로 대체 | `ai/IssueConverter`, `ai/WeeklyReportWriter`, `tasklet/ConvertIssueTasklet`, `tasklet/StepSupport.skip` |
 | F904 PDF 자동 생성 | HTML/CSS → Openhtmltopdf. 표지, 이번 주 민심, 사건 일람표, 사건별 판결문(주문 · 이유 · 형량 · 배심원 평결 막대 · 판결 요지 · 인용 판례). PDF 구성은 생성형 AI 로 초안을 잡고 법원 판결문 양식에 맞춰 다듬음 | `pdf/WeeklyReportPdfRenderer`, `tasklet/RenderWeeklyPdfTasklet` |
-| F905 스케줄러 | `@Scheduled` cron 5개 (Asia/Seoul). 기준일을 identifying JobParameter 로 넣어 같은 날 중복 실행 방지 | `scheduler/BatchScheduler`, `scheduler/BatchLauncher` |
+| F905 스케줄러 | `@Scheduled` cron 6개 (Asia/Seoul). 기준일을 identifying JobParameter 로 넣어 같은 날 중복 실행 방지 | `scheduler/BatchScheduler`, `scheduler/BatchLauncher` |
 | F906 결과 분석 | 데이터 품질 문제와 AI 결과에 미친 영향, 규칙 버전별 후보 비교 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) 4장 |
 
-### Job 5종
+### Job 6종
 
 | Job | 주기 (cron) | Step | 하는 일 |
 |---|---|---|---|
@@ -379,6 +387,7 @@ cd back && ./mvnw test          # 33건: 알고리즘 4종(AlgorithmTest), 알�
 | publicDefenderJob | 10분마다 `0 */10 * * * *` | assignDefender → advanceDebate | 24시간 무응답 사건에 AI 국선변호인 진술서 배정, 멈춘 변론 다음 라운드 진행 |
 | verdictJob | 매시 정각 `0 0 * * * *` | findVerdictTargets → judgeCases | 투표 마감 사건 판결 · 선고, 실패하면 휴정 후 재시도 |
 | rankingJob | 매일 04:00 `0 0 4 * * *` | eloSettle → wilsonRecalc → matchRate → precedentVector | 배심원 Elo, 인기 순위, AI vs 민심 일치율, 판례 TF-IDF 벡터 |
+| legalCorpusJob | 매주 일 05:30 `0 30 5 * * SUN` | collectLaw → describeLaw → embedLaw → exportLaw | 국가법령정보 현행 조문 수집 · 나누기 → AI 상황 설명 → 임베딩(바뀐 것만) → 데이터셋 CSV · 검색 색인 교체 ([RAG](docs/RAG.md)) |
 
 Step 사이에는 id 목록 · 파일 이름만 `ExecutionContextPromotionListener` 로 넘기고, 큰 데이터는 DB · 파일에 둡니다. AI 호출이 긴 Step 이 DB 트랜잭션을 오래 잡지 않도록 Tasklet 은 `ResourcelessTransactionManager` 로 돌고 항목 단위로 저장합니다. 자세한 흐름과 이유는 [고찰 보고서](docs/BATCH_REPORT.md) 1장에 있습니다.
 
@@ -394,11 +403,11 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 | S02 로그인 · 회원가입 | JWT 로그인 / 로그아웃(토큰 블랙리스트), 회원가입, 임시 비밀번호 발급 |
 | S03 사건 접수 | 제목 · 분야 · 한 줄 요약(필수), 상대와의 관계(선택), 초대 링크 발급, 개인정보(실명 · 연락처) 자동 가림. 원고는 진술서 확정 전까지 수정, 변론 전까지 취하 |
 | S04 초대 수락 | 소환장 화면, 응답 기한 안내, 수락 후 상담실로 이동 |
-| S05 상담실 | AI 변호사와 실시간 상담(SSE 스트리밍). 언제 · 누가 · 무엇을 · 한 말 · 원하는 것 사실 체크리스트를 Tool 로 채움 |
+| S05 상담실 | AI 변호사와 실시간 상담(SSE 스트리밍). 언제 · 누가 · 무엇을 · 한 말 · 원하는 것 사실 체크리스트를 Tool 로 채움, 관련 법령 패널 |
 | S06 진술서 | 상담 내용으로 AI 초안 작성, 사실 · 주장 · 증거 항목 편집, 확정 (양측 확정 시 변론 시작) |
 | S07 법정 | 진술서 · 3라운드 변론(라운드별 3줄 요약 + 전문), 당사자 보충 지시 1회, 배심원 블라인드 투표 + 한 줄 의견(Wilson 정렬), 흥미 추천, 방청석 댓글, 신고 |
-| S08 선고 | 판결문(주문 · 이유 · 형량), AI 판결 vs 배심원 민심, 인용 판례 · 공공 통계, 판사 Planner 단계, 패소 측 항소(2심), 판결문 카드 이미지 · 공유 링크 |
-| S09 사건 목록 · 판례 | 상태 · 분야 · 오늘의 사건 필터, 최신 / 인기순, 판례 검색(TF-IDF 코사인), 주간 판례집 PDF 목록 |
+| S08 선고 | 판결문(주문 · 이유 · 형량), AI 판결 vs 배심원 민심, 인용 판례 · 공공 통계 · **근거 법령**(국가법령정보센터 원문 링크), 판사 Planner 단계, 패소 측 항소(2심), 판결문 카드 이미지 · 공유 링크 |
+| S09 사건 목록 · 판례 | 상태 · 분야 · 오늘의 사건 필터, 최신 / 인기순, 판례 검색(TF-IDF 코사인), 법령 검색(하이브리드), 주간 판례집 PDF 목록 |
 | S10 랭킹 | 인기 사건(Wilson score), 배심원 논리력(Elo), 분야별 AI vs 민심 일치율 |
 | S11 마이페이지 | 내 사건, 재판 전적, 배심원 적중률, Elo 변화 그래프, 정보 수정(수정 가능 · 불가 항목 구분) · 탈퇴 |
 | S12 공지 | 공지 목록 · 상세, 관리자 작성 · 고정 |
@@ -410,7 +419,8 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 
 - **AI 변호사** (상담 · 진술서 · 변론) - 원고 · 피고가 같은 모델 · 같은 프롬프트 · 같은 토큰 한도를 씁니다. 유해 표현이 나오면 한 번 다시 씁니다.
 - **AI 국선변호인** - 응답이 없는 쪽의 진술서를 상대 진술서와 사건 요약만으로 씁니다.
-- **AI 판사** - Planner 가 정한 순서로 Tool 을 부릅니다: 사건 요약 · 진술서(당사자를 A/B 로 익명화) · 변론 → 쟁점 추출(사실 / 취향 / 약속) → 쟁점별 유사 판례 검색 → 사실 쟁점만 웹 검색 · KOSIS 공공 통계 → 분야 통계 → 판결. 원고 / 피고와 A / B 의 대응은 무작위로 섞어 위치 편향을 줄입니다.
+- **AI 판사** - Planner 가 정한 순서로 Tool 을 부릅니다: 사건 요약 · 진술서(당사자를 A/B 로 익명화) · 변론 → 쟁점 추출(사실 / 취향 / 약속 + 법령 검색어) → 쟁점별 유사 판례 검색 → 법령 근거 검색 → 사실 쟁점만 웹 검색 · KOSIS 공공 통계 → 분야 통계 → 판결. 원고 / 피고와 A / B 의 대응은 무작위로 섞어 위치 편향을 줄입니다.
+- **법령 근거 (RAG)** - 판사 · 변호사는 국가법령정보센터 현행 조문 검색 결과만 인용할 수 있습니다. 검색되지 않은 조문 번호는 서버가 "관련 법령"으로 바꾸고, 판결문의 근거 법령에는 이유에 실제로 쓴 조문만 원문 링크와 함께 나옵니다 ([RAG](docs/RAG.md)).
 - 모든 호출은 3회 재시도, 사건당 호출 상한, `llm_call_log` 기록. 키가 없으면 규칙 기반 대체 응답.
 
 ### 알고리즘
@@ -421,6 +431,7 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 | Elo (K=32, 사건 난이도 = 1500 + 400(1 - \|2p - 1\|)) | 배심원 논리력 - 배심원 다수 의견과 같은 표를 던지면 오르고 다르면 내려감. 의견이 팽팽했던 사건일수록 난이도가 높게 잡힘 |
 | TF-IDF + 코사인 유사도 + 최소 힙 top-k | 판례 검색, 판사 searchPrecedents Tool |
 | 층화 무작위 추출 (5:3:2, Fisher-Yates) | 메인의 "배심원을 기다리는 사건" - 투표가 적은 사건도 노출 |
+| 임베딩 코사인 top-k + RRF(k=60) | 법령 하이브리드 검색 - 키워드(TF-IDF) 순위와 의미(임베딩) 순위를 합침, 판사 Planner 는 질의별 순위를 다시 RRF 로 합침 |
 
 더미 데이터로 잰 성능과 효과(예: Wilson 상위 20건에 표 10개 미만 사건 0건, 새 사건이 첫 10표까지 걸리는 시간)는 [알고리즘 결과 보고서](docs/ALGORITHM_REPORT.md)에 있습니다.
 
@@ -438,7 +449,8 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 |---|---|
 | 기획 산출물 (README, WBS, 간트, 유스케이스, 화면 설계) | 완료 |
 | 화면 15개 · 백엔드 API · DB | 완료 |
-| Spring Batch Job 5종 · 고찰 보고서 | 완료 |
+| Spring Batch Job 6종 · 고찰 보고서 | 완료 |
+| 법령 근거 검색 (RAG) - 국가법령정보 수집 · 임베딩 · 하이브리드 검색 · 인용 검증 · 평가 | 완료 (2026-12-11, [RAG](docs/RAG.md)) |
 | 알고리즘 4종 · 성능 테스트 보고서 | 완료 |
 | UI 다듬기 · 서비스명 "탕탕" 반영 | 완료 |
 | 명세서 필수 보완 (사건 수정 · 취하, 탈퇴 정책, 필수 · 선택 항목) | 완료 |

@@ -165,6 +165,7 @@ CREATE TABLE verdict (
   penalty            VARCHAR(200) NOT NULL COMMENT '형량 (가벼운 벌칙)',
   cited_precedents   VARCHAR(300) NULL COMMENT '인용 판례 사건번호 (JSON 배열)',
   public_stats       TEXT         NULL COMMENT '인용 공공 통계 (KOSIS, 출처 · 기준 시점)',
+  cited_laws         TEXT         NULL COMMENT '근거 법령 조문 (국가법령정보, 검색 결과로 검증된 것만, JSON)',
   planner_trace      TEXT         NULL COMMENT 'Planner Tool 호출 기록',
   jury_result        VARCHAR(10)  NULL COMMENT '배심원 다수결',
   jury_p             INT          NOT NULL DEFAULT 0,
@@ -371,3 +372,23 @@ CREATE TABLE llm_call_log (
   KEY idx_llm_case (case_id),
   KEY idx_llm_created (created_at)
 ) ENGINE=InnoDB COMMENT='LLM 호출 기록';
+
+-- 법령 근거 자료 (RAG) - 국가법령정보 공동활용 Open API 로 모은 생활 분쟁 관련 조문.
+-- legalCorpusJob 이 조문(긴 조문은 항 · 호)을 한 덩어리로 저장하고 임베딩을 붙입니다.
+CREATE TABLE legal_doc (
+  doc_id           BIGINT        NOT NULL AUTO_INCREMENT,
+  source_key       VARCHAR(80)   NOT NULL COMMENT '법령ID:조문번호[:항[:호]] - 다시 수집해도 같은 행을 갱신',
+  law_name         VARCHAR(100)  NOT NULL COMMENT '법령명 (민법)',
+  ref              VARCHAR(120)  NOT NULL COMMENT '인용 표기 (민법 제759조, 경범죄 처벌법 제3조 제1항 제21호)',
+  title            VARCHAR(200)  NULL COMMENT '조문 제목',
+  content          TEXT          NOT NULL COMMENT '조문 본문 (개정 표시 제거)',
+  url              VARCHAR(300)  NOT NULL COMMENT '국가법령정보센터 원문 링크',
+  effective_date   CHAR(8)       NULL COMMENT '조문 시행일자 (yyyyMMdd)',
+  gloss            TEXT          NULL COMMENT 'AI 가 쓴 일상 상황 설명 (검색 확장용, 법령 본문이 아님 - 화면에 법령으로 보이지 않음)',
+  embedding        MEDIUMBLOB    NULL COMMENT 'float32 벡터 (little-endian). 내용이 바뀌면 NULL 로 돌려 다시 임베딩',
+  embedding_model  VARCHAR(60)   NULL,
+  collected_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (doc_id),
+  UNIQUE KEY uk_legal_source (source_key),
+  KEY idx_legal_law (law_name)
+) ENGINE=InnoDB COMMENT='법령 근거 자료 (RAG)';

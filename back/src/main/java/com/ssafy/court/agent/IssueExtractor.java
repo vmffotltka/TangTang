@@ -21,7 +21,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class IssueExtractor {
 
-	public record Issue(String issue, String type, String keyword) {
+	/** lawQuery - 법령 검색어 (법률 용어 몇 단어). 쟁점 문장 그대로는 "~여부", "의견 차이" 같은 말이 엉뚱한 조문을 끌어와서 따로 받습니다. */
+	public record Issue(String issue, String type, String keyword, String lawQuery) {
 	}
 
 	private final AiGateway ai;
@@ -38,7 +39,7 @@ public class IssueExtractor {
 			for (JsonNode n : JsonUtil.tree(answer).path("issues")) {
 				String type = n.path("type").asText("FACT").toUpperCase();
 				if (!List.of("FACT", "TASTE", "PROMISE").contains(type)) type = "FACT";
-				issues.add(new Issue(n.path("issue").asText(), type, n.path("keyword").asText("")));
+				issues.add(new Issue(n.path("issue").asText(), type, n.path("keyword").asText(""), n.path("lawQuery").asText("")));
 			}
 			if (!issues.isEmpty()) return issues.subList(0, Math.min(3, issues.size()));
 		} catch (AiException | IllegalArgumentException e) {
@@ -54,6 +55,6 @@ public class IssueExtractor {
 		String type = text.matches(".*(맛|취향|부먹|찍먹|좋아|선호|온도|스타일).*") ? "TASTE"
 				: text.matches(".*(약속|당번|정했|갚|빌려|합의|순서).*") ? "PROMISE" : "FACT";
 		String keyword = type.equals("FACT") ? String.valueOf(summary.get("category")) : "";
-		return List.of(new Issue(summary.get("summary") + " - 누구의 책임이 더 큰가", type, keyword));
+		return List.of(new Issue(summary.get("summary") + " - 누구의 책임이 더 큰가", type, keyword, ""));
 	}
 }

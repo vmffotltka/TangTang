@@ -15,6 +15,8 @@ public class Verdict {
 	private String reason;
 	private String penalty;
 	private String citedPrecedents;
+	/** 법령 근거 (RAG) - [{ref, title, excerpt, url}] JSON. 검색된 조문 중 판결이 실제 인용한 것만 */
+	private String citedLaws;
 	private String publicStats;
 	private String plannerTrace;
 	private String juryResult;

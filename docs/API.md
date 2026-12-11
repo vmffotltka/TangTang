@@ -79,9 +79,11 @@
 | POST | `/api/cases/{id}/votes` | O (당사자 제외) | `choice`\*(P / D / SETTLE), `opinion`\*(100자) | 블라인드 투표 + 한 줄 의견 | F12 |
 | GET | `/api/cases/{id}/votes` | 선택 | - | 한 줄 의견 (선고 전에는 내 표 외의 선택을 가림, Wilson 순) | F12 |
 | POST | `/api/votes/{voteId}/like` | O | `up` | 한 줄 의견 추천 | F21 |
-| GET | `/api/cases/{id}/verdict` | X | - | 판결문(주문 · 이유 · 형량), 배심원 결과, 인용 판례 · 공공 통계, Planner 단계 | F1314 / F13, F14 |
+| GET | `/api/cases/{id}/verdict` | X | - | 판결문(주문 · 이유 · 형량), 배심원 결과, 인용 판례 · 공공 통계, 근거 법령(`citedLaws[]`: `ref`, `title`, `excerpt`, `url`), Planner 단계 | F1314 / F13, F14 |
 | POST | `/api/cases/{id}/appeal` | O (패소 측) | `reason`\*(300자) | 항소 (1회, 2심) | F17 |
 | GET | `/api/precedents` | X | `q`, `category`, `k` | 판례 검색 (TF-IDF 코사인 상위 k) | F15 |
+| GET | `/api/legal/search` | X | `q`\*(300자), `k`(기본 5, 최대 10), `mode`(hybrid / sparse / dense) | 법령 조문 검색. 키워드(TF-IDF) + 의미(임베딩)를 RRF 로 합친 상위 k, 조문당 1개. 관련도가 너무 낮으면 빈 목록 ([RAG](RAG.md)) | F1313 · F1314 |
+| GET | `/api/legal/status` | X | - | 색인된 조문 수, 임베딩 모델 · 사용 여부 | F1313 |
 
 ## 5. 커뮤니티
 
@@ -114,7 +116,7 @@
 | GET | `/api/admin/reports` | 관리자 | - | 신고 목록 | F26 |
 | PUT | `/api/admin/reports/{id}` | 관리자 | `status`\*(BLINDED / REJECTED) | 신고 처리 (가리기 / 기각) | F26 |
 | POST | `/api/admin/cases/{id}/close-vote` | 관리자 | `minutes` | 시연용: 투표 마감을 앞당김 | F24 |
-| GET | `/api/admin/batch/jobs` | 관리자 | - | Job 5종과 마지막 실행 결과 | F905 |
+| GET | `/api/admin/batch/jobs` | 관리자 | - | Job 6종과 마지막 실행 결과 | F905 |
 | POST | `/api/admin/batch/{job}/run` | 관리자 | `date`(선택, 기준일) | Job 즉시 실행 | F905 |
 | GET | `/api/admin/batch/output` | 관리자 | - | 배치 결과 파일 목록 (PDF · CSV) | F904 |
 | GET | `/api/admin/news` | 관리자 | `status` | 오늘의 사건 후보 (REVIEW · CONVERTED · REGISTERED · REJECTED · FAILED) | F23 |

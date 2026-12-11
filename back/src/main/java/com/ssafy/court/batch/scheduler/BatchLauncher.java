@@ -68,7 +68,7 @@ public class BatchLauncher {
 		LocalDate today = date == null ? LocalDate.now() : date;
 		JobParametersBuilder b = new JobParametersBuilder();
 		switch (jobName) {
-		case BatchJobsConfig.TODAY_CASE, BatchJobsConfig.RANKING -> b.addLocalDate(BatchKeys.RUN_DATE, today);
+		case BatchJobsConfig.TODAY_CASE, BatchJobsConfig.RANKING, BatchJobsConfig.LEGAL_CORPUS -> b.addLocalDate(BatchKeys.RUN_DATE, today);
 		// 월요일 06:00 에 지난주(월~일) 판례집을 만듭니다. 수동 실행에 날짜를 주면 그 날짜가 속한 주.
 		case BatchJobsConfig.WEEKLY_REPORT -> b.addLocalDate(BatchKeys.WEEK_START, date == null
 				? today.minusWeeks(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
