@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useAuthStore } from "@/stores/auth";
 import {
   getPublicPreview,
@@ -15,6 +15,28 @@ import CaseCard from "@/components/CaseCard.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import AnimatedScales from "@/components/AnimatedScales.vue";
 const auth = useAuthStore();
+const homePage = ref(null),
+  heroScene = ref(null),
+  sceneProgress = ref(0);
+let sceneFrame = 0,
+  motionPreference;
+function updateScene() {
+  sceneFrame = 0;
+  if (!homePage.value || !heroScene.value) return;
+  sceneProgress.value = motionPreference?.matches
+    ? 0
+    : Math.min(
+        1,
+        Math.max(
+          0,
+          -homePage.value.getBoundingClientRect().top /
+            heroScene.value.offsetHeight,
+        ),
+      );
+}
+function scheduleScene() {
+  if (!sceneFrame) sceneFrame = requestAnimationFrame(updateScene);
+}
 const cases = ref([]),
   active = ref(null),
   loading = ref(true),
@@ -44,6 +66,17 @@ async function loadMine() {
 onMounted(() => {
   load();
   loadMine();
+  motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  motionPreference.addEventListener("change", scheduleScene);
+  window.addEventListener("scroll", scheduleScene, { passive: true });
+  window.addEventListener("resize", scheduleScene, { passive: true });
+  scheduleScene();
+});
+onBeforeUnmount(() => {
+  cancelAnimationFrame(sceneFrame);
+  motionPreference?.removeEventListener("change", scheduleScene);
+  window.removeEventListener("scroll", scheduleScene);
+  window.removeEventListener("resize", scheduleScene);
 });
 const steps = [
   {
@@ -64,8 +97,12 @@ const steps = [
 ];
 </script>
 <template>
-  <div>
-    <section class="court-hero" aria-labelledby="hero-title">
+  <div
+    ref="homePage"
+    class="home-page"
+    :style="{ '--scene-progress': sceneProgress }"
+  >
+    <section ref="heroScene" class="court-hero" aria-labelledby="hero-title">
       <div class="hero-backdrop" />
       <div class="container hero-inner">
         <div class="hero-copy enter">
@@ -85,7 +122,7 @@ const steps = [
             >이미 진행 중인 재판이 있으신가요?<AppIcon name="arrow" :size="16"
           /></RouterLink>
         </div>
-        <div class="hero-object">
+        <div class="hero-object enter" style="--i: 2">
           <AnimatedScales />
         </div>
       </div>
@@ -95,82 +132,85 @@ const steps = [
         /></a>
       </div>
     </section>
-    <div v-if="auth.loggedIn" class="container resume-area">
-      <RouterLink
-        v-if="active"
-        :to="caseDestination(active, true)"
-        class="resume-card"
-        ><span class="resume-icon"
-          ><AppIcon name="briefcase" :size="23"
-        /></span>
-        <div class="resume-content">
-          <span class="resume-label">이어서 진행할 재판</span>
-          <h2>{{ active.title }}</h2>
+    <div class="home-content">
+      <div v-if="auth.loggedIn" class="container resume-area">
+        <RouterLink
+          v-if="active"
+          :to="caseDestination(active, true)"
+          class="resume-card"
+          ><span class="resume-icon"
+            ><AppIcon name="briefcase" :size="23"
+          /></span>
+          <div class="resume-content">
+            <span class="resume-label">이어서 진행할 재판</span>
+            <h2>{{ active.title }}</h2>
+          </div>
+          <StatusBadge :status="active.status" /><span class="resume-action"
+            >{{ caseAction(active) }}<AppIcon name="arrow" :size="18" /></span
+        ></RouterLink>
+        <div v-else-if="myError" class="resume-error">
+          <p>내 사건을 불러오지 못했습니다.</p>
+          <button class="text-link" @click="loadMine">다시 시도</button>
         </div>
-        <StatusBadge :status="active.status" /><span class="resume-action"
-          >{{ caseAction(active) }}<AppIcon name="arrow" :size="18" /></span
-      ></RouterLink>
-      <div v-else-if="myError" class="resume-error">
-        <p>내 사건을 불러오지 못했습니다.</p>
-        <button class="text-link" @click="loadMine">다시 시도</button>
       </div>
+      <section id="public-cases" class="container section-pad">
+        <SectionHeading title="진행 중인 공개 재판" to="/cases" /><AsyncState
+          :loading="loading"
+          :error="error"
+          :empty="!cases.length"
+          title="다음 공개 재판을 준비하고 있습니다"
+          description="공개된 재판이 시작되면 이곳에서 방청할 수 있습니다."
+          retry
+          @retry="load"
+          ><div class="grid grid-3">
+            <CaseCard v-for="c in cases" :key="c.caseId" :c="c" /></div
+        ></AsyncState>
+      </section>
+      <section id="how-it-works" class="how-section">
+        <div class="container">
+          <div class="how-heading">
+            <h2>재판 이용 안내</h2>
+            <p>사건 접수부터 판결까지.</p>
+          </div>
+          <div class="how-steps">
+            <article v-for="(s, i) in steps" :key="s.title">
+              <div class="step-top">
+                <span>0{{ i + 1 }}</span
+                ><AppIcon :name="s.icon" :size="24" />
+              </div>
+              <h3>{{ s.title }}</h3>
+              <p>{{ s.description }}</p>
+            </article>
+          </div>
+        </div>
+      </section>
     </div>
-    <section id="public-cases" class="container section-pad">
-      <SectionHeading title="진행 중인 공개 재판" to="/cases" /><AsyncState
-        :loading="loading"
-        :error="error"
-        :empty="!cases.length"
-        title="다음 공개 재판을 준비하고 있습니다"
-        description="공개된 재판이 시작되면 이곳에서 방청할 수 있습니다."
-        retry
-        @retry="load"
-        ><div class="grid grid-3">
-          <CaseCard v-for="c in cases" :key="c.caseId" :c="c" /></div
-      ></AsyncState>
-    </section>
-    <section id="how-it-works" class="how-section">
-      <div class="container">
-        <div class="how-heading">
-          <h2>재판 이용 안내</h2>
-          <p>사건 접수부터 판결까지.</p>
-        </div>
-        <div class="how-steps">
-          <article v-for="(s, i) in steps" :key="s.title">
-            <div class="step-top">
-              <span>0{{ i + 1 }}</span
-              ><AppIcon :name="s.icon" :size="24" />
-            </div>
-            <h3>{{ s.title }}</h3>
-            <p>{{ s.description }}</p>
-          </article>
-        </div>
-      </div>
-    </section>
   </div>
 </template>
 <style scoped>
 .court-hero {
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 0;
   isolation: isolate;
   color: #fff;
   overflow: hidden;
   background: #242824;
 }
-.court-hero::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 10px;
-  z-index: 2;
-  background: var(--metal-surface);
-  border-top: 1px solid #ffffffb8;
-  box-shadow: 0 -3px 18px #10231930;
+.home-content {
+  position: relative;
+  z-index: 3;
+  background: var(--paper);
+  box-shadow: 0 -20px 60px #10231920;
 }
 .hero-backdrop {
   position: absolute;
   inset: 0;
   z-index: -2;
   background: url("/images/courtroom-hero.png") center 42% / cover;
+  transform: scale(calc(1 + var(--scene-progress) * 0.05));
+  filter: blur(calc(var(--scene-progress) * 3px));
+  will-change: transform, filter;
 }
 .hero-backdrop::after {
   content: "";
@@ -185,14 +225,17 @@ const steps = [
   display: grid;
   grid-template-columns: 1fr 1.1fr;
   align-items: center;
-  min-height: clamp(640px, 88svh, 820px);
-  padding-top: 100px;
+  min-height: min(820px, 92svh);
+  padding-top: 80px;
   gap: 0;
+  transform: translate3d(0, calc(var(--scene-progress) * -36px), 0);
+  opacity: calc(1 - var(--scene-progress) * 0.4);
+  will-change: transform, opacity;
 }
 .hero-copy {
   position: relative;
   z-index: 2;
-  padding: 30px 0 100px;
+  padding-block: 50px;
 }
 .hero-copy h1 {
   font-size: clamp(2.3rem, 3.5vw, 3.1rem);
@@ -240,9 +283,7 @@ const steps = [
   width: min(52vw, 670px);
   max-width: 100%;
   justify-self: end;
-  align-self: end;
-  /* The transparent image ends at 93.3%: place the actual foot on the sill. */
-  transform: translateY(calc(6.7% - 10px));
+  align-self: center;
 }
 .hero-bottom {
   position: absolute;
@@ -409,6 +450,7 @@ const steps = [
     width: min(490px, 112%);
     max-width: none;
     align-self: center;
+    margin-bottom: 24px;
   }
   .hero-copy {
     padding: 14px 0 18px;
@@ -480,6 +522,18 @@ const steps = [
   }
   .step-top > svg {
     display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .court-hero {
+    position: relative;
+  }
+  .hero-backdrop,
+  .hero-inner {
+    transform: none;
+    filter: none;
+    opacity: 1;
+    will-change: auto;
   }
 }
 </style>

@@ -43,13 +43,18 @@
 .justice-scales::after {
   content: "";
   position: absolute;
-  bottom: 6.1%;
-  left: 33%;
-  width: 34%;
-  height: 1.4%;
+  bottom: 3.8%;
+  left: 28%;
+  width: 44%;
+  height: 5%;
   border-radius: 50%;
-  background: #06170fd0;
-  filter: blur(3px);
+  background: radial-gradient(
+    ellipse,
+    #020a06e6 0%,
+    #07170f99 35%,
+    transparent 72%
+  );
+  filter: blur(5px);
   z-index: 0;
 }
 .justice-scales img,
