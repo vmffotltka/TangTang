@@ -86,6 +86,23 @@
 
 ## 산출물
 
+### 최종 제출 (Final Project 명세서 1.6)
+
+| 구분 | 산출물 | 위치 |
+|---|---|---|
+| 설계 문서 | 요구사항 정의서 (명세서 F1301~F1314 대응표 포함) | [planning/docs/요구사항-명세서.md](planning/docs/요구사항-명세서.md) |
+| 〃 | Use-Case Diagram | [planning/docs/images/usecase.png](planning/docs/images/usecase.png) |
+| 〃 | ER Diagram (23개 테이블, 정규화 결과) | [docs/ERD.md](docs/ERD.md) · [erd.png](docs/images/erd.png) |
+| 〃 | WBS · Gantt Chart | [planning/docs/WBS.md](planning/docs/WBS.md) · [gantt.png](planning/docs/images/gantt.png) |
+| 〃 | 화면 설계서 | [planning/docs/화면설계서.pdf](planning/docs/화면설계서.pdf) |
+| 〃 | REST API 명세 | [docs/API.md](docs/API.md) · 실행 후 Swagger UI `http://localhost:8080/swagger-ui.html` |
+| 구현 결과물 | Back-End (Spring Boot) · Front-End (Vue.js) 소스 | [back/](back/) · [front/](front/) |
+| 〃 | DB Schema.sql | [back/db/schema.sql](back/db/schema.sql) (시연 데이터 [data.sql](back/db/data.sql)) |
+| 〃 | 활용 데이터 셋 | [docs/batch/news-dataset-20261209.csv](docs/batch/news-dataset-20261209.csv), [data.sql 생성기](back/db/tools/generate-data.js) |
+| 결과 정리 | 최종 보고서 | [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) |
+| 〃 | 발표 자료 (PDF) | [docs/presentation/탕탕_발표자료.pdf](docs/presentation/탕탕_발표자료.pdf) (원본 [slides.html](docs/presentation/slides.html)) |
+| 〃 | 외부 API 및 생성형 AI 활용 정리 | [docs/AI_USAGE.md](docs/AI_USAGE.md) |
+
 ### 프로젝트 기획 (8회차)
 
 기획 산출물은 [planning/](planning/) 폴더에 모았습니다. 자세한 안내는 [planning/README.md](planning/README.md)에 있습니다.
@@ -121,16 +138,17 @@
 
 ## 관통 프로젝트 요구사항 대응
 
-관통 프로젝트 명세서들의 요구사항을 이 프로젝트에서 어떻게 채웠는지 정리했습니다. 관광지 · 날씨 · 충전소처럼 EnjoyTrip 주제에만 해당하는 기능은 주제를 "생활 · 커뮤니티"로 정해 제외하고, 주제와 무관한 공통 필수 기능은 모두 구현했습니다.
+최종 명세서(자율 도메인, F1301 ~ F1314)의 항목별 대응은 [요구사항 명세서 6장](planning/docs/요구사항-명세서.md#6-명세서-요구사항-대응표)에 있습니다. 아래는 지난 관통 프로젝트 명세서들의 요구사항을 이 프로젝트에서 어떻게 채웠는지 정리한 것입니다. 관광지 · 날씨 · 충전소처럼 EnjoyTrip 주제에만 해당하는 기능은 주제를 "생활 · 커뮤니티"로 정해 제외하고, 주제와 무관한 공통 필수 기능은 모두 구현했습니다.
 
 | 관통 단계 | 요구사항 | 탕탕에서 |
 |---|---|---|
-| 프론트 · 백엔드 · DB · Spring · Vue | 회원 관리 (가입 · 수정 · 조회 · 탈퇴) | 회원가입, 마이페이지 정보 수정 · 탈퇴(비밀번호 확인) |
+| 프론트 · 백엔드 · DB · Spring · Vue | 회원 관리 (가입 · 수정 · 조회 · 탈퇴) | 회원가입(필수 · 선택 구분), 마이페이지 정보 수정, 탈퇴(비밀번호 확인 · 비활성화 · 익명화) |
 | 〃 | 로그인 관리 (로그인 · 로그아웃 · 비밀번호 찾기) | JWT 로그인, 로그아웃(토큰 블랙리스트), 임시 비밀번호 발급 |
-| 〃 | 공지사항 · 공유게시판 CRUD | 공지(관리자 작성 · 고정), 자유게시판(글 · 댓글 · 검색 · 신고), QnA |
+| 〃 | 공지사항 · 공유게시판 CRUD | 공지(관리자 작성 · 고정), 자유게시판(글 · 댓글 CRUD · 검색 · 신고), QnA |
+| 자율 도메인 | 도메인 데이터 CRUD (F1301 ~ F1304) | 사건 접수 · 조회 · 수정(진술서 확정 전) · 취하(변론 시작 전) |
 | 〃 | 뉴스 정보 크롤링 후 DB 저장 | todayCaseJob 이 언론사 RSS 6곳을 수집 · 정제해 `news_source` 에 저장 |
-| DB | ERD, PK · FK · INDEX 를 갖춘 DDL, 더미 데이터 | 기획서 10장 ERD, [schema.sql](back/db/schema.sql), [data.sql](back/db/data.sql) · 생성기 |
-| Spring | Spring REST API, MyBatis 연동 | Spring Boot 4.1 + MyBatis 4.0 |
+| DB | ERD, PK · FK · INDEX 를 갖춘 DDL, 더미 데이터 | [ERD](docs/ERD.md), [schema.sql](back/db/schema.sql), [data.sql](back/db/data.sql) · 생성기 |
+| Spring | Spring REST API, MyBatis 연동 | Spring Boot 4.1 + MyBatis 4.0, [API 명세](docs/API.md) · Swagger UI |
 | Vue | Vue SPA | Vue 3 + Vue Router + Pinia, 화면 15개 |
 | 알고리즘 | 알고리즘 2개 이상 적용, 적용 기획서, Big-O · 성능 테스트 | 4개 적용, 기획서 9장, [알고리즘 결과 보고서](docs/ALGORITHM_REPORT.md) |
 | ChatBot | 생성형 AI 챗봇, 채팅 UI, 서버 통신 | AI 변호사 상담실 (SSE 스트리밍) |
@@ -172,6 +190,11 @@
 ├─ front/                        Vue 3 (포트 5173, /api → 8080 프록시)
 ├─ planning/                     프로젝트 기획 산출물 (기획서, 요구사항, WBS, 간트 차트, 유스케이스, 화면 설계서)
 └─ docs/
+   ├─ FINAL_REPORT.md            최종 보고서
+   ├─ API.md                     REST API 명세
+   ├─ ERD.md                     ER Diagram · 정규화 결과
+   ├─ AI_USAGE.md                외부 API 및 생성형 AI 활용 정리
+   ├─ presentation/              발표 자료 (PDF · HTML 원본)
    ├─ BATCH_REPORT.md            Spring Batch 고찰 보고서
    ├─ ALGORITHM_REPORT.md        알고리즘 성능 테스트 결과 보고서
    ├─ SCENARIOS.md               시나리오별 화면 (원고 · 피고 · 배심원 · 관리자 · 커뮤니티)
@@ -246,7 +269,7 @@ curl -X POST "localhost:8080/api/admin/batch/weeklyReportJob/run?date=2026-11-30
 ### 7. 테스트
 
 ```bash
-cd back && ./mvnw test          # 알고리즘 4종(AlgorithmTest), 알고리즘 성능(AlgorithmPerformanceTest), 뉴스 가공 규칙(NewsRulesTest)
+cd back && ./mvnw test          # 25건: 알고리즘 4종(AlgorithmTest), 알고리즘 성능(AlgorithmPerformanceTest), 뉴스 가공 규칙(NewsRulesTest), 사건 수정 · 취하 · 탈퇴 정책(CaseAndMemberPolicyTest)
 ```
 
 ## Spring Batch 구현
@@ -284,15 +307,15 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 |---|---|
 | S01 메인 | 오늘의 사건, 배심원을 기다리는 사건(투표 수 층화 추출), 화제의 판결, AI vs 민심 일치율 |
 | S02 로그인 · 회원가입 | JWT 로그인 / 로그아웃(토큰 블랙리스트), 회원가입, 임시 비밀번호 발급 |
-| S03 사건 접수 | 제목 · 분야 · 한 줄 요약, 초대 링크 발급, 개인정보(실명 · 연락처) 자동 가림 |
+| S03 사건 접수 | 제목 · 분야 · 한 줄 요약(필수), 상대와의 관계(선택), 초대 링크 발급, 개인정보(실명 · 연락처) 자동 가림. 원고는 진술서 확정 전까지 수정, 변론 전까지 취하 |
 | S04 초대 수락 | 소환장 화면, 응답 기한 안내, 수락 후 상담실로 이동 |
 | S05 상담실 | AI 변호사와 실시간 상담(SSE 스트리밍). 언제 · 누가 · 무엇을 · 한 말 · 원하는 것 사실 체크리스트를 Tool 로 채움 |
 | S06 진술서 | 상담 내용으로 AI 초안 작성, 사실 · 주장 · 증거 항목 편집, 확정 (양측 확정 시 변론 시작) |
 | S07 법정 | 진술서 · 3라운드 변론(라운드별 3줄 요약 + 전문), 당사자 보충 지시 1회, 배심원 블라인드 투표 + 한 줄 의견(Wilson 정렬), 흥미 추천, 방청석 댓글, 신고 |
-| S08 선고 | 판결문(주문 · 이유 · 형량), AI 판결 vs 배심원 민심, 인용 판례 · 공공 통계, 판사 Planner 단계, 패소 측 항소(2심) |
+| S08 선고 | 판결문(주문 · 이유 · 형량), AI 판결 vs 배심원 민심, 인용 판례 · 공공 통계, 판사 Planner 단계, 패소 측 항소(2심), 판결문 카드 이미지 · 공유 링크 |
 | S09 사건 목록 · 판례 | 상태 · 분야 · 오늘의 사건 필터, 최신 / 인기순, 판례 검색(TF-IDF 코사인), 주간 판례집 PDF 목록 |
 | S10 랭킹 | 인기 사건(Wilson score), 배심원 논리력(Elo), 분야별 AI vs 민심 일치율 |
-| S11 마이페이지 | 내 사건, 재판 전적, 배심원 적중률, Elo 변화 그래프, 정보 수정 · 탈퇴 |
+| S11 마이페이지 | 내 사건, 재판 전적, 배심원 적중률, Elo 변화 그래프, 정보 수정(수정 가능 · 불가 항목 구분) · 탈퇴 |
 | S12 공지 | 공지 목록 · 상세, 관리자 작성 · 고정 |
 | S13 자유게시판 | 글 · 댓글 CRUD, 검색, 신고 |
 | S14 관리자 | 대시보드(사건 현황, LLM 호출 · 실패율, 배치 실행 기록), 배치 즉시 실행, 오늘의 사건 후보 승인, 신고 처리(가리기 / 기각) |
@@ -333,6 +356,8 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 | Spring Batch Job 5종 · 고찰 보고서 | 완료 (결과물은 AI 키 없이 생성) |
 | 알고리즘 4종 · 성능 테스트 보고서 | 완료 |
 | UI 다듬기 · 서비스명 "탕탕" 반영 | 완료 |
+| 명세서 필수 보완 (사건 수정 · 취하, 탈퇴 정책, 필수 · 선택 항목) | 완료 |
+| 최종 산출물 (API 명세 · ERD · AI 활용 정리 · 최종 보고서 · 발표 자료) | 완료 |
 | AI 키 적용 후 배치 결과물 다시 생성 | AI 키 받은 뒤 진행 |
 | Spring AI 고찰 (단일 vs 다중 Tool 비교, 판결 일관성, AI 서버 분리 설계) | AI 키 받은 뒤 진행 (심화) |
 

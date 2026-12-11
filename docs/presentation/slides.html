@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>탕탕 · 사소한 분쟁 재판소 - 발표 자료</title>
+<!-- 글꼴: 앱과 같은 Pretendard(본문) · Noto Serif KR(제목). front 에서 npm install 한 뒤 열면 적용되고, 없으면 시스템 글꼴로 보입니다. -->
+<link rel="stylesheet" href="../../front/node_modules/pretendard/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="../../front/node_modules/@fontsource-variable/noto-serif-kr/index.css">
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --paper: #fbf7f0; --paper-2: #f4ede1; --ink: #2b211a; --ink-2: #5b4d42; --muted: #8a7c70; --line: #e6dccd;
+    --brown: #5a3a1e; --brown-2: #2a1a0e; --seal: #a8322d; --gold: #d99a1e; --green: #2f7a4b; --p: #3a6ea5;
+    --serif: "Noto Serif KR Variable", "Noto Serif KR", "Nanum Myeongjo", serif;
+    --sans: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #ddd; }
+  body { font-family: var(--sans); color: var(--ink); }
+  .slide { width: 1280px; height: 720px; position: relative; overflow: hidden; background: var(--paper); padding: 64px 80px; page-break-after: always; break-after: page; display: flex; flex-direction: column; }
+  @media screen { .slide { margin: 24px auto; box-shadow: 0 4px 24px rgba(0,0,0,.15); } }
+  .slide.dark { background: radial-gradient(ellipse at 50% 30%, #4a2f17, var(--brown-2) 70%); color: #fffaf2; }
+  .slide.dark .muted { color: #cdb9a3; }
+  .eyebrow { font-size: 18px; font-weight: 700; letter-spacing: .14em; color: var(--seal); margin: 0 0 10px; }
+  .dark .eyebrow { color: var(--gold); }
+  h1 { font-family: var(--serif); font-weight: 900; font-size: 46px; line-height: 1.25; margin: 0 0 26px; color: var(--brown); }
+  .dark h1 { color: #fffaf2; }
+  h2 { font-family: var(--serif); font-size: 26px; margin: 0 0 12px; color: var(--brown); }
+  p, li { font-size: 22px; line-height: 1.55; }
+  ul { margin: 0; padding-left: 26px; }
+  li { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 17px; }
+  .page { position: absolute; right: 40px; bottom: 26px; font-size: 15px; color: var(--muted); }
+  .brand { position: absolute; left: 80px; bottom: 26px; font-size: 15px; color: var(--muted); font-family: var(--serif); font-weight: 700; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; flex: 1; min-height: 0; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  .card h3 { margin: 0 0 8px; font-size: 22px; color: var(--brown); }
+  .card p { margin: 0; font-size: 18px; color: var(--ink-2); }
+  .shot { width: 100%; border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(60,40,20,.12); display: block; }
+  .cap { font-size: 16px; color: var(--muted); margin: 8px 0 0; text-align: center; }
+  table { border-collapse: collapse; width: 100%; font-size: 18px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--brown); font-size: 16px; background: var(--paper-2); }
+  .ok { color: var(--green); font-weight: 800; }
+  .big { font-family: var(--serif); font-weight: 900; font-size: 40px; color: var(--seal); }
+  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 14px; }
+  .step { background: #fff; border: 1px solid var(--line); border-top: 6px solid var(--brown); border-radius: 12px; padding: 18px 16px; min-height: 190px; }
+  .step b { display: block; font-family: var(--serif); font-size: 21px; color: var(--brown); margin: 4px 0 8px; }
+  .step span { font-size: 15px; color: var(--muted); font-weight: 700; }
+  .step p { font-size: 16px; margin: 0; color: var(--ink-2); line-height: 1.45; }
+  .stamp { display: inline-block; border: 5px solid var(--seal); color: var(--seal); border-radius: 50%; width: 132px; height: 132px; line-height: 122px; text-align: center; font-family: var(--serif); font-weight: 900; font-size: 38px; transform: rotate(-12deg); }
+  .pill { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--line); font-size: 16px; margin: 3px 4px 3px 0; }
+  .arch { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 20px; align-items: stretch; flex: 1; }
+  .box { border: 2px solid var(--brown); border-radius: 14px; padding: 18px; background: #fff; }
+  .box h3 { margin: 0 0 10px; font-family: var(--serif); color: var(--brown); font-size: 22px; }
+  .box p, .box li { font-size: 17px; margin: 4px 0; }
+  .layer { border: 1px dashed var(--muted); border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 17px; background: var(--paper); }
+</style>
+</head>
+<body>
+
+<!-- 1. 표지 -->
+<section class="slide dark" style="justify-content:center; align-items:center; text-align:center">
+  <p class="eyebrow">SSAFY 16기 Java 전공 10반 · Final Project · 자율 도메인</p>
+  <h1 style="font-size:96px; margin:10px 0 6px">탕탕</h1>
+  <p style="font-family:var(--serif); font-size:34px; margin:0 0 30px">사소한 분쟁 재판소</p>
+  <p style="font-size:24px; max-width:860px">일상 속 사소한 다툼을 <b>AI 변호사</b>가 변론하고<br><b>AI 판사</b>와 <b>배심원 민심</b>이 각각 판결합니다</p>
+  <p class="muted" style="margin-top:40px; font-size:20px">유현서 (팀장) · 김보빈 &nbsp;|&nbsp; 도메인: 생활 · 커뮤니티</p>
+</section>
+
+<!-- 2. 문제 -->
+<section class="slide">
+  <p class="eyebrow">01 · 문제</p>
+  <h1>탕수육 소스를 부어 버린 동기,<br>누가 잘못한 걸까요?</h1>
+  <div class="grid3" style="margin-top:10px">
+    <div class="card"><h3>직접 따지면</h3><p>사소한 일로 감정싸움이 되고 관계가 상합니다.</p></div>
+    <div class="card"><h3>그냥 넘기면</h3><p>"내가 이상한 건가?" 마음에 계속 남습니다.</p></div>
+    <div class="card"><h3>남에게 물으면</h3><p>한쪽 말만 듣게 되고, 길게 설명하기도 번거롭습니다.</p></div>
+  </div>
+  <p style="margin-top:36px">필요한 것은 <b>양쪽 말을 다 듣는 제3자</b>, 그리고 <b>내가 길게 쓰지 않아도 되는 방법</b>입니다.</p>
+  <p class="muted small">페르소나: 원고 김민지(룸메이트가 설거지를 미룸) · 피고 박준호(야근이 잦아 글 쓸 시간이 없음) · 배심원 이도윤(출퇴근길에 재밌는 사건 구경)</p>
+  <span class="brand">탕탕</span><span class="page">2</span>
+</section>
+
+<!-- 3. 해결: 재판 흐름 -->
+<section class="slide">
+  <p class="eyebrow">02 · 해결</p>
+  <h1>말하기와 투표만 하면, 나머지는 AI 가 재판합니다</h1>
+  <div class="flow">
+    <div class="step"><span>1</span><b>접수 · 초대</b><p>제목 · 한 줄 요약만 쓰고 상대에게 링크 전송</p></div>
+    <div class="step"><span>2</span><b>AI 변호사 상담</b><p>채팅으로 사정을 말하면 사실 5가지를 정리해 진술서 초안</p></div>
+    <div class="step"><span>3</span><b>변론 3라운드</b><p>양측 AI 변호사가 모두진술 · 반박 · 최종변론</p></div>
+    <div class="step"><span>4</span><b>배심원 투표</b><p>다른 사용자들이 블라인드 투표 + 한 줄 의견</p></div>
+    <div class="step"><span>5</span><b>AI 판사 판결</b><p>이름을 가리고 판례 · 공공 통계를 근거로 판결문</p></div>
+    <div class="step" style="border-top-color:var(--seal)"><span>6</span><b>선고</b><p>AI 판결과 민심을 나란히 공개, 일치 · 엇갈림 도장</p></div>
+  </div>
+  <p style="margin-top:28px">상대가 24시간 안에 응하지 않으면 <b>AI 국선변호인</b>이 대신 변론합니다. 어떤 사건도 선고까지 멈추지 않습니다.</p>
+  <span class="brand">탕탕</span><span class="page">3</span>
+</section>
+
+<!-- 4. 화면 1 -->
+<section class="slide">
+  <p class="eyebrow">03 · 화면</p>
+  <h1 style="font-size:38px; margin-bottom:18px">상담하면 진술서가 되고, 법정에서 배심원이 됩니다</h1>
+  <div class="grid2">
+    <div><img class="shot" src="../screenshots/05-consult.png" alt="상담실"><p class="cap">AI 변호사 상담실 - SSE 스트리밍 답변과 사실 체크리스트 (F1310)</p></div>
+    <div><img class="shot" src="../screenshots/07-court-vote.png" alt="법정 투표"><p class="cap">법정 - 재판 진행 단계, 3라운드 변론, 블라인드 투표</p></div>
+  </div>
+  <span class="brand">탕탕</span><span class="page">4</span>
+</section>
+
+<!-- 5. 화면 2 -->
+<section class="slide">
+  <p class="eyebrow">03 · 화면</p>
+  <h1 style="font-size:38px; margin-bottom:18px">선고: AI 판사 vs 배심원 민심</h1>
+  <div class="grid2" style="grid-template-columns: 1.55fr 1fr">
+    <div><img class="shot" src="../screenshots/08-verdict.png" alt="선고"><p class="cap">판결문(주문 · 이유 · 형량), 인용 판례 · 공공 통계, 판사 Planner 단계</p></div>
+    <div style="display:flex; flex-direction:column; gap:16px">
+      <div class="card"><h3>근거가 보이는 판결</h3><p>판사가 부른 Tool 순서, 인용한 판례 번호, 통계 출처를 화면에 남깁니다.</p></div>
+      <div class="card"><h3>항소 · 공유</h3><p>패소 측은 한 번 항소(2심)할 수 있고, 판결문 카드 이미지와 링크로 공유합니다.</p></div>
+      <div class="card"><h3>반응형</h3><p>PC 와 모바일(390px)에서 확인했습니다.</p></div>
+    </div>
+  </div>
+  <span class="brand">탕탕</span><span class="page">5</span>
+</section>
+
+<!-- 6. 구조 -->
+<section class="slide">
+  <p class="eyebrow">04 · 설계</p>
+  <h1 style="margin-bottom:20px">시스템 구조</h1>
+  <div class="arch">
+    <div class="box"><h3>Front-End</h3>
+      <p>Vue 3 SPA (Vite)</p>
+      <div class="layer">Vue Router · 화면 15개<br><span class="muted small">로그인 · 관리자 라우터 가드</span></div>
+      <div class="layer">Pinia · auth 스토어<br><span class="muted small">토큰 · 회원 정보</span></div>
+      <div class="layer">Axios · SSE 클라이언트</div>
+    </div>
+    <div class="box"><h3>Back-End · Spring Boot 4.1</h3>
+      <div class="layer"><b>Controller</b> - REST API 60여 개 · Swagger UI</div>
+      <div class="layer"><b>Service</b> - 재판 흐름 · 상태 전이 · 정책</div>
+      <div class="layer"><b>Mapper</b> - MyBatis 4.0 · MySQL 8 · 23개 테이블</div>
+      <div class="layer"><b>AI</b> - Spring AI 2.0 · Agent 4 · Tool 9 · 판사 Planner</div>
+      <div class="layer"><b>Batch</b> - Spring Batch 6 · Job 5종 · @Scheduled</div>
+      <p class="small muted">인증: JWT + BCrypt, @Login 으로 비회원 · 회원 · 당사자 · 관리자 구분</p>
+    </div>
+    <div class="box"><h3>외부</h3>
+      <div class="layer">SSAFY GMS<br><span class="muted small">gpt-4o-mini (OpenAI 호환)</span></div>
+      <div class="layer">언론사 RSS 6곳</div>
+      <div class="layer">통계청 KOSIS</div>
+      <div class="layer">NAVER 검색</div>
+    </div>
+  </div>
+  <span class="brand">탕탕</span><span class="page">6</span>
+</section>
+
+<!-- 7. 데이터 -->
+<section class="slide">
+  <p class="eyebrow">04 · 설계</p>
+  <h1 style="margin-bottom:14px">데이터: 23개 테이블, 기록을 지키는 설계</h1>
+  <div class="grid2" style="grid-template-columns: 1.35fr 1fr">
+    <div><img class="shot" src="../images/erd.png" alt="ERD" style="height:470px; object-fit:contain; background:#fff"><p class="cap">ER Diagram - schema.sql 에서 생성 (docs/ERD.md)</p></div>
+    <div>
+      <ul>
+        <li><b>3정규형</b> - 닉네임은 JOIN, 진술서 항목 · 투표는 한 줄에 하나</li>
+        <li><b>복합 후보 키 UNIQUE</b> - 진술서(사건 × 측), 투표(사건 × 회원), 판결(사건 × 심급)</li>
+        <li><b>반정규화</b> - Wilson · Elo 점수를 저장해 정렬 인덱스 사용</li>
+        <li><b>탈퇴 = 비활성화</b> - 행을 지우면 지난 판결의 민심 집계가 바뀌므로, 익명화하고 기록은 보존</li>
+      </ul>
+    </div>
+  </div>
+  <span class="brand">탕탕</span><span class="page">7</span>
+</section>
+
+<!-- 8. 요구사항 -->
+<section class="slide">
+  <p class="eyebrow">05 · 요구사항</p>
+  <h1 style="margin-bottom:16px">명세서 필수 기능 F1301 ~ F1310 모두 구현</h1>
+  <table>
+    <tr><th style="width:90px">번호</th><th style="width:170px">요구사항</th><th>탕탕에서</th><th style="width:60px"></th></tr>
+    <tr><td>F1301</td><td>도메인 작성</td><td>사건 접수 - 필수(제목 · 분야 · 요약) / 선택(상대와의 관계), 작성자 연결, 결과 안내</td><td class="ok">✓</td></tr>
+    <tr><td>F1302</td><td>도메인 조회</td><td>사건 목록(필터 · 검색 · 정렬)과 법정(상세) 분리, 원고 · 피고 표시</td><td class="ok">✓</td></tr>
+    <tr><td>F1303</td><td>도메인 수정</td><td>원고만, 진술서 확정 전까지. 기존 내용을 채운 수정 화면</td><td class="ok">✓</td></tr>
+    <tr><td>F1304</td><td>도메인 삭제</td><td>사건 취하 - 원고 · 관리자, 변론 시작 전, 확인 창</td><td class="ok">✓</td></tr>
+    <tr><td>F1305~07</td><td>회원 작성 · 조회 · 수정</td><td>필수 · 선택 항목 구분 가입, 마이페이지, 수정 가능 · 불가 칸 구분</td><td class="ok">✓</td></tr>
+    <tr><td>F1308</td><td>회원 삭제</td><td>비활성화 + 익명화, 선고 전 사건이 있으면 탈퇴 불가, 기존 토큰 차단</td><td class="ok">✓</td></tr>
+    <tr><td>F1309</td><td>로그인 · 로그아웃</td><td>JWT, 라우터 가드, 로그아웃 즉시 토큰 무효</td><td class="ok">✓</td></tr>
+    <tr><td>F1310</td><td>AI 호출 · 응답</td><td>AI 변호사 상담 - 백엔드 엔드포인트, 스트리밍 출력, 답변 중 표시, 오류 안내</td><td class="ok">✓</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:12px">추가: 커뮤니티 · 검색 필터 · 관리자 · 랭킹 · PDF &nbsp;|&nbsp; 심화: 외부 API 3종(F1313) · AI 데이터 분석(F1314)</p>
+  <span class="brand">탕탕</span><span class="page">8</span>
+</section>
+
+<!-- 9. AI 판사 -->
+<section class="slide">
+  <p class="eyebrow">06 · 생성형 AI</p>
+  <h1 style="margin-bottom:18px">AI 판사는 근거를 모은 뒤에만 판결합니다</h1>
+  <div class="grid2" style="grid-template-columns: 1.25fr 1fr">
+    <table>
+      <tr><th style="width:44px">#</th><th>Planner 가 정한 Tool 순서</th></tr>
+      <tr><td>1</td><td><b>getCaseSummary · getStatement · getArguments</b><br><span class="muted small">당사자를 A / B 로 익명화, 순서 무작위 (위치 편향 방지)</span></td></tr>
+      <tr><td>2</td><td><b>extractIssues</b> - 쟁점과 유형: 사실 / 취향 / 약속</td></tr>
+      <tr><td>3</td><td><b>searchPrecedents</b> - 쟁점별 유사 판례 (TF-IDF)</td></tr>
+      <tr><td>4</td><td><b>webSearch · getPublicStats</b> - <u>사실 쟁점에만</u> NAVER · KOSIS</td></tr>
+      <tr><td>5</td><td><b>getCategoryStats</b> - 같은 분야 과거 민심</td></tr>
+      <tr><td>6</td><td>1~5 결과만 근거로 주문 · 이유 · 형량 (판례 번호 · 통계 출처 인용)</td></tr>
+    </table>
+    <div style="display:flex; flex-direction:column; gap:14px">
+      <div class="card"><h3>AI 변호사</h3><p>원고 · 피고가 같은 모델 · 프롬프트 · 토큰 한도. 상담 중 Tool 로 사실 5가지를 채움.</p></div>
+      <div class="card"><h3>F1314 데이터 분석</h3><p>DB 에 저장된 사건 · 진술서 · 변론 · 과거 판결을 입력으로 자연어 판결문 생성.</p></div>
+      <div class="card"><h3>필요할 때만 외부 검색</h3><p>취향 다툼(부먹 vs 찍먹)은 웹 검색 · 통계를 건너뛰어 호출 수를 줄임.</p></div>
+    </div>
+  </div>
+  <span class="brand">탕탕</span><span class="page">9</span>
+</section>
+
+<!-- 10. 외부 API · 안전장치 -->
+<section class="slide">
+  <p class="eyebrow">06 · 외부 API · 안전장치</p>
+  <h1 style="margin-bottom:18px">AI 가 실패해도, 키가 없어도 재판은 멈추지 않습니다</h1>
+  <div class="grid2">
+    <div>
+      <h2>외부 API</h2>
+      <table>
+        <tr><th>API</th><th>쓰는 곳</th></tr>
+        <tr><td>언론사 RSS 6곳</td><td>매일 07:00 "오늘의 사건" 수집 · 정제</td></tr>
+        <tr><td>통계청 KOSIS</td><td>판사의 공공 통계 근거</td></tr>
+        <tr><td>NAVER 검색</td><td>판사의 사실 확인</td></tr>
+        <tr><td>SSAFY GMS</td><td>모든 생성형 AI 호출 (서버에서만)</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>안전장치</h2>
+      <ul class="small" style="font-size:19px">
+        <li>LLM 호출 3회 재시도 → 실패하면 대체 응답 또는 <b>휴정</b> 후 배치 재처리</li>
+        <li>사건당 호출 상한 60회, 호출마다 <code>llm_call_log</code> 기록 → 관리자 대시보드</li>
+        <li>실명 · 전화번호 · 이메일 자동 마스킹, 유해 표현 재생성</li>
+        <li>근거 없는 통계는 쓰지 않음 (키가 없으면 "설정되지 않음")</li>
+        <li>규칙으로만 고른 뉴스 후보는 관리자 검토 후 공개</li>
+      </ul>
+    </div>
+  </div>
+  <span class="brand">탕탕</span><span class="page">10</span>
+</section>
+
+<!-- 11. 알고리즘 -->
+<section class="slide">
+  <p class="eyebrow">07 · 알고리즘</p>
+  <h1 style="margin-bottom:18px">알고리즘 4종, 더미 데이터로 효과를 쟀습니다</h1>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr; gap:22px">
+    <div class="card"><h3>Wilson score 하한 - 인기 사건</h3><p>상위 20건 중 표 10개 미만 사건 <span class="big" style="font-size:30px">0건</span><br><span class="small">단순 추천 비율 정렬은 20건 모두 표 2개짜리</span></p></div>
+    <div class="card"><h3>Elo - 배심원 논리력</h3><p>1인당 약 15표에서 논리형 · 무작위형 평균 <span class="big" style="font-size:30px">100점+</span> 차이<br><span class="small">사건 난이도 = 의견이 팽팽할수록 높게</span></p></div>
+    <div class="card"><h3>TF-IDF + 코사인 + 최소 힙 - 판례 검색</h3><p>판례 1천 건 Top-3 정확도 <span class="big" style="font-size:30px">95.8%</span><br><span class="small">분야 필터 시 질의당 0.1 ms, O(N·q + N log k)</span></p></div>
+    <div class="card"><h3>층화 무작위 추출 - 새 사건 노출</h3><p>새 사건이 첫 10표까지 중앙값 <span class="big" style="font-size:30px">25시간</span><br><span class="small">투표 많은 순 정렬은 72시간 안에 도달 못 함</span></p></div>
+  </div>
+  <span class="brand">탕탕</span><span class="page">11</span>
+</section>
+
+<!-- 12. 배치 -->
+<section class="slide">
+  <p class="eyebrow">08 · Spring Batch</p>
+  <h1 style="margin-bottom:18px">사람이 없어도 서비스가 돕니다</h1>
+  <table>
+    <tr><th style="width:220px">Job</th><th style="width:170px">주기</th><th>하는 일</th></tr>
+    <tr><td><b>todayCaseJob</b></td><td>매일 07:00</td><td>뉴스 수집 · 정제 → AI 논쟁 후보 → 공개 사건 등록 → 데이터셋 CSV</td></tr>
+    <tr><td><b>weeklyReportJob</b></td><td>매주 월 06:00</td><td>지난주 화제 판결 5건 → AI 요지 · 총평 → <b>주간 판례집 PDF</b></td></tr>
+    <tr><td><b>publicDefenderJob</b></td><td>10분마다</td><td>24시간 무응답 사건에 AI 국선변호인, 멈춘 변론 진행</td></tr>
+    <tr><td><b>verdictJob</b></td><td>매시 정각</td><td>투표 마감 사건 판결 · 선고, 실패하면 휴정 후 재시도</td></tr>
+    <tr><td><b>rankingJob</b></td><td>매일 04:00</td><td>Elo 정산, Wilson 재계산, AI vs 민심 일치율, 판례 TF-IDF 벡터</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:16px">기준일을 JobParameter 로 넣어 같은 날 중복 실행 방지 · AI 호출이 긴 Step 은 항목 단위 저장 · 실패 항목만 skip 하고 기록</p>
+  <span class="brand">탕탕</span><span class="page">12</span>
+</section>
+
+<!-- 13. 테스트 · 회고 -->
+<section class="slide">
+  <p class="eyebrow">09 · 검증과 회고</p>
+  <h1 style="margin-bottom:18px">테스트와 남은 과제</h1>
+  <div class="grid2">
+    <div>
+      <h2>검증</h2>
+      <ul style="font-size:20px">
+        <li>단위 테스트 <b>25건</b> 통과 - 알고리즘 정확성 · 성능, 뉴스 가공 규칙, 사건 수정 · 취하 · 탈퇴 정책</li>
+        <li>시나리오 테스트 5개 (원고 · 피고 · 배심원 · 관리자 · 커뮤니티), 화면 44장</li>
+        <li>성능 테스트: 더미 1천 ~ 10만 건으로 Big-O 확인</li>
+        <li>REST API 명세: Swagger UI + 문서</li>
+      </ul>
+    </div>
+    <div>
+      <h2>남은 과제</h2>
+      <ul style="font-size:20px">
+        <li>공개 사건에 여러 사용자의 진술을 모아 하나의 변론으로 (F18 확장)</li>
+        <li>JWT 블랙리스트를 Redis 로 (서버 여러 대)</li>
+        <li>단일 Tool vs 다중 Tool, 같은 사건 반복 판결의 일관성 측정</li>
+        <li>판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다</li>
+      </ul>
+    </div>
+  </div>
+  <span class="brand">탕탕</span><span class="page">13</span>
+</section>
+
+<!-- 14. 마무리 -->
+<section class="slide dark" style="justify-content:center; align-items:center; text-align:center">
+  <div class="stamp" style="border-color:var(--gold); color:var(--gold); margin-bottom:30px">탕탕!</div>
+  <h1 style="font-size:54px">감사합니다</h1>
+  <p class="muted" style="font-size:22px">탕탕 · 사소한 분쟁 재판소 &nbsp;|&nbsp; 유현서 · 김보빈</p>
+</section>
+
+</body>
+</html>
