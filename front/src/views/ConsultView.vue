@@ -152,7 +152,7 @@ onBeforeUnmount(() => controller?.abort());
         </template>
         <CaseNavigation v-else :id="id" :status="data.case.status" />
         <div :class="['consult-layout', { standalone }]">
-          <aside class="counsel-profile">
+          <aside v-reveal="{ from: 'left' }" class="counsel-profile">
             <div class="counsel-portrait">
               <AppIcon name="scale" :size="42" /><span>COUNSEL</span>
             </div>
@@ -179,7 +179,7 @@ onBeforeUnmount(() => controller?.abort());
               }}</RouterLink
             >
           </aside>
-          <section class="consult-chat">
+          <section v-reveal="1" class="consult-chat">
             <header class="chat-header">
               <div>
                 <span class="presence-dot" />
@@ -318,7 +318,11 @@ onBeforeUnmount(() => controller?.abort());
               >
             </div>
           </section>
-          <aside v-if="!standalone" class="consult-notes">
+          <aside
+            v-if="!standalone"
+            v-reveal="{ from: 'right', index: 2 }"
+            class="consult-notes"
+          >
             <div class="notes-heading">
               <AppIcon name="document" :size="20" />
               <h2>함께 정리한 내용</h2>
@@ -546,15 +550,40 @@ onBeforeUnmount(() => controller?.abort());
   font-size: 0.95rem;
   font-weight: 550;
   color: var(--ink-2);
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    transform 0.2s;
 }
-.starter-list button:hover {
+.starter-list button:is(:hover, :focus-visible) {
   border-color: var(--metal-line);
+  background: var(--metal-silver);
+  transform: translateY(-2px);
+}
+.starter-list button svg {
+  flex: none;
+  transition: transform 0.2s;
+}
+.starter-list button:is(:hover, :focus-visible) svg {
+  transform: translateX(3px);
 }
 .chat-message {
   display: flex;
   align-items: flex-start;
   gap: 9px;
   max-width: 93%;
+  animation: message-arrive 0.35s var(--ease) backwards;
+  --message-x: -8px;
+}
+@keyframes message-arrive {
+  from {
+    opacity: 0;
+    translate: var(--message-x) 8px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
 }
 .message-avatar {
   display: grid;
@@ -583,6 +612,7 @@ onBeforeUnmount(() => controller?.abort());
   line-height: 1.85;
 }
 .from-me {
+  --message-x: 8px;
   margin-left: auto;
   max-width: 85%;
 }

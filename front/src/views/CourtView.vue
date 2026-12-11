@@ -12,6 +12,7 @@ import StatusBadge from "@/components/StatusBadge.vue";
 import TrialStepper from "@/components/TrialStepper.vue";
 import CaseNavigation from "@/components/CaseNavigation.vue";
 import CommentSection from "@/components/CommentSection.vue";
+import CaseVersus from "@/components/CaseVersus.vue";
 import { ROUND, SIDE, formatDate, rulingLabel } from "@/utils/format";
 const route = useRoute(),
   router = useRouter(),
@@ -155,7 +156,7 @@ onBeforeUnmount(() => clearInterval(timer));
       @retry="retry"
       ><template v-if="c">
         <CaseNavigation v-if="isParty" :id="id" :status="c.status" />
-        <header class="court-intro">
+        <header class="court-intro enter">
           <div class="court-meta">
             <span class="eyebrow">THE COURTROOM</span
             ><StatusBadge :status="c.status" /><span class="court-case-no">{{
@@ -172,9 +173,20 @@ onBeforeUnmount(() => clearInterval(timer));
               >뉴스를 바탕으로 구성한 모의재판</span
             ><span v-else>당사자가 접수한 모의재판</span>
           </div>
+          <CaseVersus
+            :plaintiff="c.type === 'PUBLIC' ? '입장 A' : c.plaintiffNickname"
+            :defendant="
+              c.type === 'PUBLIC'
+                ? '입장 B'
+                : c.defendantNickname ||
+                  (statementOf('D')?.publicDefender
+                    ? 'AI 대리 진술'
+                    : '응답 대기')
+            "
+          />
           <div class="court-stepper"><TrialStepper :status="c.status" /></div>
         </header>
-        <div class="court-toolbar">
+        <div v-reveal="1" class="court-toolbar">
           <span
             ><AppIcon name="eye" :size="16" />{{
               isParty ? "내 사건의 재판 기록" : "재판을 방청하고 있습니다"
@@ -206,7 +218,7 @@ onBeforeUnmount(() => clearInterval(timer));
         <div class="court-grid">
           <div class="court-records">
             <section class="record-section">
-              <header class="record-section-head">
+              <header v-reveal class="record-section-head">
                 <span>01</span>
                 <div>
                   <h2>양측의 진술</h2>
@@ -217,6 +229,7 @@ onBeforeUnmount(() => clearInterval(timer));
                 <article
                   v-for="side in ['P', 'D']"
                   :key="side"
+                  v-reveal="{ from: side === 'P' ? 'left' : 'right', index: 1 }"
                   :class="['side-record', `side-${side}`]"
                 >
                   <div class="side-record-heading">
@@ -258,7 +271,7 @@ onBeforeUnmount(() => clearInterval(timer));
               </div>
             </section>
             <section class="record-section">
-              <header class="record-section-head">
+              <header v-reveal class="record-section-head">
                 <span>02</span>
                 <div>
                   <h2>변론 기록</h2>
@@ -269,6 +282,7 @@ onBeforeUnmount(() => clearInterval(timer));
               <article
                 v-for="round in rounds"
                 :key="round.round"
+                v-reveal
                 :class="['argument-round', { pending: !(round.P || round.D) }]"
               >
                 <header>
@@ -369,7 +383,7 @@ onBeforeUnmount(() => clearInterval(timer));
             </div>
           </div>
           <aside class="court-aside">
-            <section class="jury-card">
+            <section v-reveal="1" class="jury-card">
               <p class="eyebrow">YOUR PERSPECTIVE</p>
               <h2>배심원의 판단</h2>
               <p class="jury-description">
@@ -456,7 +470,7 @@ onBeforeUnmount(() => clearInterval(timer));
                 >
               </div>
             </section>
-            <section class="opinions-panel">
+            <section v-reveal class="opinions-panel">
               <h3>
                 배심원 의견 <span>{{ votes.length }}</span>
               </h3>

@@ -119,7 +119,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
           }}</span></PageHeading
         >
         <div class="statement-layout">
-          <article class="statement-paper">
+          <article v-reveal class="statement-paper">
             <header class="document-heading">
               <h2>진술서</h2>
               <span>{{ data.case.caseNo }}</span>

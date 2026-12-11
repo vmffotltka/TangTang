@@ -3,7 +3,7 @@ import { onMounted, onBeforeUnmount, ref, useId } from "vue";
 const props = defineProps({ strike: { type: Boolean, default: false } });
 const head = ref(null);
 const metalId = `gavel-metal-${useId()}`;
-let animation, preference;
+let animation, preference, observer;
 function knock() {
   if (!head.value || preference?.matches) return;
   animation?.cancel();
@@ -24,10 +24,18 @@ function cancelMotion() {
 onMounted(() => {
   preference = window.matchMedia("(prefers-reduced-motion: reduce)");
   preference.addEventListener("change", cancelMotion);
-  if (props.strike) knock();
+  if (props.strike && typeof IntersectionObserver !== "undefined") {
+    observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      knock();
+      observer.disconnect();
+    });
+    observer.observe(head.value.ownerSVGElement);
+  } else if (props.strike) knock();
 });
 onBeforeUnmount(() => {
   animation?.cancel();
+  observer?.disconnect();
   preference?.removeEventListener("change", cancelMotion);
 });
 defineExpose({ knock });

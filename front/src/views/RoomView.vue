@@ -80,7 +80,7 @@ onBeforeUnmount(() => clearInterval(timer));
           ><StatusBadge :status="c.status"
         /></PageHeading>
         <AccessReceipt :case-id="id" />
-        <div class="lobby-banner">
+        <div v-reveal class="lobby-banner">
           <div>
             <p class="eyebrow">AI COUNSEL</p>
             <h2>
@@ -128,11 +128,11 @@ onBeforeUnmount(() => clearInterval(timer));
           </div>
         </div>
         <CounselBasis v-if="preparing" class="lobby-basis" />
-        <div class="card lobby-progress">
+        <div v-reveal="1" class="card lobby-progress">
           <TrialStepper :status="c.status" />
         </div>
         <div class="grid grid-2 section">
-          <section class="card participant-card">
+          <section v-reveal class="card participant-card">
             <div class="section-heading">
               <h2>참여 현황</h2>
               <span class="muted small">자동 업데이트</span>
@@ -168,7 +168,11 @@ onBeforeUnmount(() => clearInterval(timer));
               상대방에게 공개되지 않습니다.
             </p>
           </section>
-          <section v-if="inviteUrl && preparing && !c.defendantId" class="card">
+          <section
+            v-if="inviteUrl && preparing && !c.defendantId"
+            v-reveal="1"
+            class="card"
+          >
             <div class="section-heading">
               <h2>상대방 초대</h2>
               <AppIcon name="people" :size="22" />

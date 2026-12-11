@@ -3,6 +3,7 @@ import PageLayout from "@/layouts/PageLayout.vue";
 import PageHeading from "@/components/ui/PageHeading.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
+import GavelMark from "@/components/GavelMark.vue";
 import AppDialog from "@/components/ui/AppDialog.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 import { computed, onMounted, ref } from "vue";
@@ -118,7 +119,7 @@ onMounted(load);
           </button>
         </div>
         <div class="verdict-layout">
-          <article class="judgment-document">
+          <article v-reveal class="judgment-document">
             <header class="judgment-heading">
               <h2>판결문</h2>
               <span
@@ -185,9 +186,9 @@ onMounted(load);
             </footer>
           </article>
           <aside class="verdict-aside">
-            <section class="verdict-summary">
+            <section v-reveal="1" class="verdict-summary">
               <p class="eyebrow">JUDGMENT</p>
-              <AppIcon name="scale" :size="33" />
+              <span class="verdict-gavel"><GavelMark strike /></span>
               <p class="small">AI 판사의 판단</p>
               <h2>{{ rulingLabel(v.ruling) }}</h2>
               <span class="summary-divider" />
@@ -207,7 +208,7 @@ onMounted(load);
                 }}
               </p>
             </section>
-            <section class="card related-records">
+            <section v-reveal="2" class="card related-records">
               <h3>다른 사건도 살펴보세요</h3>
               <p>
                 비슷한 상황에 관한 서비스 내 판결 기록을 찾아볼 수 있습니다.
@@ -405,9 +406,14 @@ onMounted(load);
   font-size: 0.62rem;
   margin-bottom: 24px;
 }
-.verdict-summary > svg {
+.verdict-gavel {
+  display: block;
+  width: 42px;
+  height: 42px;
   margin: auto auto 20px;
-  color: #cad3b5;
+  --gavel-light: #f2f6f3;
+  --gavel-mid: #b8c8be;
+  --gavel-dark: #718a7c;
 }
 .verdict-summary .small {
   color: #c2ceb6;

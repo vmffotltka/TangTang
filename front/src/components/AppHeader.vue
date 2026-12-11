@@ -232,7 +232,8 @@ async function logout() {
   transform-origin: left;
   transition: transform var(--mid) var(--ease);
 }
-.desktop-nav a:is(:hover, :focus-visible, .router-link-exact-active)::after {
+.desktop-nav a:is(:hover, :focus-visible)::after,
+.desktop-nav a.router-link-exact-active:not([href*="#"])::after {
   transform: scaleX(1);
 }
 .menu-enter-active,
