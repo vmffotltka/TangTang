@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -29,7 +28,7 @@ public interface CaseDao {
 
 	String FILTER = """
 			<where>
-			  c.blinded = 0
+			  c.blinded = 0 AND c.deleted_at IS NULL
 			  <if test='status != null and status != ""'> AND c.status = #{status}</if>
 			  <if test='category != null and category != ""'> AND c.category = #{category}</if>
 			  <if test='type != null and type != ""'> AND c.type = #{type}</if>
@@ -49,10 +48,13 @@ public interface CaseDao {
 	@Update("UPDATE trial_case SET case_no = #{caseNo} WHERE case_id = #{caseId}")
 	int updateCaseNo(@Param("caseId") long caseId, @Param("caseNo") String caseNo);
 
-	@Select("SELECT " + COLUMNS + " WHERE c.case_id = #{id}")
+	@Select("SELECT " + COLUMNS + " WHERE c.case_id = #{id} AND c.deleted_at IS NULL")
 	TrialCase findById(long id);
 
-	@Select("SELECT " + COLUMNS + " WHERE c.invite_code = #{code}")
+	@Select("SELECT * FROM trial_case WHERE case_id = #{id} AND deleted_at IS NULL FOR UPDATE")
+	TrialCase lockById(long id);
+
+	@Select("SELECT " + COLUMNS + " WHERE c.invite_code = #{code} AND c.deleted_at IS NULL AND c.status != 'CLOSED'")
 	TrialCase findByInviteCode(String code);
 
 	@Select("<script>SELECT " + COLUMNS + FILTER + """
@@ -69,58 +71,47 @@ public interface CaseDao {
 	long count(@Param("status") String status, @Param("category") String category, @Param("type") String type,
 			@Param("q") String q, @Param("memberId") Long memberId);
 
-	/** 사건 정보 수정 (F1303) - 변론이 시작되기 전(FILED, CONSULTING)에만 바뀝니다. */
+	/** 진술서 확정 전 정보 수정. 서비스에서 사건 행을 잠근 뒤 확인합니다. */
 	@Update("""
 			UPDATE trial_case SET title = #{title}, category = #{category}, summary = #{summary}, relation = #{relation}
-			WHERE case_id = #{id} AND status IN ('FILED', 'CONSULTING')""")
-	int updateInfo(@Param("id") long id, @Param("title") String title, @Param("category") String category, @Param("summary") String summary,
-			@Param("relation") String relation);
+			WHERE case_id = #{id} AND status IN ('FILED', 'CONSULTING') AND deleted_at IS NULL""")
+	int updateInfo(@Param("id") long id, @Param("title") String title, @Param("category") String category,
+			@Param("summary") String summary, @Param("relation") String relation);
 
-	/** 사건 취하 (F1304) - 변론 전 사건만 지웁니다. 상담 · 진술서 등 하위 기록은 FK ON DELETE CASCADE 로 함께 지워집니다. */
-	@Delete("DELETE FROM trial_case WHERE case_id = #{id} AND status IN ('FILED', 'CONSULTING')")
-	int deleteBeforeArgument(long id);
-
-	/** FK 가 없는 다형 참조(target_type = 'CASE')를 정리합니다. */
-	@Delete("DELETE FROM reaction WHERE target_type = 'CASE' AND target_id = #{id}")
-	int deleteReactions(long id);
-
-	@Delete("DELETE FROM comment WHERE target_type = 'CASE' AND target_id = #{id}")
-	int deleteComments(long id);
-
-	@Delete("DELETE FROM report WHERE target_type = 'CASE' AND target_id = #{id}")
-	int deleteReports(long id);
-
-	/** 회원이 당사자로 걸린, 아직 선고되지 않은 사건 수 (탈퇴 정책) */
-	@Select("SELECT COUNT(*) FROM trial_case WHERE (plaintiff_id = #{memberId} OR defendant_id = #{memberId}) AND status <> 'SENTENCED'")
+	/** 삭제·합의 종료·선고된 기록은 탈퇴를 막지 않습니다. */
+	@Select("SELECT COUNT(*) FROM trial_case WHERE (plaintiff_id = #{memberId} OR defendant_id = #{memberId}) AND deleted_at IS NULL AND status NOT IN ('SENTENCED', 'CLOSED', 'DELETED')")
 	int countOpenAsParty(long memberId);
 
-	@Update("UPDATE trial_case SET status = #{status} WHERE case_id = #{id}")
+	@Update("UPDATE trial_case SET status = #{status} WHERE case_id = #{id} AND status NOT IN ('CLOSED', 'DELETED')")
 	int updateStatus(@Param("id") long id, @Param("status") String status);
 
 	/** 상태 전이를 원자적으로: 기대한 상태일 때만 바꿉니다 (중복 실행 방지) */
 	@Update("UPDATE trial_case SET status = #{to} WHERE case_id = #{id} AND status = #{from}")
 	int transition(@Param("id") long id, @Param("from") String from, @Param("to") String to);
 
-	@Update("UPDATE trial_case SET defendant_id = #{defendantId}, status = IF(status = 'FILED', 'CONSULTING', status) WHERE case_id = #{id} AND defendant_id IS NULL")
+	@Update("UPDATE trial_case SET defendant_id = #{defendantId}, status = IF(status = 'FILED', 'CONSULTING', status) WHERE case_id = #{id} AND type = 'PRIVATE' AND defendant_id IS NULL AND deleted_at IS NULL AND status IN ('FILED', 'CONSULTING')")
 	int acceptInvite(@Param("id") long id, @Param("defendantId") long defendantId);
+
+	@Update("UPDATE trial_case SET status = 'CLOSED', closed_at = NOW() WHERE case_id = #{id} AND type = 'CONSULT' AND status = 'CONSULTING' AND deleted_at IS NULL")
+	int finishConsultation(long id);
 
 	/** 라운드 선점: 직전 라운드가 prev 일 때만 next 로 (스케줄러 · 당사자 요청이 겹쳐도 한 번만 진행) */
 	@Update("UPDATE trial_case SET current_round = #{next} WHERE case_id = #{id} AND current_round = #{prev} AND status = 'ARGUING'")
 	int claimRound(@Param("id") long id, @Param("prev") int prev, @Param("next") int next);
 
-	@Update("UPDATE trial_case SET current_round = #{round} WHERE case_id = #{id}")
+	@Update("UPDATE trial_case SET current_round = #{round} WHERE case_id = #{id} AND status NOT IN ('CLOSED', 'DELETED')")
 	int updateRound(@Param("id") long id, @Param("round") int round);
 
-	@Update("UPDATE trial_case SET status = 'DELIBERATING', vote_deadline = #{deadline} WHERE case_id = #{id}")
+	@Update("UPDATE trial_case SET status = 'DELIBERATING', vote_deadline = #{deadline} WHERE case_id = #{id} AND status NOT IN ('CLOSED', 'DELETED')")
 	int startDeliberation(@Param("id") long id, @Param("deadline") LocalDateTime deadline);
 
-	@Update("UPDATE trial_case SET vote_deadline = #{deadline} WHERE case_id = #{id}")
+	@Update("UPDATE trial_case SET vote_deadline = #{deadline} WHERE case_id = #{id} AND status NOT IN ('CLOSED', 'DELETED')")
 	int updateVoteDeadline(@Param("id") long id, @Param("deadline") LocalDateTime deadline);
 
-	@Update("UPDATE trial_case SET status = 'SENTENCED', sentenced_at = NOW() WHERE case_id = #{id}")
+	@Update("UPDATE trial_case SET status = 'SENTENCED', sentenced_at = NOW(), closure_request_id = NULL, closure_requested_by = NULL, closure_requested_at = NULL WHERE case_id = #{id} AND status = 'JUDGING'")
 	int sentence(long id);
 
-	@Update("UPDATE trial_case SET status = 'RECESS', recess_count = recess_count + 1 WHERE case_id = #{id}")
+	@Update("UPDATE trial_case SET status = 'RECESS', recess_count = recess_count + 1 WHERE case_id = #{id} AND status = 'JUDGING'")
 	int recess(long id);
 
 	@Update("UPDATE trial_case SET view_count = view_count + 1 WHERE case_id = #{id}")
@@ -134,19 +125,19 @@ public interface CaseDao {
 
 	/** 메인 "심리 중인 사건" 후보 (층화 추출 전 전체) - 당사자인 사건은 제외 */
 	@Select("<script>SELECT " + COLUMNS + """
-			WHERE c.status = 'DELIBERATING' AND c.blinded = 0
+			WHERE c.type = 'PUBLIC' AND c.status = 'DELIBERATING' AND c.blinded = 0
 			<if test='memberId != null'> AND NOT (c.plaintiff_id &lt;=&gt; #{memberId}) AND NOT (c.defendant_id &lt;=&gt; #{memberId})</if>
 			</script>""")
 	List<TrialCase> deliberating(@Param("memberId") Long memberId);
 
 	/** 오늘의 사건 (최근 등록된 공개 사건) */
-	@Select("SELECT " + COLUMNS + " WHERE c.type = 'PUBLIC' AND c.blinded = 0 ORDER BY c.case_id DESC LIMIT #{limit}")
+	@Select("SELECT " + COLUMNS + " WHERE c.type = 'PUBLIC' AND c.blinded = 0 AND c.deleted_at IS NULL AND c.status != 'CLOSED' ORDER BY c.case_id DESC LIMIT #{limit}")
 	List<TrialCase> latestPublic(int limit);
 
-	@Select("SELECT " + COLUMNS + " WHERE c.status = 'SENTENCED' AND c.blinded = 0 ORDER BY c.wilson_score DESC, c.case_id DESC LIMIT #{limit}")
+	@Select("SELECT " + COLUMNS + " WHERE c.type = 'PUBLIC' AND c.status = 'SENTENCED' AND c.blinded = 0 ORDER BY c.wilson_score DESC, c.case_id DESC LIMIT #{limit}")
 	List<TrialCase> popularSentenced(int limit);
 
-	@Select("SELECT status, COUNT(*) AS cnt FROM trial_case GROUP BY status")
+	@Select("SELECT status, COUNT(*) AS cnt FROM trial_case WHERE deleted_at IS NULL GROUP BY status")
 	List<Map<String, Object>> countByStatus();
 
 	// ------------------------------------------------------------ 배치용 조회
@@ -175,10 +166,10 @@ public interface CaseDao {
 			ORDER BY c.case_id""")
 	List<TrialCase> findVerdictTargets(LocalDateTime now);
 
-	@Select("SELECT * FROM trial_case WHERE status = 'SENTENCED' AND sentenced_at >= #{from} AND sentenced_at < #{to} AND blinded = 0")
+	@Select("SELECT * FROM trial_case WHERE type = 'PUBLIC' AND status = 'SENTENCED' AND sentenced_at >= #{from} AND sentenced_at < #{to} AND blinded = 0")
 	List<TrialCase> findSentencedBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
-	@Select("SELECT * FROM trial_case WHERE status = 'SENTENCED'")
+	@Select("SELECT * FROM trial_case WHERE type = 'PUBLIC' AND status = 'SENTENCED'")
 	List<TrialCase> findAllSentenced();
 
 	@Select("""
@@ -190,4 +181,16 @@ public interface CaseDao {
 
 	@Select("SELECT case_id, up_count, down_count FROM trial_case")
 	List<TrialCase> findAllReactionCounts();
+
+	@Update("UPDATE trial_case SET status = 'DELETED', deleted_at = NOW(), invite_code = NULL WHERE case_id = #{id} AND plaintiff_id = #{memberId} AND defendant_id IS NULL AND status NOT IN ('SENTENCED', 'CLOSED', 'DELETED')")
+	int deleteUnjoined(@Param("id") long id, @Param("memberId") long memberId);
+
+	@Update("UPDATE trial_case SET closure_request_id = #{requestId}, closure_requested_by = #{memberId}, closure_requested_at = NOW() WHERE case_id = #{id}")
+	int requestClosure(@Param("id") long id, @Param("requestId") String requestId, @Param("memberId") long memberId);
+
+	@Update("UPDATE trial_case SET closure_request_id = NULL, closure_requested_by = NULL, closure_requested_at = NULL WHERE case_id = #{id} AND closure_request_id = #{requestId}")
+	int clearClosure(@Param("id") long id, @Param("requestId") String requestId);
+
+	@Update("UPDATE trial_case SET status = 'CLOSED', closed_at = NOW(), invite_code = NULL, closure_request_id = NULL, closure_requested_by = NULL, closure_requested_at = NULL WHERE case_id = #{id} AND closure_request_id = #{requestId} AND status NOT IN ('SENTENCED', 'CLOSED', 'DELETED')")
+	int closeByAgreement(@Param("id") long id, @Param("requestId") String requestId);
 }

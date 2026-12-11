@@ -1,0 +1,31 @@
+
+> court-front@1.0.0 test:e2e
+> playwright test
+
+
+Running 20 tests using 1 worker
+
+(node:79573) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/consultation.spec.js:4:1 › standalone consultation starts privately, resumes by PIN and keeps finished history (8.9s)
+  ✓   2 tests/consultation.spec.js:89:1 › recent ended public card opens the verdict and document header stays concise (1.8s)
+  ✓   3 tests/frontend.spec.js:10:1 › home: three real-contract public cards, more navigation and no participant discovery (2.0s)
+  ✓   4 tests/frontend.spec.js:45:1 › public list includes recent verdicts and filters ongoing cases without duplicates (1.9s)
+  ✓   5 tests/frontend.spec.js:85:1 › empty and failure states are distinct and retry recovers (1.3s)
+  ✓   6 tests/frontend.spec.js:99:1 › scale: opposite lean, fixed pedestal, level pans and reduced motion (2.1s)
+  ✓   7 tests/frontend.spec.js:171:1 › invite joins without email and accepted invite links to number entry (1.5s)
+  ✓   8 tests/frontend.spec.js:194:1 › create case leads to room with actual invite URL and resume navigation (2.9s)
+  ✓   9 tests/frontend.spec.js:219:1 › lawyer chat respects IME, renders SSE and creates a statement (1.7s)
+  ✓  10 tests/frontend.spec.js:250:1 › statement confirm is reviewable, saves edits and enters courtroom (1.4s)
+  ✓  11 tests/frontend.spec.js:267:1 › SSE 401 clears session and redirects back to protected chat after login (1.6s)
+  ✓  12 tests/frontend.spec.js:280:1 › juror can submit a choice and read it without exposing other choices early (1.8s)
+  ✓  13 tests/frontend.spec.js:294:1 › mobile menu, all principal screens and no horizontal overflow (14.5s)
+  ✓  14 tests/frontend.spec.js:345:1 › every route renders without runtime exceptions or unhandled API contracts (25.5s)
+  ✓  15 tests/frontend.spec.js:404:1 › signup and login forms render and reject external redirect (1.3s)
+  ✓  16 tests/live-access.spec.js:9:1 › real API: email-free creation, separate invite identity, fresh-browser reentry (8.1s)
+  ✓  17 tests/live-access.spec.js:82:1 › real API: sample courtroom and responsive metallic hero (2.4s)
+  ✓  18 tests/live-features.spec.js:35:1 › real API: creator can cancel deletion, then delete an unjoined case (4.3s)
+  ✓  19 tests/live-features.spec.js:64:1 › real API: joined parties reject and then agree to close while preserving records (6.8s)
+  ✓  20 tests/live-features.spec.js:138:1 › real API: standalone chat survives fresh-browser PIN reentry and completes (5.9s)
+
+  20 passed (1.6m)

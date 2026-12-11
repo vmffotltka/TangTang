@@ -1,0 +1,14 @@
+
+Running 3 tests using 1 worker
+
+(node:70854) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/frontend.spec.js:81:1 › scale: opposite lean, fixed pedestal, level pans and reduced motion (1.8s)
+(node:70868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 tests/frontend.spec.js:81:1 › scale: opposite lean, fixed pedestal, level pans and reduced motion (1.8s)
+(node:70880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 tests/frontend.spec.js:81:1 › scale: opposite lean, fixed pedestal, level pans and reduced motion (1.8s)
+
+  3 passed (6.9s)

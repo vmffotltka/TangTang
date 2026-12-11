@@ -8,6 +8,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import com.ssafy.court.common.ApiException;
+import com.ssafy.court.auth.AuthMember;
 import com.ssafy.court.dao.ArgumentDao;
 import com.ssafy.court.dao.CaseDao;
 import com.ssafy.court.dao.StatementDao;
@@ -35,6 +36,24 @@ public class TrialRecordService {
 	public TrialCase requireCase(long caseId) {
 		TrialCase c = caseDao.findById(caseId);
 		if (c == null) throw ApiException.notFound("사건");
+		return c;
+	}
+
+	/** Caller must own a transaction; serialize preparation writes against deletion and closure. */
+	public TrialCase lockPreparingCase(long caseId) {
+		TrialCase c = caseDao.lockById(caseId);
+		if (c == null) throw ApiException.notFound("사건");
+		if (!List.of("FILED", "CONSULTING").contains(c.getStatus())) throw ApiException.conflict("상담·진술서 준비 단계가 끝난 재판입니다.");
+		return c;
+	}
+
+	/** All HTTP reads of party cases pass through this gate; agent-internal reads remain separate. */
+	public TrialCase requireReadableCase(long caseId, AuthMember viewer) {
+		TrialCase c = requireCase(caseId);
+		boolean admin = viewer != null && viewer.isAdmin();
+		if (c.isBlinded() && !admin) throw ApiException.forbidden("신고 처리로 가려진 사건입니다.");
+		if (!c.isPublicCase() && !admin && (viewer == null || !c.isParty(viewer.memberId())))
+			throw ApiException.forbidden("본인의 재판 입장번호와 비밀번호로 입장하세요.");
 		return c;
 	}
 

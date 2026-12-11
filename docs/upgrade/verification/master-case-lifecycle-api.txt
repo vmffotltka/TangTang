@@ -1,0 +1,1 @@
+PASS: creator-only deletion, invalidated invitation/access, joined-case protection, two-party closure, reject/cancel, stale-request rejection, closed-record access, blocked writes, join/delete concurrency.

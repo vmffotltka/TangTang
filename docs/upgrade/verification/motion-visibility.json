@@ -1,0 +1,11 @@
+{
+  "offscreen": 0,
+  "visible": [
+    {
+      "state": "running",
+      "duration": 620
+    }
+  ],
+  "reduced": 0,
+  "arrow": "matrix(1, 0, 0, 1, 3, 0)"
+}

@@ -8,6 +8,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.court.agent.JudgeAgent;
 import com.ssafy.court.ai.AiException;
@@ -44,6 +45,7 @@ public class VerdictService {
 	private final AiGateway ai;
 	private final TrialRecordService recordService;
 	private final com.ssafy.court.dao.AppealDao appealDao;
+	private final TransactionTemplate transactions;
 
 	@Value("${court.trial.vote-hours:24}")
 	private int voteHours;
@@ -90,8 +92,12 @@ public class VerdictService {
 	}
 
 	private void saveAndSentence(Verdict v) {
-		verdictDao.insert(v);
-		caseDao.sentence(v.getCaseId());
+		transactions.executeWithoutResult(tx -> {
+			TrialCase current = caseDao.lockById(v.getCaseId());
+			if (current == null || !"JUDGING".equals(current.getStatus())) throw ApiException.conflict("재판이 종료되어 판결을 저장하지 않았습니다.");
+			verdictDao.insert(v);
+			caseDao.sentence(v.getCaseId());
+		});
 	}
 
 	private Map<String, Integer> tally(long caseId) {

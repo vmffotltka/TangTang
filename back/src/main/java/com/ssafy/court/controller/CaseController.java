@@ -5,7 +5,6 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -109,12 +108,6 @@ public class CaseController {
 		return caseService.update(id, me, req.title(), req.category(), req.summary(), req.relation());
 	}
 
-	/** 사건 취하 (F1304) - 원고 또는 관리자, 변론 시작 전 */
-	@DeleteMapping("/api/cases/{id}")
-	public Map<String, Object> withdraw(@PathVariable long id, @Login AuthMember me) {
-		caseService.withdraw(id, me);
-		return Map.of("ok", true);
-	}
 
 	@PostMapping("/api/cases/{id}/like")
 	public Map<String, Object> likeCase(@PathVariable long id, @Login AuthMember me, @RequestBody ReactionRequest req) {
@@ -166,7 +159,8 @@ public class CaseController {
 
 	// ------------------------------------------------------------ 변론 (F09, F11)
 	@GetMapping("/api/cases/{id}/arguments")
-	public List<Argument> arguments(@PathVariable long id) {
+	public List<Argument> arguments(@PathVariable long id, @Login(required = false) AuthMember viewer) {
+		recordService.requireReadableCase(id, viewer);
 		return recordService.arguments(id);
 	}
 
@@ -208,7 +202,8 @@ public class CaseController {
 
 	// ------------------------------------------------------------ 선고 (F14), 항소 (F17)
 	@GetMapping("/api/cases/{id}/verdict")
-	public Map<String, Object> verdict(@PathVariable long id) {
+	public Map<String, Object> verdict(@PathVariable long id, @Login(required = false) AuthMember viewer) {
+		recordService.requireReadableCase(id, viewer);
 		return verdictService.view(id);
 	}
 

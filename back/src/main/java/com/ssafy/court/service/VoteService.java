@@ -30,7 +30,7 @@ public class VoteService {
 
 	@Transactional
 	public JuryVote vote(long caseId, AuthMember me, String choice, String opinion) {
-		TrialCase c = recordService.requireCase(caseId);
+		TrialCase c = recordService.requireReadableCase(caseId, me);
 		if (c.isParty(me.memberId())) throw ApiException.forbidden("사건 당사자는 배심원이 될 수 없습니다.");
 		if (!"DELIBERATING".equals(c.getStatus()) || c.getVoteDeadline() == null || c.getVoteDeadline().isBefore(LocalDateTime.now())) {
 			throw ApiException.conflict("투표 기간이 아닙니다.");
@@ -48,7 +48,7 @@ public class VoteService {
 
 	/** 블라인드: 선고 전에는 다른 배심원의 선택을 가리고 한 줄 의견만 보여 줍니다. */
 	public List<JuryVote> opinions(long caseId, AuthMember viewer) {
-		TrialCase c = recordService.requireCase(caseId);
+		TrialCase c = recordService.requireReadableCase(caseId, viewer);
 		boolean reveal = "SENTENCED".equals(c.getStatus());
 		List<JuryVote> votes = voteDao.findByCase(caseId);
 		for (JuryVote v : votes) {
@@ -63,13 +63,14 @@ public class VoteService {
 	public Map<String, Object> reactVote(long voteId, AuthMember me, Boolean up) {
 		JuryVote v = voteDao.findById(voteId);
 		if (v == null) throw ApiException.notFound("의견");
+		recordService.requireReadableCase(v.getCaseId(), me);
 		if (Objects.equals(v.getMemberId(), me.memberId())) throw ApiException.badRequest("자기 의견은 추천할 수 없습니다.");
 		return applyReaction("VOTE", voteId, me.memberId(), up);
 	}
 
 	@Transactional
 	public Map<String, Object> reactCase(long caseId, AuthMember me, Boolean up) {
-		recordService.requireCase(caseId);
+		recordService.requireReadableCase(caseId, me);
 		return applyReaction("CASE", caseId, me.memberId(), up);
 	}
 

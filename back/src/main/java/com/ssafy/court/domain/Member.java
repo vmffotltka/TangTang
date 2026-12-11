@@ -15,6 +15,8 @@ public class Member {
 	private String nickname;
 	private String bio;
 	private String role;
+	private String accountType;
+	public boolean isGuest() { return "GUEST".equals(accountType); }
 	private int elo;
 	private String status;
 	private LocalDateTime createdAt;

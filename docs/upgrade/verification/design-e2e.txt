@@ -1,0 +1,24 @@
+
+> court-front@1.0.0 test:e2e
+> playwright test tests/frontend.spec.js
+
+
+Running 13 tests using 1 worker
+
+(node:72629) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/frontend.spec.js:10:1 › home: three real-contract public cards, more navigation and no participant discovery (1.9s)
+  ✓   2 tests/frontend.spec.js:34:1 › public list merges four statuses, paginates and sorts without duplicates (1.1s)
+  ✓   3 tests/frontend.spec.js:65:1 › empty and failure states are distinct and retry recovers (799ms)
+  ✓   4 tests/frontend.spec.js:81:1 › scale: opposite lean, fixed pedestal, level pans and reduced motion (1.8s)
+  ✓   5 tests/frontend.spec.js:153:1 › invite joins without email and accepted invite links to number entry (832ms)
+  ✓   6 tests/frontend.spec.js:176:1 › create case leads to room with actual invite URL and resume navigation (1.2s)
+  ✓   7 tests/frontend.spec.js:201:1 › lawyer chat respects IME, renders SSE and creates a statement (879ms)
+  ✓   8 tests/frontend.spec.js:232:1 › statement confirm is reviewable, saves edits and enters courtroom (502ms)
+  ✓   9 tests/frontend.spec.js:249:1 › SSE 401 clears session and redirects back to protected chat after login (539ms)
+  ✓  10 tests/frontend.spec.js:262:1 › juror can submit a choice and read it without exposing other choices early (631ms)
+  ✓  11 tests/frontend.spec.js:276:1 › mobile menu, all principal screens and no horizontal overflow (9.3s)
+  ✓  12 tests/frontend.spec.js:326:1 › every route renders without runtime exceptions or unhandled API contracts (17.2s)
+  ✓  13 tests/frontend.spec.js:384:1 › signup and login forms render and reject external redirect (978ms)
+
+  13 passed (38.6s)

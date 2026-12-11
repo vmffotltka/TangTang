@@ -8,6 +8,8 @@ import java.util.concurrent.Executor;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.ssafy.court.agent.ConsultAgent;
@@ -35,9 +37,10 @@ public class ConsultService {
 	private final FactSlotService factSlotService;
 	private final TrialRecordService recordService;
 	private final Executor executor;
+	private final TransactionTemplate transactions;
 
 	public ConsultService(CaseDao caseDao, ConsultDao consultDao, StatementDao statementDao, ConsultAgent consultAgent,
-			FactSlotService factSlotService, TrialRecordService recordService, @Qualifier("taskExecutor") Executor executor) {
+			FactSlotService factSlotService, TrialRecordService recordService, @Qualifier("taskExecutor") Executor executor, TransactionTemplate transactions) {
 		this.caseDao = caseDao;
 		this.consultDao = consultDao;
 		this.statementDao = statementDao;
@@ -45,6 +48,7 @@ public class ConsultService {
 		this.factSlotService = factSlotService;
 		this.recordService = recordService;
 		this.executor = executor;
+		this.transactions = transactions;
 	}
 
 	public Map<String, Object> history(long caseId, AuthMember me) {
@@ -54,14 +58,15 @@ public class ConsultService {
 		m.put("case", c);
 		m.put("side", side);
 		m.put("messages", consultDao.findBySide(caseId, side));
-		m.put("checklist", checklist(caseId, side));
+		m.put("checklist", c.isConsultationOnly() ? List.of() : checklist(caseId, side));
 		Statement s = statementDao.find(caseId, side);
 		m.put("confirmed", s != null && s.isConfirmed());
 		return m;
 	}
 
+	@Transactional
 	public SseEmitter send(long caseId, AuthMember me, String message) {
-		TrialCase c = recordService.requireCase(caseId);
+		TrialCase c = recordService.lockPreparingCase(caseId);
 		String side = StatementService.requireSide(c, me);
 		if (!List.of("FILED", "CONSULTING").contains(c.getStatus())) throw ApiException.conflict("상담 단계가 끝난 사건입니다.");
 		Statement s = statementDao.find(caseId, side);
@@ -88,8 +93,18 @@ public class ConsultService {
 					sendEvent(emitter, "token", reply);
 				}
 			}
-			consultDao.insert(ConsultMessage.of(caseId, null, side, "AI", TextSafety.mask(full.toString())));
-			sendEvent(emitter, "done", Map.of("checklist", checklist(caseId, side)));
+			Boolean saved = transactions.execute(tx -> {
+				TrialCase current = caseDao.lockById(caseId);
+				if (current == null || current.isEnded()) return false;
+				consultDao.insert(ConsultMessage.of(caseId, null, side, "AI", TextSafety.mask(full.toString())));
+				return true;
+			});
+			if (!Boolean.TRUE.equals(saved)) {
+					sendEvent(emitter, "error", "상담이 종료되었습니다. 저장된 기록을 확인해주세요.");
+				emitter.complete();
+				return;
+			}
+			sendEvent(emitter, "done", Map.of("checklist", c.isConsultationOnly() ? List.of() : checklist(caseId, side)));
 			emitter.complete();
 		});
 		return emitter;

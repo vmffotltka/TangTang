@@ -1,0 +1,1 @@
+PASS: private standalone creation, no invitation/deadline, owner-only access, excluded from discovery, no trial progression, SSE conversation, PIN re-entry, retained history and completion.

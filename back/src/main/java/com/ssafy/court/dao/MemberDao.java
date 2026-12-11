@@ -18,6 +18,10 @@ public interface MemberDao {
 	@Options(useGeneratedKeys = true, keyProperty = "memberId")
 	int insert(Member member);
 
+	@Insert("INSERT INTO member (email, password, nickname, account_type) VALUES (NULL, #{password}, #{nickname}, 'GUEST')")
+	@Options(useGeneratedKeys = true, keyProperty = "memberId")
+	int insertGuest(Member member);
+
 	@Select("SELECT * FROM member WHERE member_id = #{id}")
 	Member findById(long id);
 

@@ -1,0 +1,163 @@
+[INFO] Scanning for projects...
+[INFO]
+[INFO] --------------------------< com.ssafy:court >---------------------------
+[INFO] Building 사소한 분쟁 재판소 (Back) 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ court ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 15 resources from src/main/resources to target/classes
+[INFO]
+[INFO] --- compiler:3.15.0:compile (default-compile) @ court ---
+[INFO] Recompiling the module because of added or removed source files.
+[INFO] Compiling 134 source files with javac [debug parameters release 17] to target/classes
+[WARNING] <repository>/back/src/main/java/com/ssafy/court/agent/ConsultAgent.java:[61,41] toolCallbacks(org.springframework.ai.tool.ToolCallback...) in org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec has been deprecated and marked for removal
+[WARNING] <repository>/back/src/main/java/com/ssafy/court/agent/LawyerAgent.java:[71,49] toolCallbacks(org.springframework.ai.tool.ToolCallback...) in org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec has been deprecated and marked for removal
+[INFO] <repository>/back/src/main/java/com/ssafy/court/agent/JudgeAgent.java: <repository>/back/src/main/java/com/ssafy/court/agent/JudgeAgent.java uses unchecked or unsafe operations.
+[INFO] <repository>/back/src/main/java/com/ssafy/court/agent/JudgeAgent.java: Recompile with -Xlint:unchecked for details.
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ court ---
+[INFO] skip non existing resourceDirectory <repository>/back/src/test/resources
+[INFO]
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ court ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 15 source files with javac [debug parameters release 17] to target/test-classes
+[INFO]
+[INFO] --- surefire:3.5.6:test (default-test) @ court ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.ssafy.court.agent.StatementRelationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.053 s -- in com.ssafy.court.agent.StatementRelationTest
+[INFO] Running com.ssafy.court.agent.JudgeRestoreTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.ssafy.court.agent.JudgeRestoreTest
+[INFO] Running com.ssafy.court.agent.JudgeCitedLawsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.048 s -- in com.ssafy.court.agent.JudgeCitedLawsTest
+[INFO] Running com.ssafy.court.algorithm.AlgorithmPerformanceTest
+# 알고리즘 성능 테스트 결과
+
+## 1. Wilson score - 인기 사건 정렬 (더미 사건 10,000건)
+
+| 정렬 기준 | 상위 20건 중 표 10개 미만 | 상위 20건의 최저 추천 비율 | 상위 20건 평균 표 수 |
+|---|---|---|---|
+| 추천 비율(p̂) | 20건 | 100.0% | 2표 |
+| 추천 수 | 0건 | 76.5% | 1,644표 |
+| Wilson 하한 | 0건 | 97.4% | 727표 |
+
+| 사건 수 N | 전체 점수 계산 | 상위 20건 정렬 |
+|---|---|---|
+| 1,000 | 0.049 ms | 0.488 ms |
+| 10,000 | 0.066 ms | 2.3 ms |
+| 100,000 | 0.310 ms | 27.7 ms |
+
+사건 하나의 점수 갱신은 표 수와 관계없이 O(1)이고, 서비스에서는 `wilson_score` 컬럼 인덱스로 상위 k건을 읽어 O(log N + k)입니다. 위 표의 정렬 시간은 인덱스가 없을 때의 O(N log N) 비교용입니다.
+
+## 2. Elo - 배심원 논리력 점수 (더미 배심원 1,000명)
+
+논리형 500명은 배심원 다수 의견과 같은 표를 80% 확률로, 무작위형 500명은 50% 확률로 던집니다. 사건마다 배심원 50명을 무작위로 뽑고, 원고 득표율은 사건마다 다르게 둡니다.
+
+| 정산한 사건 수 | 논리형 평균 | 무작위형 평균 | 차이 | 상위 100명 중 논리형 |
+|---|---|---|---|---|
+| 50건 (배심원 1인당 약 3표) | 1547 | 1524 | 23 | 80명 |
+| 100건 (배심원 1인당 약 5표) | 1590 | 1548 | 42 | 84명 |
+| 200건 (배심원 1인당 약 10표) | 1665 | 1592 | 72 | 95명 |
+| 500건 (배심원 1인당 약 25표) | 1823 | 1678 | 145 | 100명 |
+| 1,000건 (배심원 1인당 약 50표) | 1945 | 1744 | 201 | 100명 |
+| 2,000건 (배심원 1인당 약 100표) | 2014 | 1773 | 241 | 100명 |
+
+두 집단의 평균 차이가 100점을 처음 넘은 시점: **290건째** (배심원 1인당 약 15표).
+사건 하나의 정산은 투표한 배심원 수 m에 대해 O(m)입니다. 사건 2,000건 × 50표 = 100,000회 갱신에 19.8 ms 걸렸습니다.
+
+## 3. TF-IDF + 코사인 유사도 - 유사 판례 검색
+
+분야 8개마다 고유 단어 60개, 전체 공통 단어 300개로 판례를 만들고(문서당 14단어), 판례 하나에서 단어 5개를 뽑고 다른 단어 3개를 섞어 질의를 만듭니다. 그 판례가 상위 3건 안에 들면 정답입니다. 질의 500개의 평균입니다.
+
+| 판례 수 N | 분야 필터 | 후보 수 | Top-3 정확도 | 질의 1건 평균 | 힙 대신 전체 정렬 |
+|---|---|---|---|---|---|
+| 1,000 | 없음 | 1,000 | 95.8% | 0.162 ms | 0.235 ms |
+| 1,000 | 있음 | 126 | 95.8% | 0.025 ms | 0.034 ms |
+| 10,000 | 없음 | 10,000 | 82.2% | 2.3 ms | 2.9 ms |
+| 10,000 | 있음 | 1,251 | 82.2% | 0.390 ms | 0.278 ms |
+
+내적은 후보 N건 × 질의 단어 q개로 O(N·q), 상위 k건은 크기 k 최소 힙으로 O(N log k)입니다. N이 10배가 되면 시간도 약 10배가 되고, 분야 필터로 후보를 1/8로 줄이면 그만큼 빨라집니다. 첫 측정은 JIT 예열 전이라 조금 느리게 나올 수 있습니다.
+
+## 4. 층화 무작위 추출 - 새 사건 노출
+
+심리 중인 사건 60건 중 10건을 메인에 보여 주고, 보여 준 사건은 한 번에 0~3표를 받습니다. 1시간마다 목록을 새로 뽑고, 새 사건 하나가 들어오면 가장 오래된 사건 하나가 빠집니다(72시간 동안 반복).
+
+| 메인 목록 방식 | 새 사건이 첫 10표까지 걸린 시간 (중앙값) | 72시간 안에 10표를 못 받은 새 사건 |
+|---|---|---|
+| 투표 수 많은 순 | 도달 못 함 | 31건 / 48건 |
+| 층화 무작위 추출 (5:3:2) | 25시간 | 11건 / 48건 |
+
+| 사건 수 N | 층 분류 + 셔플 + 추출 |
+|---|---|
+| 1,000 | 0.138 ms |
+| 10,000 | 0.461 ms |
+| 100,000 | 2.7 ms |
+
+층 분류와 Fisher-Yates 셔플 모두 O(N)이라 N에 비례해 늘어납니다.
+
+
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.056 s -- in com.ssafy.court.algorithm.AlgorithmPerformanceTest
+[INFO] Running com.ssafy.court.algorithm.AlgorithmTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in com.ssafy.court.algorithm.AlgorithmTest
+[INFO] Running com.ssafy.court.algorithm.DenseRetrievalTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.ssafy.court.algorithm.DenseRetrievalTest
+[INFO] Running com.ssafy.court.batch.NewsRulesTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.ssafy.court.batch.NewsRulesTest
+[INFO] Running com.ssafy.court.service.CaseAccessServiceTest
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.001 s -- in com.ssafy.court.service.CaseAccessServiceTest
+[INFO] Running com.ssafy.court.service.CaseLifecycleServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.041 s -- in com.ssafy.court.service.CaseLifecycleServiceTest
+[INFO] Running com.ssafy.court.service.JudgeAnonymizeTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.ssafy.court.service.JudgeAnonymizeTest
+[INFO] Running com.ssafy.court.service.StandaloneConsultationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.098 s -- in com.ssafy.court.service.StandaloneConsultationTest
+[INFO] Running com.ssafy.court.service.CaseAndMemberPolicyTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.532 s -- in com.ssafy.court.service.CaseAndMemberPolicyTest
+[INFO] Running com.ssafy.court.legal.LegalSearchServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.036 s -- in com.ssafy.court.legal.LegalSearchServiceTest
+[INFO] Running com.ssafy.court.legal.LegalCitationsTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.ssafy.court.legal.LegalCitationsTest
+[INFO] Running com.ssafy.court.legal.LawChunkerTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.028 s -- in com.ssafy.court.legal.LawChunkerTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 71, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ court ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 15 resources from src/main/resources to target/classes
+[INFO]
+[INFO] --- compiler:3.15.0:compile (default-compile) @ court ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ court ---
+[INFO] skip non existing resourceDirectory <repository>/back/src/test/resources
+[INFO]
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ court ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 15 source files with javac [debug parameters release 17] to target/test-classes
+[INFO]
+[INFO] --- surefire:3.5.6:test (default-test) @ court ---
+[INFO] Skipping execution of surefire because it has already been run for this configuration
+[INFO]
+[INFO] --- jar:3.5.0:jar (default-jar) @ court ---
+[INFO] Building jar: <repository>/back/target/court.jar
+[INFO]
+[INFO] --- spring-boot:4.1.0:repackage (repackage) @ court ---
+[INFO] Replacing main artifact <repository>/back/target/court.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to <repository>/back/target/court.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  13.117 s
+[INFO] Finished at: 2026-12-11T16:00:10+09:00
+[INFO] ------------------------------------------------------------------------

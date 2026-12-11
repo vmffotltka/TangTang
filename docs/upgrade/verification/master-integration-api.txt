@@ -1,0 +1,8 @@
+2026-12-11 / isolated local API (8082) and browser (5175)
+PASS case edit/relation; preserved invitation; non-owner rejection
+PASS member and admin demonstration profile updates
+PASS persisted consultation and generated statement draft
+PASS comment update and owner gate
+PASS legal search: 3 results with HTTP(S) source links
+PASS prefilled edit form, PUT save and room refresh
+PASS verdict PNG download

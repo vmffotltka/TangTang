@@ -8,16 +8,17 @@ CREATE DATABASE IF NOT EXISTS court DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb
 USE court;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS llm_call_log, batch_log, report, qna, comment, board, notice,
+DROP TABLE IF EXISTS legal_doc, llm_call_log, batch_log, report, qna, comment, board, notice,
   weekly_report, news_source, elo_history, precedent_idf, precedent_vector, match_stats,
   appeal, verdict, reaction, jury_vote, argument, statement_item, statement,
-  consult_message, trial_case, member;
+  consult_message, case_access, trial_case, member;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- 회원 (F01, F02, F03)
 CREATE TABLE member (
   member_id   BIGINT       NOT NULL AUTO_INCREMENT,
-  email       VARCHAR(100) NOT NULL,
+  email       VARCHAR(100) NULL,
+  account_type VARCHAR(10) NOT NULL DEFAULT 'EMAIL',
   password    VARCHAR(100) NOT NULL COMMENT 'BCrypt',
   nickname    VARCHAR(30)  NOT NULL,
   bio         VARCHAR(60)  NULL COMMENT '한 줄 소개 (선택 입력)',
@@ -40,8 +41,8 @@ CREATE TABLE trial_case (
   category           VARCHAR(10)  NOT NULL DEFAULT '생활',
   summary            VARCHAR(300) NOT NULL,
   relation           VARCHAR(20)  NULL COMMENT '상대와의 관계 (선택 입력, 예: 룸메이트)',
-  type               VARCHAR(10)  NOT NULL DEFAULT 'PRIVATE' COMMENT 'PRIVATE(당사자 사건) / PUBLIC(오늘의 사건)',
-  status             VARCHAR(15)  NOT NULL DEFAULT 'FILED' COMMENT 'FILED, CONSULTING, ARGUING, DELIBERATING, JUDGING, SENTENCED, RECESS(휴정)',
+  type               VARCHAR(10)  NOT NULL DEFAULT 'PRIVATE' COMMENT 'PRIVATE(당사자 사건) / PUBLIC(오늘의 사건) / CONSULT(비공개 상담)',
+  status             VARCHAR(15)  NOT NULL DEFAULT 'FILED' COMMENT 'FILED, CONSULTING, ARGUING, DELIBERATING, JUDGING, SENTENCED, RECESS, CLOSED, DELETED',
   plaintiff_id       BIGINT       NULL,
   defendant_id       BIGINT       NULL,
   invite_code        VARCHAR(12)  NULL,
@@ -56,6 +57,11 @@ CREATE TABLE trial_case (
   recess_count       INT          NOT NULL DEFAULT 0 COMMENT '휴정(판결 실패) 횟수',
   blinded            TINYINT(1)   NOT NULL DEFAULT 0,
   sentenced_at       DATETIME     NULL,
+  deleted_at         DATETIME     NULL,
+  closed_at          DATETIME     NULL,
+  closure_request_id CHAR(36)     NULL,
+  closure_requested_by BIGINT     NULL,
+  closure_requested_at DATETIME   NULL,
   created_at         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (case_id),
   UNIQUE KEY uk_case_no (case_no),
@@ -67,6 +73,24 @@ CREATE TABLE trial_case (
   CONSTRAINT fk_case_plaintiff FOREIGN KEY (plaintiff_id) REFERENCES member (member_id) ON DELETE SET NULL,
   CONSTRAINT fk_case_defendant FOREIGN KEY (defendant_id) REFERENCES member (member_id) ON DELETE SET NULL
 ) ENGINE=InnoDB COMMENT='사건';
+
+-- Participant-specific entry numbers, independently hashed PINs, persistent attempt lock.
+CREATE TABLE case_access (
+  entry_number CHAR(10) NOT NULL,
+  case_id BIGINT NOT NULL,
+  member_id BIGINT NOT NULL,
+  side CHAR(1) NOT NULL,
+  pin_hash VARCHAR(100) NOT NULL,
+  failed_attempts INT NOT NULL DEFAULT 0,
+  locked_until DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (entry_number),
+  UNIQUE KEY uk_access_member (member_id),
+  UNIQUE KEY uk_access_side (case_id, side),
+  CONSTRAINT fk_access_case FOREIGN KEY (case_id) REFERENCES trial_case (case_id) ON DELETE CASCADE,
+  CONSTRAINT fk_access_member FOREIGN KEY (member_id) REFERENCES member (member_id) ON DELETE CASCADE,
+  CONSTRAINT chk_access_side CHECK (side IN ('P', 'D'))
+) ENGINE=InnoDB;
 
 -- 상담 채팅 기록 (F07)
 CREATE TABLE consult_message (

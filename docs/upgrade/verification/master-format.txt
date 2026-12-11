@@ -1,0 +1,6 @@
+
+> court-front@1.0.0 format:check
+> prettier --check src tests scripts playwright.config.js
+
+Checking formatting...
+All matched files use Prettier code style!

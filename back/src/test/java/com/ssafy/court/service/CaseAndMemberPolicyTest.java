@@ -39,12 +39,14 @@ class CaseAndMemberPolicyTest {
 	private StatementDao statementDao;
 	private TrialRecordService recordService;
 	private CaseService caseService;
+	private CaseLifecycleService lifecycle;
 
 	@BeforeEach
 	void setUp() {
 		caseDao = mock(CaseDao.class);
 		statementDao = mock(StatementDao.class);
 		recordService = mock(TrialRecordService.class);
+		lifecycle = new CaseLifecycleService(caseDao, recordService);
 		caseService = new CaseService(caseDao, statementDao, mock(VoteDao.class), mock(VerdictDao.class), recordService);
 	}
 
@@ -54,42 +56,40 @@ class CaseAndMemberPolicyTest {
 		c.setPlaintiffId(1L);
 		c.setStatus(status);
 		when(recordService.requireCase(10L)).thenReturn(c);
-		when(caseDao.deleteBeforeArgument(10L)).thenReturn(List.of("FILED", "CONSULTING").contains(status) ? 1 : 0);
+		when(recordService.lockPreparingCase(10L)).thenReturn(c);
+		when(caseDao.lockById(10L)).thenReturn(c);
+		when(caseDao.deleteUnjoined(10L, 1L)).thenReturn(1);
 		when(caseDao.updateInfo(eq(10L), anyString(), anyString(), anyString(), org.mockito.ArgumentMatchers.any())).thenReturn(1);
 		return c;
 	}
 
 	@Test
-	void 원고는_변론_전_사건을_취하할_수_있고_다형_참조도_정리된다() {
+	void 원고는_참여자가_없는_사건을_논리_삭제한다() {
 		givenCase("CONSULTING");
-		caseService.withdraw(10L, PLAINTIFF);
-		verify(caseDao).deleteBeforeArgument(10L);
-		verify(caseDao).deleteComments(10L);
-		verify(caseDao).deleteReactions(10L);
-		verify(caseDao).deleteReports(10L);
+		lifecycle.delete(10L, PLAINTIFF);
+		verify(caseDao).deleteUnjoined(10L, 1L);
 	}
 
 	@Test
-	void 관리자도_변론_전_사건은_취하할_수_있다() {
+	void 관리자라도_당사자가_아니면_임의_삭제할_수_없다() {
 		givenCase("FILED");
-		caseService.withdraw(10L, ADMIN);
-		verify(caseDao).deleteBeforeArgument(10L);
+		assertEquals(403, assertThrows(ApiException.class, () -> lifecycle.delete(10L, ADMIN)).getStatus());
 	}
 
 	@Test
 	void 원고가_아니면_취하할_수_없다() {
 		givenCase("FILED");
-		ApiException e = assertThrows(ApiException.class, () -> caseService.withdraw(10L, OTHER));
+		ApiException e = assertThrows(ApiException.class, () -> lifecycle.delete(10L, OTHER));
 		assertEquals(403, e.getStatus());
-		verify(caseDao, never()).deleteBeforeArgument(anyLong());
+		verify(caseDao, never()).deleteUnjoined(anyLong(), anyLong());
 	}
 
 	@Test
-	void 변론이_시작된_사건은_취하할_수_없다() {
-		givenCase("ARGUING");
-		ApiException e = assertThrows(ApiException.class, () -> caseService.withdraw(10L, PLAINTIFF));
+	void 종료된_사건은_삭제할_수_없다() {
+		givenCase("CLOSED");
+		ApiException e = assertThrows(ApiException.class, () -> lifecycle.delete(10L, PLAINTIFF));
 		assertEquals(409, e.getStatus());
-		verify(caseDao, never()).deleteBeforeArgument(anyLong());
+		verify(caseDao, never()).deleteUnjoined(anyLong(), anyLong());
 	}
 
 	@Test

@@ -104,7 +104,7 @@ public class MemberService {
 		if (password == null || !ENCODER.matches(password, m.getPassword())) throw ApiException.badRequest("비밀번호가 올바르지 않습니다.");
 		int open = caseDao.countOpenAsParty(memberId);
 		if (open > 0) {
-			throw ApiException.conflict("진행 중인 사건이 " + open + "건 있습니다. 변론 전 사건은 취하하고, 변론 중인 사건은 선고 뒤에 탈퇴해 주세요.");
+			throw ApiException.conflict("진행 중인 사건이 " + open + "건 있습니다. 상대방 참여 전에는 삭제하고, 참여 후에는 합의 종료하거나 선고 뒤에 탈퇴해 주세요. 상담도 먼저 종료해 주세요.");
 		}
 		byte[] random = new byte[24];
 		RANDOM.nextBytes(random);

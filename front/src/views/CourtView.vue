@@ -1,346 +1,960 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import http from '@/api/http'
-import { useAuthStore } from '@/stores/auth'
-import { useCasesStore } from '@/stores/cases'
-import StatusBadge from '@/components/StatusBadge.vue'
-import TrialStepper from '@/components/TrialStepper.vue'
-import CommentSection from '@/components/CommentSection.vue'
-import InviteLink from '@/components/InviteLink.vue'
-import { ROUND, SIDE, formatDate, remaining, rulingLabel } from '@/utils/format'
-
-const route = useRoute()
-const router = useRouter()
-const auth = useAuthStore()
-const id = route.params.id
-const cases = useCasesStore()
-// 사건 상세는 스토어에 두어 목록 · 수정 화면과 같은 데이터를 씁니다 (수정 후 즉시 반영).
-const d = computed(() => cases.detailOf(id))
-const votes = ref([])
-const error = ref('')
-const notice = ref('')
-const vote = ref({ choice: '', opinion: '' })
-const instruction = ref('')
-const busy = ref(false)
-const justVoted = ref(false)
-let timer = null
-
-const c = computed(() => d.value?.case)
-const rounds = computed(() => {
-  const map = {}
-  for (const a of d.value?.arguments || []) (map[a.round] ||= {})[a.side] = a
-  return [1, 2, 3].map((r) => ({ round: r, name: ROUND[r], P: map[r]?.P, D: map[r]?.D }))
-})
-const statementOf = (side) => d.value?.statements?.find((s) => s.side === side)
-const isParty = computed(() => !!d.value?.mySide)
-const voteClosed = computed(() => c.value?.status === 'DELIBERATING' && c.value.voteDeadline && new Date(c.value.voteDeadline) <= new Date())
-const instructionUsed = computed(() => d.value?.arguments?.some((a) => a.side === d.value.mySide && a.instruction))
-
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import http from "@/api/http";
+import { useAuthStore } from "@/stores/auth";
+import PageLayout from "@/layouts/PageLayout.vue";
+import AppButton from "@/components/ui/AppButton.vue";
+import AppIcon from "@/components/ui/AppIcon.vue";
+import AsyncState from "@/components/ui/AsyncState.vue";
+import ReportDialog from "@/components/ReportDialog.vue";
+import StatusBadge from "@/components/StatusBadge.vue";
+import TrialStepper from "@/components/TrialStepper.vue";
+import CaseNavigation from "@/components/CaseNavigation.vue";
+import CommentSection from "@/components/CommentSection.vue";
+import InviteLink from "@/components/InviteLink.vue";
+import { useCasesStore } from "@/stores/cases";
+const cases = useCasesStore();
+import CaseVersus from "@/components/CaseVersus.vue";
+import { ROUND, SIDE, formatDate, rulingLabel } from "@/utils/format";
+const route = useRoute(),
+  router = useRouter(),
+  auth = useAuthStore(),
+  id = route.params.id;
+const data = ref(null),
+  votes = ref([]),
+  loading = ref(true),
+  error = ref(""),
+  notice = ref(""),
+  busy = ref(false),
+  reportOpen = ref(false);
+const vote = ref({ choice: "", opinion: "" }),
+  instruction = ref(""),
+  clock = ref(Date.now());
+let timer,
+  fetching = false;
+const c = computed(() => data.value?.case);
+const canEdit = computed(
+  () =>
+    (data.value?.mySide === "P" || auth.isAdmin) &&
+    ["FILED", "CONSULTING"].includes(c.value?.status) &&
+    !data.value?.statements?.some((s) => s.confirmed),
+);
+const showInvite = computed(
+  () =>
+    data.value?.mySide === "P" &&
+    ["FILED", "CONSULTING"].includes(c.value?.status) &&
+    !c.value?.defendantId &&
+    !!c.value?.inviteCode,
+);
+const isParty = computed(() => !!data.value?.mySide);
+const voteClosed = computed(
+  () =>
+    c.value?.voteDeadline &&
+    new Date(c.value.voteDeadline).getTime() <= clock.value,
+);
+const instructionUsed = computed(
+  () =>
+    data.value?.myInstructionUsed ||
+    data.value?.arguments?.some(
+      (a) => a.side === data.value.mySide && a.instruction,
+    ),
+);
+const rounds = computed(() =>
+  [1, 2, 3].map((round) => ({
+    round,
+    name: ROUND[round],
+    P: data.value?.arguments?.find((a) => a.round === round && a.side === "P"),
+    D: data.value?.arguments?.find((a) => a.round === round && a.side === "D"),
+  })),
+);
+const statementOf = (side) =>
+  data.value?.statements?.find((s) => s.side === side);
 async function load() {
+  if (fetching) return;
+  fetching = true;
   try {
-    await cases.fetchCase(id)
-    votes.value = await http.get(`/cases/${id}/votes`)
-    if (c.value.status === 'SENTENCED' && route.query.stay !== '1') router.replace(`/cases/${id}/verdict`)
+    const [detail, opinions] = await Promise.all([
+      cases.fetchCase(id),
+      http.get(`/cases/${id}/votes`),
+    ]);
+    data.value = detail;
+    if (detail.case.type === "CONSULT") {
+      await router.replace(`/consultations/${id}`);
+      return;
+    }
+    votes.value = opinions;
+    if (detail.case.status === "SENTENCED" && route.query.stay !== "1")
+      router.replace(`/cases/${id}/verdict`);
   } catch (e) {
-    error.value = e.message
-  }
-}
-
-// 변론 · 판결 진행 중에는 10초마다 새 라운드를 확인합니다.
-function poll() {
-  clearInterval(timer)
-  timer = setInterval(() => {
-    if (['ARGUING', 'JUDGING', 'CONSULTING', 'FILED'].includes(c.value?.status)) load()
-  }, 10000)
-}
-
-async function act(fn, ok) {
-  busy.value = true
-  error.value = ''
-  try {
-    await fn()
-    notice.value = ok
-    await load()
-  } catch (e) {
-    error.value = e.message
+    error.value = e.message;
   } finally {
-    busy.value = false
+    loading.value = false;
+    fetching = false;
   }
 }
-
-const submitVote = () => act(() => http.post(`/cases/${id}/votes`, vote.value).then(() => (justVoted.value = true)), '투표했습니다. 선고 전까지 다른 배심원의 선택은 보이지 않습니다.')
-const CHOICES = [
-  { key: 'P', label: '원고 승', mark: '◀', hint: '원고 말이 맞다' },
-  { key: 'SETTLE', label: '화해 권고', mark: '◆', hint: '둘 다 일리 있다' },
-  { key: 'D', label: '피고 승', mark: '▶', hint: '피고 말이 맞다' },
-]
-const nextRound = () => act(() => http.post(`/cases/${id}/arguments/next`), 'AI 변호사가 다음 라운드 변론을 쓰고 있습니다. 잠시 뒤 새로고침됩니다.')
-const instruct = () => act(() => http.post(`/cases/${id}/arguments/instruction`, { instruction: instruction.value }).then(() => (instruction.value = '')), '보충 지시를 전달했습니다. 다음 라운드에 반영됩니다.')
-
-async function likeCase(up) {
-  if (!auth.loggedIn) return router.push({ name: 'login', query: { redirect: route.fullPath } })
-  const next = d.value.myReaction === up ? null : up
+async function retry() {
+  error.value = "";
+  loading.value = true;
+  await load();
+}
+async function act(fn, message) {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = "";
+  notice.value = "";
   try {
-    const res = await http.post(`/cases/${id}/like`, { up: next })
-    d.value.myReaction = next
-    c.value.upCount = res.up
-    c.value.downCount = res.down
+    await fn();
+    notice.value = message;
+    await load();
   } catch (e) {
-    error.value = e.message
+    error.value = e.message;
+  } finally {
+    busy.value = false;
   }
+}
+const submitVote = () =>
+  act(
+    () => http.post(`/cases/${id}/votes`, vote.value),
+    "의견을 제출했습니다. 배심원의 선택은 선고 후 공개됩니다.",
+  );
+const nextRound = () =>
+  act(
+    () => http.post(`/cases/${id}/arguments/next`),
+    "다음 변론을 준비합니다. 준비되면 기록이 갱신됩니다.",
+  );
+const instruct = () =>
+  act(async () => {
+    await http.post(`/cases/${id}/arguments/instruction`, {
+      instruction: instruction.value,
+    });
+    instruction.value = "";
+  }, "담당 변호사에게 보충 의견을 전달했습니다.");
+const login = () =>
+  router.push({ name: "login", query: { redirect: route.fullPath } });
+async function react(up) {
+  if (!auth.loggedIn) return login();
+  await act(async () => {
+    const next = data.value.myReaction === up ? null : up;
+    const res = await http.post(`/cases/${id}/like`, { up: next });
+    data.value.myReaction = next;
+    c.value.upCount = res.up;
+    c.value.downCount = res.down;
+  }, "의견을 반영했습니다.");
 }
 async function likeVote(v, up) {
-  if (!auth.loggedIn) return router.push({ name: 'login', query: { redirect: route.fullPath } })
-  try {
-    const res = await http.post(`/votes/${v.voteId}/like`, { up })
-    v.likeCount = res.up
-    v.dislikeCount = res.down
-  } catch (e) {
-    error.value = e.message
-  }
+  if (!auth.loggedIn) return login();
+  await act(
+    () => http.post(`/votes/${v.voteId}/like`, { up }),
+    "배심원 의견에 반응을 남겼습니다.",
+  );
 }
-const isMine = (v) => auth.member && v.memberId === auth.member.memberId
-
-// 사건 수정 (F1303) · 취하 (F1304) - 원고(또는 관리자), 변론 시작 전, 진술서 확정 전
-const beforeArgument = computed(() => ['FILED', 'CONSULTING'].includes(c.value?.status))
-const canManage = computed(() => beforeArgument.value && (d.value?.mySide === 'P' || auth.isAdmin))
-const canEdit = computed(() => canManage.value && !d.value?.statements?.some((s) => s.confirmed))
-// 피고가 아직 응하지 않았으면 원고는 언제든 초대 링크를 다시 볼 수 있습니다 (접수 화면을 그냥 닫은 경우).
-const showInvite = computed(() => d.value?.mySide === 'P' && beforeArgument.value && !c.value?.defendantId && !!c.value?.inviteCode)
-async function withdrawCase() {
-  if (!confirm(`「${c.value.title}」 사건을 취하할까요?
-상담 기록과 진술서가 모두 지워지고, 초대 링크도 더 이상 열리지 않습니다. 되돌릴 수 없습니다.`)) return
-  try {
-    await cases.withdraw(id)
-    alert('사건을 취하했습니다.')
-    router.replace('/cases')
-  } catch (e) {
-    error.value = e.message
-  }
-}
-if (route.query.updated) notice.value = '사건 정보를 수정했습니다.'
-
-async function reportCase() {
-  const reason = prompt('신고 사유를 적어 주세요.')
-  if (!reason) return
-  try {
-    await http.post('/reports', { targetType: 'CASE', targetId: Number(id), reason })
-    alert('신고가 접수되었습니다.')
-  } catch (e) {
-    alert(e.message)
-  }
-}
-
 onMounted(async () => {
-  await load()
-  poll()
-})
-onBeforeUnmount(() => clearInterval(timer))
+  await load();
+  timer = setInterval(() => {
+    clock.value = Date.now();
+    if (
+      !document.hidden &&
+      !busy.value &&
+      !["SENTENCED", "CLOSED"].includes(c.value?.status)
+    )
+      load();
+  }, 10000);
+});
+onBeforeUnmount(() => clearInterval(timer));
 </script>
-
 <template>
-  <div class="container">
-    <p v-if="error && !d" class="error card">{{ error }}</p>
-    <template v-if="c">
-      <header class="court-head card enter">
-        <div class="row">
-          <StatusBadge :status="c.status" />
-          <span class="badge outline">{{ c.category }}</span>
-          <span v-if="c.type === 'PUBLIC'" class="badge amber">오늘의 사건 · 뉴스 기반</span>
-          <span class="spacer" />
-          <span class="muted small">{{ c.caseNo }} · 접수 {{ formatDate(c.createdAt) }}</span>
+  <PageLayout wide
+    ><AsyncState
+      :loading="loading"
+      :error="!data ? error : ''"
+      retry
+      @retry="retry"
+      ><template v-if="c">
+        <CaseNavigation v-if="isParty" :id="id" :status="c.status" />
+        <header class="court-intro enter">
+          <div class="court-meta">
+            <span class="eyebrow">THE COURTROOM</span
+            ><StatusBadge :status="c.status" /><span class="court-case-no">{{
+              c.caseNo
+            }}</span>
+          </div>
+          <h1>{{ c.title }}</h1>
+          <p class="court-summary pre">{{ c.summary }}</p>
+          <p v-if="c.relation" class="court-caption">
+            당사자 관계 · {{ c.relation }}
+          </p>
+          <div class="court-caption">
+            <span>{{ c.category }} · 접수 {{ formatDate(c.createdAt) }}</span
+            ><span v-if="c.caseNo?.startsWith('예시')"
+              >화면 미리보기용 가상 사건 · 변론과 판단은 예시입니다.</span
+            ><span v-else-if="c.type === 'PUBLIC'"
+              >뉴스를 바탕으로 구성한 모의재판</span
+            ><span v-else>당사자가 접수한 모의재판</span>
+          </div>
+          <CaseVersus
+            :plaintiff="c.type === 'PUBLIC' ? '입장 A' : c.plaintiffNickname"
+            :defendant="
+              c.type === 'PUBLIC'
+                ? '입장 B'
+                : c.defendantNickname ||
+                  (statementOf('D')?.publicDefender
+                    ? 'AI 대리 진술'
+                    : '응답 대기')
+            "
+          />
+          <div class="court-stepper"><TrialStepper :status="c.status" /></div>
+        </header>
+        <div v-reveal="1" class="court-toolbar">
+          <span
+            ><AppIcon name="eye" :size="16" />{{
+              isParty ? "내 사건의 재판 기록" : "재판을 방청하고 있습니다"
+            }}</span
+          >
+          <div class="row">
+            <AppButton
+              v-if="canEdit"
+              :to="`/cases/${id}/edit`"
+              variant="secondary"
+              size="sm"
+              >사건 수정</AppButton
+            >
+            <AppButton
+              v-if="data.verdicts?.length"
+              :to="`/cases/${id}/verdict`"
+              size="sm"
+              icon="document"
+              >판결문 보기</AppButton
+            ><AppButton
+              v-if="isParty && ['FILED', 'CONSULTING'].includes(c.status)"
+              :to="`/cases/${id}/consult`"
+              size="sm"
+              >상담실로</AppButton
+            ><AppButton
+              v-if="auth.loggedIn && !isParty"
+              variant="ghost"
+              size="sm"
+              @click="reportOpen = true"
+              >신고</AppButton
+            >
+          </div>
         </div>
-        <TrialStepper :status="c.status" class="stepper" />
-        <h1>{{ c.title }}</h1>
-        <p class="pre summary">{{ c.summary }}</p>
-        <p v-if="c.relation" class="muted small">당사자 관계 · {{ c.relation }}</p>
-        <div class="parties">
-          <div class="party bg-p"><span class="small">원고</span><b>{{ c.type === 'PUBLIC' ? '입장 A' : c.plaintiffNickname || '원고' }}</b></div>
-          <span class="vs" aria-label="대">VS</span>
-          <div class="party bg-d"><span class="small">피고</span><b>{{ c.type === 'PUBLIC' ? '입장 B' : c.defendantNickname || (statementOf('D')?.publicDefender ? 'AI 국선변호인' : '응답 대기') }}</b></div>
-        </div>
-        <div class="row">
-          <button :class="['btn sm', { primary: d.myReaction === true }]" @click="likeCase(true)">흥미로워요 {{ c.upCount }}</button>
-          <button :class="['btn sm', { primary: d.myReaction === false }]" @click="likeCase(false)">별로예요 {{ c.downCount }}</button>
-          <span class="spacer" />
-          <RouterLink v-if="d.verdicts?.length" :to="`/cases/${id}/verdict`" class="btn seal sm">판결문 보기</RouterLink>
-          <RouterLink v-if="isParty && ['FILED', 'CONSULTING'].includes(c.status)" :to="`/cases/${id}/consult`" class="btn primary sm">내 상담실</RouterLink>
-          <RouterLink v-if="canEdit" :to="`/cases/${id}/edit`" class="btn sm">수정</RouterLink>
-          <button v-if="canManage" class="btn ghost sm" @click="withdrawCase">사건 취하</button>
-          <button v-if="auth.loggedIn && !isParty" class="btn ghost sm" @click="reportCase">신고</button>
-        </div>
-      </header>
-
-      <section v-if="showInvite" class="card invite-card" style="margin-top: 12px">
-        <h2>상대방 초대</h2>
-        <p class="muted small">상대가 이 링크로 들어와 응해야 피고로 참여합니다. <b>{{ formatDate(c.responseDeadline, true) }}</b>({{ remaining(c.responseDeadline) }})까지 응하지 않으면 AI 국선변호인이 피고 측을 맡습니다.</p>
-        <InviteLink :code="c.inviteCode" />
-      </section>
-
-      <p v-if="notice" class="info-box" style="margin-top: 12px">{{ notice }}</p>
-      <p v-if="error" class="error" style="margin-top: 12px">{{ error }}</p>
-
-      <div class="layout">
-        <div class="stack">
-          <!-- 진술서 -->
-          <section class="card" v-reveal>
-            <h2>진술서</h2>
-            <div class="two">
-              <div v-for="side in ['P', 'D']" :key="side" :class="['stmt', side === 'P' ? 'bg-p' : 'bg-d']">
-                <p class="row"><b :class="side === 'P' ? 'side-p' : 'side-d'">{{ SIDE[side] }}</b><span v-if="statementOf(side)?.publicDefender" class="badge amber">AI 국선변호인</span></p>
-                <ul v-if="statementOf(side)?.confirmed">
-                  <li v-for="(line, i) in statementOf(side).lines" :key="i">{{ line }}</li>
-                </ul>
-                <p v-else class="muted small">아직 확정되지 않았습니다.</p>
-              </div>
-            </div>
-          </section>
-
-          <!-- 변론 -->
-          <section class="card" v-reveal="1">
-            <div class="between"><h2>변론</h2><span class="muted small">{{ c.currentRound }}/3 라운드</span></div>
-            <div class="progress"><span v-for="r in 3" :key="r" :class="{ on: r <= c.currentRound }" /></div>
-            <div v-for="r in rounds" :key="r.round" v-reveal :class="['round', { future: !(r.P || r.D) }]">
-              <h3><span class="round-no">{{ r.round }}</span>{{ r.name }}</h3>
-              <div v-if="r.P || r.D" class="two">
-                <article v-for="side in ['P', 'D']" :key="side" :class="['arg', side === 'P' ? 'bg-p' : 'bg-d']">
-                  <p class="row small"><b :class="side === 'P' ? 'side-p' : 'side-d'">{{ SIDE[side] }} 측 AI 변호사</b><span v-if="r[side]?.instruction" class="badge outline">보충 지시 반영</span></p>
-                  <template v-if="r[side]">
-                    <ul class="summary-lines"><li v-for="(s, i) in (r[side].summary || '').split('\n').filter(Boolean)" :key="i">{{ s }}</li></ul>
-                    <details><summary class="small muted">변론 전문</summary><p class="pre small">{{ r[side].content }}</p></details>
-                  </template>
-                  <p v-else class="muted small">작성 중…</p>
+        <section
+          v-if="showInvite"
+          v-reveal
+          class="card"
+          style="margin-bottom: 24px"
+        >
+          <h2>상대방 초대</h2>
+          <p class="muted" style="margin: 10px 0">
+            초대 링크를 전달하면 상대방도 자신의 AI 변호사와 준비할 수 있습니다.
+          </p>
+          <InviteLink :code="c.inviteCode" />
+        </section>
+        <p v-if="notice" class="info-box" role="status">{{ notice }}</p>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <div class="court-grid">
+          <div class="court-records">
+            <section class="record-section">
+              <header v-reveal class="record-section-head">
+                <span>01</span>
+                <div>
+                  <h2>양측의 진술</h2>
+                  <p>각자가 확인하고 제출한 입장입니다.</p>
+                </div>
+              </header>
+              <div class="statement-columns">
+                <article
+                  v-for="side in ['P', 'D']"
+                  :key="side"
+                  v-reveal="{ from: side === 'P' ? 'left' : 'right', index: 1 }"
+                  :class="['side-record', `side-${side}`]"
+                >
+                  <div class="side-record-heading">
+                    <span class="side-initial">{{
+                      SIDE[side].slice(0, 1)
+                    }}</span>
+                    <div>
+                      <h3>{{ SIDE[side] }} 측</h3>
+                      <p>
+                        {{
+                          c.type === "PUBLIC"
+                            ? side === "P"
+                              ? "입장 A"
+                              : "입장 B"
+                            : (side === "P"
+                                ? c.plaintiffNickname
+                                : c.defendantNickname) || "응답 대기"
+                        }}
+                      </p>
+                    </div>
+                    <span
+                      v-if="statementOf(side)?.publicDefender"
+                      class="badge outline"
+                      >AI 대리 진술</span
+                    >
+                  </div>
+                  <ol
+                    v-if="statementOf(side)?.confirmed"
+                    class="statement-lines"
+                  >
+                    <li v-for="(line, i) in statementOf(side).lines" :key="i">
+                      {{ line }}
+                    </li>
+                  </ol>
+                  <p v-else class="record-pending">
+                    진술서를 준비하고 있습니다.
+                  </p>
                 </article>
               </div>
-              <p v-else class="muted small">{{ c.status === 'ARGUING' && r.round === c.currentRound + 1 ? 'AI 변호사가 준비 중입니다. 10분마다 자동으로 진행됩니다.' : '아직 진행되지 않았습니다.' }}</p>
-            </div>
-            <div v-if="isParty && c.status === 'ARGUING'" class="party-actions stack-sm">
-              <div class="row">
-                <input v-model="instruction" class="input spacer" maxlength="200" :disabled="instructionUsed" :placeholder="instructionUsed ? '보충 지시를 이미 사용했습니다.' : '보충 지시 (사건당 1회) 예) 상대가 사과했다는 점을 강조해 주세요'" />
-                <button class="btn" :disabled="busy || instructionUsed || !instruction.trim()" @click="instruct">지시하기</button>
-              </div>
-              <button class="btn primary" :disabled="busy" @click="nextRound">다음 라운드 바로 진행</button>
-            </div>
-          </section>
-        </div>
-
-        <aside class="stack">
-          <!-- 투표 -->
-          <section :class="['card vote-card enter', { open: d.canVote && !d.myVote }]" style="--i: 1">
-            <h2>배심원 투표</h2>
-            <p v-if="c.status === 'DELIBERATING'" class="muted small">마감 {{ formatDate(c.voteDeadline, true) }} · {{ remaining(c.voteDeadline) }}</p>
-            <p v-else-if="c.status === 'SENTENCED'" class="muted small">투표가 끝났습니다.</p>
-            <p v-else class="muted small">변론이 끝나면 투표가 열립니다.</p>
-
-            <Transition name="fade" mode="out-in">
-              <div v-if="d.myVote" key="voted" class="voted">
-                <span :class="['stamp', { still: !justVoted }]">투표 완료</span>
-                <p class="small muted">내 선택</p>
-                <p class="voted-choice">{{ rulingLabel(d.myVote.choice) }}</p>
-                <p class="voted-opinion">“{{ d.myVote.opinion }}”</p>
-              </div>
-              <form v-else-if="d.canVote" key="form" class="stack-sm" @submit.prevent="submitVote">
-                <div class="choices" role="radiogroup" aria-label="판단">
-                  <label v-for="o in CHOICES" :key="o.key" :class="['choice', o.key, { on: vote.choice === o.key }]">
-                    <input v-model="vote.choice" type="radio" :value="o.key" />
-                    <span class="mark" aria-hidden="true">{{ o.mark }}</span>
-                    <b>{{ o.label }}</b>
-                    <span class="hint">{{ o.hint }}</span>
-                  </label>
+            </section>
+            <section class="record-section">
+              <header v-reveal class="record-section-head">
+                <span>02</span>
+                <div>
+                  <h2>변론 기록</h2>
+                  <p>양측 AI 변호사의 주장과 반박을 차례로 살펴보세요.</p>
                 </div>
-                <input v-model="vote.opinion" class="input" maxlength="100" placeholder="한 줄 의견 (필수) 예) 미리 말 안 한 쪽 책임이 크다" required />
-                <button class="btn seal block lg" :disabled="busy || !vote.choice || !vote.opinion.trim()">{{ busy ? '제출 중…' : vote.choice ? `'${rulingLabel(vote.choice)}'로 투표하기` : '판단을 골라 주세요' }}</button>
-                <p class="muted small center">선고 전까지 다른 배심원의 선택은 보이지 않습니다.</p>
+                <span class="round-count">{{ c.currentRound || 0 }} / 3</span>
+              </header>
+              <article
+                v-for="round in rounds"
+                :key="round.round"
+                v-reveal
+                :class="['argument-round', { pending: !(round.P || round.D) }]"
+              >
+                <header>
+                  <span>{{ String(round.round).padStart(2, "0") }}</span>
+                  <h3>{{ round.name }}</h3>
+                  <span v-if="!(round.P || round.D)" class="badge outline"
+                    >진행 전</span
+                  >
+                </header>
+                <div v-if="round.P || round.D" class="statement-columns">
+                  <div
+                    v-for="side in ['P', 'D']"
+                    :key="side"
+                    class="argument-body"
+                  >
+                    <h4>{{ SIDE[side] }} 측 AI 변호사</h4>
+                    <template v-if="round[side]"
+                      ><ul>
+                        <li
+                          v-for="(line, i) in (round[side].summary || '')
+                            .split('\n')
+                            .filter(Boolean)"
+                          :key="i"
+                        >
+                          {{ line }}
+                        </li>
+                      </ul>
+                      <details>
+                        <summary>변론 전문 읽기</summary>
+                        <p class="pre">{{ round[side].content }}</p>
+                      </details>
+                      <span v-if="round[side].instruction" class="badge outline"
+                        >보충 의견 반영</span
+                      ></template
+                    >
+                    <p v-else class="record-pending">
+                      변론을 준비하고 있습니다.
+                    </p>
+                  </div>
+                </div>
+                <p v-else class="record-pending">
+                  앞선 절차가 완료되면 변론이 기록됩니다.
+                </p>
+              </article>
+              <div
+                v-if="isParty && c.status === 'ARGUING'"
+                class="party-actions"
+              >
+                <label class="field"
+                  ><span>담당 변호사에게 보충 의견 전달</span
+                  ><textarea
+                    v-model="instruction"
+                    class="textarea"
+                    maxlength="200"
+                    rows="2"
+                    :disabled="instructionUsed || busy"
+                    :placeholder="
+                      instructionUsed
+                        ? '이 사건의 보충 의견을 이미 전달했습니다.'
+                        : '추가로 강조하고 싶은 내용을 적어주세요. (사건당 1회)'
+                    "
+                  />
+                </label>
+                <div class="between">
+                  <AppButton
+                    variant="secondary"
+                    size="sm"
+                    :disabled="busy || instructionUsed || !instruction.trim()"
+                    @click="instruct"
+                    >의견 전달</AppButton
+                  ><AppButton
+                    size="sm"
+                    :loading="busy"
+                    trailing="arrow"
+                    @click="nextRound"
+                    >다음 변론 진행</AppButton
+                  >
+                </div>
+              </div>
+            </section>
+            <div class="record-reactions">
+              <span>이 사건에 관심이 있나요?</span
+              ><AppButton
+                variant="secondary"
+                size="sm"
+                :disabled="busy"
+                :aria-pressed="data.myReaction === true"
+                @click="react(true)"
+                >관심 있어요 {{ c.upCount || 0 }}</AppButton
+              ><AppButton
+                variant="ghost"
+                size="sm"
+                :disabled="busy"
+                :aria-pressed="data.myReaction === false"
+                @click="react(false)"
+                >관심 없어요 {{ c.downCount || 0 }}</AppButton
+              >
+            </div>
+          </div>
+          <aside class="court-aside">
+            <section v-reveal="1" class="jury-card">
+              <p class="eyebrow">YOUR PERSPECTIVE</p>
+              <h2>배심원의 판단</h2>
+              <p class="jury-description">
+                양측의 이야기를 읽고<br />당신의 생각을 남겨주세요.
+              </p>
+              <p v-if="c.status === 'DELIBERATING'" class="vote-deadline">
+                마감 {{ formatDate(c.voteDeadline, true) }}
+              </p>
+              <div v-if="data.myVote" class="my-vote">
+                <AppIcon name="check" :size="22" /><span>제출한 의견</span
+                ><strong>{{ rulingLabel(data.myVote.choice) }}</strong>
+                <p>{{ data.myVote.opinion }}</p>
+              </div>
+              <form
+                v-else-if="data.canVote && !voteClosed"
+                class="vote-form"
+                @submit.prevent="submitVote"
+              >
+                <fieldset>
+                  <legend class="sr-only">배심원 판단 선택</legend>
+                  <label
+                    v-for="(label, key) in {
+                      P: '원고 승',
+                      D: '피고 승',
+                      SETTLE: '화해 권고',
+                    }"
+                    :key="key"
+                    :class="['vote-choice', { selected: vote.choice === key }]"
+                    ><input
+                      v-model="vote.choice"
+                      type="radio"
+                      name="verdict-choice"
+                      :value="key"
+                      required /><span>{{ label }}</span
+                    ><AppIcon
+                      v-if="vote.choice === key"
+                      name="check"
+                      :size="16"
+                  /></label>
+                </fieldset>
+                <label class="field"
+                  ><span>판단 이유</span
+                  ><textarea
+                    v-model="vote.opinion"
+                    class="textarea"
+                    rows="3"
+                    maxlength="100"
+                    placeholder="그렇게 생각한 이유를 남겨주세요."
+                    required
+                  /></label
+                ><AppButton
+                  type="submit"
+                  class="block"
+                  :disabled="!vote.choice || !vote.opinion.trim()"
+                  :loading="busy"
+                  >배심원 의견 제출</AppButton
+                >
+                <p class="jury-footnote">
+                  다른 배심원의 선택은 선고 후 공개됩니다.
+                </p>
               </form>
-              <p v-else-if="voteClosed" key="closed" class="closed">투표가 마감되었습니다.<br /><span class="muted small">매시 정각에 AI 판사의 판결과 함께 선고됩니다.</span></p>
-              <p v-else-if="c.status === 'DELIBERATING' && !auth.loggedIn" key="login" class="small login-hint"><RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="btn primary block">로그인하고 배심원으로 투표하기</RouterLink></p>
-              <p v-else-if="isParty" key="party" class="muted small">당사자는 투표할 수 없습니다.</p>
-            </Transition>
-          </section>
-
-          <!-- 한 줄 의견 -->
-          <section class="card enter" style="--i: 2">
-            <h3>배심원 한 줄 의견 <span class="muted small">{{ votes.length }}</span></h3>
-            <p class="muted small">추천을 많이 받은 의견이 위로 올라옵니다 (Wilson score). 선택은 선고 뒤 공개됩니다.</p>
-            <ul class="opinions">
-              <li v-for="(v, i) in votes" :key="v.voteId" class="op" :style="{ '--i': Math.min(i, 10) }">
-                <p>“{{ v.opinion }}”</p>
-                <div class="row small muted">
-                  <span>{{ v.nickname }}</span>
-                  <span v-if="v.choice" :class="['badge', v.choice === 'P' ? 'blue' : v.choice === 'D' ? 'red' : 'gray']">{{ rulingLabel(v.choice) }}</span>
-                  <span class="spacer" />
-                  <span v-if="isMine(v)" class="badge outline">내 의견</span>
-                  <button class="btn ghost sm" :disabled="isMine(v)" @click="likeVote(v, true)">👍 {{ v.likeCount }}</button>
-                  <button class="btn ghost sm" :disabled="isMine(v)" @click="likeVote(v, false)">👎 {{ v.dislikeCount }}</button>
+              <div v-else class="jury-wait">
+                <AppIcon name="clock" :size="21" />
+                <p>
+                  {{
+                    c.status === "SENTENCED"
+                      ? "배심원 투표가 종료되었습니다."
+                      : voteClosed
+                        ? "의견 수렴을 마치고 판결을 기다립니다."
+                        : isParty
+                          ? "당사자는 배심원 투표에 참여할 수 없습니다."
+                          : "변론이 끝나면 배심원 투표가 열립니다."
+                  }}
+                </p>
+                <AppButton
+                  v-if="
+                    c.status === 'DELIBERATING' && !auth.loggedIn && !voteClosed
+                  "
+                  class="block"
+                  variant="secondary"
+                  size="sm"
+                  @click="login"
+                  >로그인하고 참여하기</AppButton
+                >
+              </div>
+            </section>
+            <section v-reveal class="opinions-panel">
+              <h3>
+                배심원 의견 <span>{{ votes.length }}</span>
+              </h3>
+              <p v-if="!votes.length" class="muted small">
+                아직 등록된 의견이 없습니다.
+              </p>
+              <article v-for="v in votes" :key="v.voteId" class="jury-opinion">
+                <p>{{ v.opinion }}</p>
+                <div>
+                  <span>{{ v.nickname }}</span><span
+                    v-if="v.choice"
+                    class="badge outline"
+                    >{{ rulingLabel(v.choice) }}</span
+                  >
                 </div>
-              </li>
-              <li v-if="!votes.length" class="muted small">아직 의견이 없습니다.</li>
-            </ul>
-          </section>
-        </aside>
-      </div>
-
-      <section class="card section"><CommentSection target-type="CASE" :target-id="id" title="방청석" /></section>
-    </template>
-    <div v-else-if="!error" class="skeleton" style="min-height: 300px" />
-  </div>
+                <div class="opinion-reactions">
+                  <button
+                    :disabled="busy || auth.member?.memberId === v.memberId"
+                    @click="likeVote(v, true)"
+                  >
+                    공감 {{ v.likeCount || 0 }}</button
+                  ><button
+                    :disabled="busy || auth.member?.memberId === v.memberId"
+                    @click="likeVote(v, false)"
+                  >
+                    다른 생각 {{ v.dislikeCount || 0 }}
+                  </button>
+                </div>
+              </article>
+            </section>
+          </aside>
+        </div>
+        <section class="card section">
+          <CommentSection
+            target-type="CASE"
+            :target-id="id"
+            title="방청석 이야기"
+          />
+        </section>
+        <ReportDialog
+          v-model="reportOpen"
+          target-type="CASE"
+          :target-id="id"
+          @submitted="notice = '신고가 접수되었습니다.'"
+        /> </template></AsyncState
+  ></PageLayout>
 </template>
-
 <style scoped>
-.court-head { display: flex; flex-direction: column; gap: 14px; border-top: 6px double var(--brown); }
-.court-head h1 { font-size: 1.9rem; margin-top: 4px; }
-.stepper { margin: 6px 0 2px; }
-.summary { color: var(--ink-2); }
-.parties { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
-.party { border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; }
-.party { transition: transform var(--mid) var(--ease); }
-.party b { font-size: 1.05rem; }
-.vs { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-family: var(--serif); font-weight: 900; font-size: 0.9rem; color: #fff; background: var(--ink); animation: pop 0.6s var(--ease-back) 0.35s both; }
-.layout { display: grid; grid-template-columns: 1fr 360px; gap: 20px; margin-top: 20px; align-items: start; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-.stmt, .arg { border-radius: 10px; padding: 12px 14px; }
-.stmt ul { margin: 8px 0 0; padding-left: 18px; font-size: 0.92rem; }
-.progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 10px 0 4px; }
-.progress span { height: 6px; border-radius: 3px; background: var(--paper-2); }
-.progress span.on { background: var(--brown); }
-.round { padding-top: 16px; margin-top: 16px; border-top: 1px dashed var(--line); }
-.round h3 { display: flex; align-items: center; gap: 8px; }
-.round-no { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--brown); color: #fff; font-size: 0.8rem; }
-.round.future h3 { color: var(--muted); }
-.round.future .round-no { background: var(--paper-3); }
-.arg { transition: transform var(--mid) var(--ease), box-shadow var(--mid) var(--ease); }
-.arg:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-.summary-lines { margin: 6px 0; padding-left: 18px; font-size: 0.93rem; }
-details p { margin-top: 6px; }
-.party-actions { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-.vote-card { position: relative; }
-.vote-card.open { border-color: var(--seal-soft); box-shadow: 0 0 0 3px var(--seal-soft), var(--shadow); }
-.vote-card h2 { margin-bottom: 2px; }
-.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-.choice { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid var(--line); border-radius: 12px; padding: 12px 4px 10px; text-align: center; cursor: pointer; background: #fff;
-  transition: border-color var(--fast) ease, background var(--fast) ease, transform var(--mid) var(--ease-back), box-shadow var(--fast) ease; }
-.choice:hover { border-color: var(--ink-2); transform: translateY(-2px); }
-.choice:focus-within { box-shadow: 0 0 0 3px rgba(58, 110, 165, 0.25); }
-.choice input { position: absolute; opacity: 0; pointer-events: none; }
-.choice .mark { font-size: 1rem; color: var(--muted); transition: transform var(--mid) var(--ease-back), color var(--fast) ease; }
-.choice b { font-size: 0.95rem; }
-.choice .hint { font-size: 0.72rem; color: var(--muted); }
-.choice.on { transform: translateY(-2px) scale(1.03); }
-.choice.on .mark { transform: scale(1.35); }
-.choice.P.on { border-color: var(--p); background: var(--p-soft); color: var(--p); }
-.choice.D.on { border-color: var(--d); background: var(--d-soft); color: var(--d); }
-.choice.SETTLE.on { border-color: var(--ink-2); background: var(--s-soft); }
-.choice.on .mark, .choice.on .hint { color: inherit; }
-.voted { position: relative; text-align: center; padding: 18px 8px 8px; margin-top: 10px; border-radius: 12px; background: var(--paper); border: 1px dashed var(--line); }
-.voted .stamp { position: absolute; top: -10px; right: 10px; font-size: 0.85rem; padding: 4px 10px; }
-.voted .stamp.still { animation: none; }
-.voted-choice { font-family: var(--serif); font-size: 1.5rem; font-weight: 900; margin: 2px 0 6px; }
-.voted-opinion { color: var(--ink-2); }
-.op { animation: rise var(--slow) var(--ease) both; animation-delay: calc(var(--i) * 60ms + 200ms); }
-.opinions { list-style: none; margin: 10px 0 0; padding: 0; max-height: 520px; overflow-y: auto; }
-.opinions li { padding: 10px 0; border-bottom: 1px solid var(--line); }
-@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-.closed { margin-top: 10px; padding: 14px; text-align: center; border-radius: 12px; background: var(--paper); border: 1px dashed var(--line); font-weight: 650; }
-@media (max-width: 560px) { .two { grid-template-columns: 1fr; } .parties { gap: 8px; } .party { padding: 10px; } .party b { font-size: 0.95rem; } .vs { width: 36px; height: 36px; font-size: 0.75rem; } .court-head h1 { font-size: 1.45rem; } }
+.court-intro {
+  background:
+    linear-gradient(90deg, #20342bf2, #20342bd9),
+    url("/images/courtroom-hero.png") center 45% / cover;
+  color: #fafbf5;
+  border-radius: 7px;
+  padding: 32px 40px;
+}
+.court-meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.court-meta .eyebrow {
+  color: #c7cbb5;
+}
+.court-case-no {
+  margin-left: auto;
+  color: #c2c9b9;
+  font-size: 0.72rem;
+}
+.court-intro h1 {
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 27px 0 17px;
+  letter-spacing: -0.04em;
+}
+.court-summary {
+  font-size: 1.05rem;
+  color: #e0e4d8;
+  max-width: 800px;
+  line-height: 1.85;
+}
+.court-caption {
+  display: flex;
+  gap: 20px;
+  font-size: 0.7rem;
+  color: #b8c1b0;
+  margin-top: 24px;
+}
+.court-stepper {
+  margin-top: 26px;
+  padding: 24px 18px 0;
+  border-top: 1px solid #ffffff26;
+}
+.court-stepper :deep(.label) {
+  color: #c5cdbd;
+}
+.court-stepper :deep(.now .label) {
+  color: white;
+}
+.court-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.court-toolbar > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.court-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 28px;
+  align-items: start;
+}
+.court-records {
+  min-width: 0;
+}
+.record-section {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 24px;
+  padding: 28px;
+}
+.record-section-head {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin-bottom: 24px;
+}
+.record-section-head > span:first-child {
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 1.4rem;
+}
+.record-section-head h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-family: var(--serif);
+}
+.record-section-head p {
+  font-size: 0.92rem;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.round-count {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.statement-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+}
+.side-record-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.side-initial {
+  background: var(--metal-surface);
+  color: var(--green);
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: var(--serif);
+}
+.side-D .side-initial {
+  background: var(--metal-surface);
+  color: var(--ink-2);
+}
+.side-record-heading h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.side-record-heading p {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.side-record-heading .badge {
+  font-size: 0.78rem;
+  margin-left: auto;
+}
+.statement-lines {
+  padding-left: 18px;
+  font-size: 1rem;
+  line-height: 1.9;
+}
+.statement-lines li + li {
+  margin-top: 8px;
+}
+.record-pending {
+  font-size: 0.95rem;
+  color: var(--muted);
+  padding: 20px 0;
+}
+.argument-round {
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+}
+.argument-round > header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 18px;
+}
+.argument-round > header > span:first-child {
+  color: var(--green);
+  font-size: 0.75rem;
+}
+.argument-round > header h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.argument-round > header .badge {
+  margin-left: auto;
+}
+.argument-round.pending {
+  padding-bottom: 4px;
+}
+.argument-round.pending h3 {
+  color: var(--muted);
+}
+.argument-body h4 {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--green);
+}
+.argument-body ul {
+  padding-left: 17px;
+  font-size: 1rem;
+  line-height: 1.9;
+}
+.argument-body details {
+  font-size: 0.95rem;
+  line-height: 1.9;
+  color: var(--ink-2);
+}
+.argument-body summary {
+  cursor: pointer;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.party-actions {
+  background: var(--paper);
+  border-radius: 4px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+.record-reactions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.record-reactions > span {
+  margin-right: auto;
+}
+.jury-card {
+  background: var(--metal-surface);
+  border: 1px solid var(--metal-line);
+  border-radius: 6px;
+  padding: 27px 24px;
+}
+.jury-card .eyebrow {
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+.jury-card h2 {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  margin: 13px 0;
+}
+.jury-description {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.vote-deadline {
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 15px;
+}
+.vote-form {
+  margin-top: 23px;
+  display: grid;
+  gap: 15px;
+}
+.vote-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.vote-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffffa8;
+  border: 1px solid var(--metal-line);
+  border-radius: 4px;
+  padding: 12px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.vote-choice.selected {
+  background: #fff;
+  border-color: var(--green);
+}
+.vote-choice svg {
+  margin-left: auto;
+}
+.vote-choice input {
+  accent-color: var(--green);
+}
+.jury-footnote {
+  font-size: 0.65rem;
+  color: var(--muted);
+  text-align: center;
+}
+.jury-wait {
+  display: grid;
+  gap: 13px;
+  padding-top: 26px;
+  margin-top: 24px;
+  border-top: 1px solid var(--metal-line);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.my-vote {
+  display: grid;
+  gap: 8px;
+  padding: 23px 0 0;
+  font-size: 0.78rem;
+}
+.my-vote strong {
+  font-size: 1.3rem;
+  font-family: var(--serif);
+}
+.opinions-panel {
+  padding: 26px 5px;
+}
+.opinions-panel h3 {
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+.opinions-panel h3 span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  margin-left: 5px;
+}
+.jury-opinion {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+.jury-opinion > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 9px;
+}
+.opinion-reactions {
+  justify-content: flex-start !important;
+}
+.opinion-reactions button {
+  font-size: 0.66rem;
+  color: var(--muted);
+  border: 0;
+  background: none;
+  padding: 4px 0;
+}
+.opinion-reactions button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 1000px) {
+  .court-grid {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 20px;
+  }
+  .record-section {
+    padding: 22px;
+  }
+  .statement-columns {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+@media (max-width: 760px) {
+  .court-grid {
+    grid-template-columns: 1fr;
+  }
+  .court-intro {
+    padding: 25px 21px;
+  }
+  .court-intro h1 {
+    font-size: 1.55rem;
+  }
+  .court-meta {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .court-meta .eyebrow {
+    width: 100%;
+  }
+  .court-case-no {
+    margin-left: 0;
+  }
+  .court-caption {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .court-stepper {
+    padding-inline: 0;
+  }
+  .court-toolbar {
+    align-items: flex-start;
+  }
+  .court-toolbar > span {
+    padding-top: 8px;
+  }
+  .court-aside {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .record-reactions > span {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+}
 </style>

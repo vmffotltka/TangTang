@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+(node:75176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/consultation.spec.js:4:1 › standalone consultation starts privately, resumes by PIN and keeps finished history (3.9s)
+  ✓  2 tests/live-access.spec.js:82:1 › real API: sample courtroom and responsive metallic hero (2.5s)
+
+  2 passed (7.2s)

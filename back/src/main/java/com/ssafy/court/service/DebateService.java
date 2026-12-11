@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.court.agent.LawyerAgent;
 import com.ssafy.court.common.ApiException;
@@ -33,6 +35,7 @@ public class DebateService {
 	private final StatementDao statementDao;
 	private final ArgumentDao argumentDao;
 	private final LawyerAgent lawyerAgent;
+	private final TransactionTemplate transactions;
 
 	@Value("${court.trial.vote-hours:24}")
 	private int voteHours;
@@ -77,7 +80,13 @@ public class DebateService {
 				a.setContent(draft.content());
 				a.setSummary(draft.summary());
 				a.setInstruction(instruction);
-				argumentDao.upsert(a);
+				Boolean saved = transactions.execute(tx -> {
+					TrialCase current = caseDao.lockById(caseId);
+					if (current == null || !"ARGUING".equals(current.getStatus())) return false;
+					argumentDao.upsert(a);
+					return true;
+				});
+				if (!Boolean.TRUE.equals(saved)) return false;
 			}
 		} catch (RuntimeException e) {
 			caseDao.claimRound(caseId, round, round - 1); // 되돌려 다음 실행에서 재시도
@@ -91,7 +100,10 @@ public class DebateService {
 	}
 
 	/** 보충 지시 (F11) - 라운드 사이에 당사자가 1회 */
+	@Transactional
 	public void instruct(TrialCase c, String side, String instruction) {
+		c = caseDao.lockById(c.getCaseId());
+		if (c == null) throw ApiException.notFound("사건");
 		if (!"ARGUING".equals(c.getStatus()) || c.getCurrentRound() >= 3) throw ApiException.conflict("변론 공방 중에만 보충 지시를 할 수 있습니다.");
 		Statement s = statementDao.find(c.getCaseId(), side);
 		if (s == null || statementDao.saveInstruction(s.getStatementId(), instruction.strip()) == 0) {

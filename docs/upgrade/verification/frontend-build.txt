@@ -1,0 +1,2 @@
+npm run build
+PASS: Vite production build completed.

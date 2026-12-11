@@ -80,26 +80,14 @@ public class CaseService {
 		return caseDao.findById(caseId);
 	}
 
-	/**
-	 * 사건 취하 (F1304) - 원고(작성자) 또는 관리자가, 변론이 시작되기 전(FILED, CONSULTING)에만 지울 수 있습니다.
-	 * 변론이 시작되면 배심원 · 판결 기록이 생기므로 취하할 수 없습니다. 지운 사건은 목록 · 검색 · 초대 링크에서 사라집니다.
-	 */
-	@Transactional
-	public void withdraw(long caseId, AuthMember me) {
-		TrialCase c = requireOwnCase(caseId, me, "취하");
-		if (caseDao.deleteBeforeArgument(c.getCaseId()) == 0) throw ApiException.conflict("변론이 시작된 사건은 취하할 수 없습니다.");
-		caseDao.deleteReactions(caseId);
-		caseDao.deleteComments(caseId);
-		caseDao.deleteReports(caseId);
-	}
-
 	/** 선택 입력 항목: 비어 있으면 null 로 저장합니다. */
 	private static String optional(String value) {
 		return value == null || value.isBlank() ? null : TextSafety.mask(value.strip());
 	}
 
 	private TrialCase requireOwnCase(long caseId, AuthMember me, String action) {
-		TrialCase c = recordService.requireCase(caseId);
+		TrialCase c = recordService.lockPreparingCase(caseId);
+		if (c.isConsultationOnly()) throw ApiException.conflict("상담 기록은 사건 수정 대상이 아닙니다.");
 		boolean owner = c.getPlaintiffId() != null && c.getPlaintiffId() == me.memberId();
 		if (!owner && !me.isAdmin()) throw ApiException.forbidden("사건을 접수한 원고만 " + action + "할 수 있습니다.");
 		if (!List.of(CaseStatus.FILED.name(), CaseStatus.CONSULTING.name()).contains(c.getStatus())) {
@@ -109,6 +97,22 @@ public class CaseService {
 	}
 
 	/** 사건번호: 2026가소123 */
+	@Transactional
+	public TrialCase consult(AuthMember me, String title, String category, String summary) {
+		if (!CATEGORIES.contains(category)) throw ApiException.badRequest("상담 분야를 선택하세요.");
+		TrialCase c = new TrialCase();
+		c.setTitle(TextSafety.mask(title.strip()));
+		c.setCategory(category);
+		c.setSummary(TextSafety.mask(summary.strip()));
+		c.setType("CONSULT");
+		c.setStatus(CaseStatus.CONSULTING.name());
+		c.setPlaintiffId(me.memberId());
+		// No invitation or deadline: a private consultation never starts a trial automatically.
+		caseDao.insert(c);
+		caseDao.updateCaseNo(c.getCaseId(), "상담" + LocalDateTime.now().getYear() + "-" + c.getCaseId());
+		return caseDao.findById(c.getCaseId());
+	}
+
 	public void assignCaseNo(TrialCase c) {
 		String no = LocalDateTime.now().getYear() + "가소" + c.getCaseId();
 		caseDao.updateCaseNo(c.getCaseId(), no);
@@ -117,13 +121,13 @@ public class CaseService {
 
 	public PageResult<TrialCase> list(String status, String category, String type, String q, String sort, int page, int size) {
 		size = Math.min(Math.max(size, 1), 50);
-		List<TrialCase> items = caseDao.search(status, category, type, q, null, sort, size, PageResult.offset(page, size));
-		return new PageResult<>(items, page, size, caseDao.count(status, category, type, q, null));
+		List<TrialCase> items = caseDao.search(status, category, "PUBLIC", q, null, sort, size, PageResult.offset(page, size));
+		return new PageResult<>(items, page, size, caseDao.count(status, category, "PUBLIC", q, null));
 	}
 
 	/** 법정(사건 상세) - 진술서는 확정된 것만, 당사자는 자기 진술서도 볼 수 있습니다. */
 	public Map<String, Object> detail(long caseId, AuthMember viewer) {
-		TrialCase c = recordService.requireCase(caseId);
+		TrialCase c = recordService.requireReadableCase(caseId, viewer);
 		Long viewerId = viewer == null ? null : viewer.memberId();
 		if (c.isBlinded() && (viewer == null || !viewer.isAdmin())) throw ApiException.forbidden("신고 처리로 가려진 사건입니다.");
 		caseDao.increaseView(caseId);

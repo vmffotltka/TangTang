@@ -17,7 +17,7 @@ public interface PrecedentDao {
 	@Select("""
 			SELECT c.case_id AS caseId, c.category, CONCAT_WS(' ', c.title, c.summary, vd.order_text, vd.reason) AS text
 			FROM trial_case c JOIN verdict vd ON vd.case_id = c.case_id AND vd.instance = 1
-			WHERE c.status = 'SENTENCED' AND c.blinded = 0""")
+			WHERE c.status = 'SENTENCED' AND c.blinded = 0 AND c.type = 'PUBLIC'""")
 	List<Map<String, Object>> findDocuments();
 
 	@Insert("""
@@ -37,7 +37,7 @@ public interface PrecedentDao {
 
 	/** 벡터를 만든 뒤 신고 등으로 가려진 사건은 판례로 인용하지 않도록 검색 때 다시 거릅니다. */
 	@Select("<script>SELECT pv.case_id AS caseId, pv.category, pv.tfidf_json AS json, pv.norm FROM precedent_vector pv"
-			+ " JOIN trial_case c ON c.case_id = pv.case_id AND c.blinded = 0"
+			+ " JOIN trial_case c ON c.case_id = pv.case_id AND c.blinded = 0 AND c.type = 'PUBLIC'"
 			+ "<if test='category != null and category != \"\"'> WHERE pv.category = #{category}</if></script>")
 	List<Map<String, Object>> findVectors(@Param("category") String category);
 

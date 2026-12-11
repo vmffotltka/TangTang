@@ -6,6 +6,8 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.ssafy.court.agent.ConsultAgent;
 import com.ssafy.court.agent.LawyerAgent;
@@ -51,7 +53,8 @@ public class StatementService {
 	/** AI 변호사가 상담 내용을 사실 · 주장 · 증거로 구조화한 초안 */
 	@Transactional
 	public Statement generate(long caseId, AuthMember me) {
-		TrialCase c = recordService.requireCase(caseId);
+		TrialCase c = recordService.lockPreparingCase(caseId);
+		requireTrial(c);
 		String side = requireSide(c, me);
 		Statement s = factSlotService.ensureStatement(caseId, side);
 		if (s.isConfirmed()) throw ApiException.conflict("이미 확정된 진술서입니다.");
@@ -62,7 +65,8 @@ public class StatementService {
 
 	@Transactional
 	public Statement update(long caseId, AuthMember me, List<StatementItem> items) {
-		TrialCase c = recordService.requireCase(caseId);
+		TrialCase c = recordService.lockPreparingCase(caseId);
+		requireTrial(c);
 		String side = requireSide(c, me);
 		Statement s = factSlotService.ensureStatement(caseId, side);
 		if (s.isConfirmed()) throw ApiException.conflict("이미 확정된 진술서입니다.");
@@ -77,8 +81,10 @@ public class StatementService {
 	}
 
 	/** 확정 - 양측 진술서가 모두 확정되면 변론 공방을 시작합니다. */
+	@Transactional
 	public Map<String, Object> confirm(long caseId, AuthMember me) {
-		TrialCase c = recordService.requireCase(caseId);
+		TrialCase c = recordService.lockPreparingCase(caseId);
+		requireTrial(c);
 		String side = requireSide(c, me);
 		Statement s = statementDao.find(caseId, side);
 		if (s == null || statementDao.findItems(s.getStatementId()).isEmpty()) throw ApiException.badRequest("진술서를 먼저 만들어 주세요.");
@@ -90,6 +96,8 @@ public class StatementService {
 	/** 국선변호인 배정 (배치) - 피고 측 진술서를 AI 국선변호인이 작성 · 확정하고 변론을 시작합니다. */
 	@Transactional
 	public void assignPublicDefender(TrialCase c) {
+		c = recordService.lockPreparingCase(c.getCaseId());
+		requireTrial(c);
 		Statement s = factSlotService.ensureStatement(c.getCaseId(), "D");
 		statementDao.markPublicDefender(s.getStatementId());
 		replaceItems(s, lawyerAgent.defenderStatement(c));
@@ -104,7 +112,9 @@ public class StatementService {
 		Statement d = statementDao.find(c.getCaseId(), "D");
 		if (p == null || d == null || !p.isConfirmed() || !d.isConfirmed()) return false;
 		if (caseDao.transition(c.getCaseId(), "CONSULTING", "ARGUING") == 0) return false;
-		debateService.startAsync(c.getCaseId());
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override public void afterCommit() { debateService.startAsync(c.getCaseId()); }
+		});
 		return true;
 	}
 
@@ -117,6 +127,10 @@ public class StatementService {
 			item.setOrderNo(order++);
 			statementDao.insertItem(item);
 		}
+	}
+
+	private static void requireTrial(TrialCase c) {
+		if (c.isConsultationOnly()) throw ApiException.conflict("상담 전용 기록은 재판이나 진술서 제출로 진행되지 않습니다.");
 	}
 
 	static String requireSide(TrialCase c, AuthMember me) {

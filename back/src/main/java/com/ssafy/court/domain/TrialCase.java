@@ -30,6 +30,11 @@ public class TrialCase {
 	private boolean blinded;
 	private LocalDateTime sentencedAt;
 	private LocalDateTime createdAt;
+	private LocalDateTime deletedAt;
+	private LocalDateTime closedAt;
+	private String closureRequestId;
+	private Long closureRequestedBy;
+	private LocalDateTime closureRequestedAt;
 
 	// 조회용
 	private String plaintiffNickname;
@@ -52,5 +57,17 @@ public class TrialCase {
 
 	public boolean isPublicCase() {
 		return "PUBLIC".equals(type);
+	}
+
+	public boolean isConsultationOnly() {
+		return "CONSULT".equals(type);
+	}
+
+	public boolean isEnded() {
+		return "CLOSED".equals(status) || "DELETED".equals(status);
+	}
+
+	public boolean isFinished() {
+		return isEnded() || "SENTENCED".equals(status);
 	}
 }
