@@ -3,6 +3,7 @@ import { onMounted, onBeforeUnmount, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppHeader from "@/components/AppHeader.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
+import BrandWordmark from "@/components/BrandWordmark.vue";
 import { useAuthStore } from "@/stores/auth";
 const auth = useAuthStore(),
   router = useRouter(),
@@ -56,9 +57,11 @@ onBeforeUnmount(() => {
   <footer class="site-footer">
     <div class="container footer-top">
       <div class="footer-brand">
-        <div><AppIcon name="scale" :size="24" /><strong>탕탕</strong></div>
+        <div>
+          <AppIcon name="scale" :size="24" /><strong><BrandWordmark /></strong>
+        </div>
         <p>AI가 여는 법정.</p>
-        <span>AI 변호사와 함께 준비하는 일상의 재판</span>
+        <span>AI와 함께 준비하는 변론과 판결</span>
       </div>
       <div class="footer-links">
         <div>
@@ -105,7 +108,7 @@ onBeforeUnmount(() => {
 }
 .site-footer {
   border-top: 1px solid var(--line);
-  background: #f0f1e9;
+  background: var(--metal-surface);
   padding: 48px 0 22px;
 }
 .footer-top {
@@ -153,7 +156,7 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   gap: 14px;
-  border-top: 1px solid #dce1d5;
+  border-top: 1px solid var(--metal-line);
   padding-top: 20px;
   margin-top: 40px;
   font-size: 0.66rem;

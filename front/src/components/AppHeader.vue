@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import AppIcon from "./ui/AppIcon.vue";
 import AppButton from "./ui/AppButton.vue";
+import BrandWordmark from "./BrandWordmark.vue";
 const auth = useAuthStore(),
   route = useRoute(),
   router = useRouter();
@@ -56,7 +57,9 @@ async function logout() {
       <RouterLink to="/" class="brand" aria-label="탕탕 홈"
         ><span class="brand-symbol"><AppIcon name="scale" :size="25" /></span
         ><span class="brand-name"
-          >탕탕<span>AI 분쟁 재판소</span></span
+          ><BrandWordmark :inverse="transparent" /><small
+            >AI 분쟁 재판소</small
+          ></span
         ></RouterLink
       >
       <nav class="desktop-nav" aria-label="주 메뉴">
@@ -81,12 +84,8 @@ async function logout() {
           >
             <AppIcon name="logout" :size="17" /></button></template
         ><RouterLink v-else to="/enter" class="account-link"
-          >내 재판 입장</RouterLink
-        ><AppButton
-          to="/cases/new"
-          :variant="transparent ? 'on-dark' : 'primary'"
-          size="sm"
-          class="header-new"
+          >재판 이어가기</RouterLink
+        ><AppButton to="/cases/new" variant="metal" size="sm" class="header-new"
           >새 재판 열기<AppIcon name="plus" :size="14" /></AppButton
         ><button
           class="icon-button mobile-menu"
@@ -121,7 +120,7 @@ async function logout() {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: #f7f7f2f5;
+  background: #f4f6f4f5;
   border-bottom: 1px solid var(--line);
   transition:
     background 0.25s,
@@ -154,13 +153,17 @@ async function logout() {
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid #7f8f7740;
+  border: 1px solid var(--metal-line);
   border-radius: 50%;
   color: var(--brown);
+  background: var(--metal-silver);
+  box-shadow: var(--metal-inset);
 }
 .transparent .brand-symbol {
-  border-color: #ffffff45;
-  color: var(--gold-2);
+  border-color: #c8d5cc66;
+  color: #e0e8e2;
+  background: #ffffff08;
+  box-shadow: inset 0 1px 0 #ffffff20;
 }
 .brand-name {
   display: flex;
@@ -171,7 +174,7 @@ async function logout() {
   font-weight: 700;
   letter-spacing: 0.02em;
 }
-.brand-name span {
+.brand-name small {
   margin-top: 6px;
   font-family: var(--sans);
   font-size: 0.58rem;
@@ -280,7 +283,7 @@ async function logout() {
   .brand-name {
     font-size: 1.35rem;
   }
-  .brand-name span {
+  .brand-name small {
     font-size: 0.53rem;
   }
 }
