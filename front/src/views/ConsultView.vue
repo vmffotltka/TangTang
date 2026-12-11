@@ -9,6 +9,7 @@ import AppButton from "@/components/ui/AppButton.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 import CaseNavigation from "@/components/CaseNavigation.vue";
+import CounselBasis from "@/components/CounselBasis.vue";
 const router = useRouter(),
   id = useRoute().params.id;
 const data = ref(null),
@@ -139,13 +140,13 @@ onBeforeUnmount(() => controller?.abort());
               <AppIcon name="scale" :size="42" /><span>COUNSEL</span>
             </div>
             <p class="eyebrow">YOUR AI COUNSEL</p>
-            <h2 class="profile-title">나의 변호사</h2>
+            <h2 class="profile-title">AI 변호사</h2>
             <p class="counsel-side">{{ SIDE[data.side] }} 측 AI 변호사</p>
             <div class="profile-rule" />
             <h2>{{ data.case.title }}</h2>
             <p class="case-no">{{ data.case.caseNo }}</p>
             <p class="privacy-note">
-              <AppIcon name="lock" :size="15" />나와 담당 변호사의 상담 공간
+              <AppIcon name="lock" :size="15" />나와 AI 변호사의 비공개 상담
             </p>
             <RouterLink :to="`/cases/${id}/room`" class="text-link"
               ><AppIcon name="back" :size="14" />사건 대기실</RouterLink
@@ -155,13 +156,14 @@ onBeforeUnmount(() => controller?.abort());
             <header class="chat-header">
               <div>
                 <span class="presence-dot" />
-                <h1>변호사 상담실</h1>
+                <h1>AI 변호사 상담실</h1>
                 <span class="chat-sub">{{
-                  open ? "이야기를 들려주세요" : "상담 기록"
+                  open ? "변론 준비" : "상담 기록"
                 }}</span>
               </div>
               <span class="badge outline">개인 상담</span>
             </header>
+            <CounselBasis class="chat-basis" />
             <div
               ref="box"
               class="chat-messages"
@@ -173,10 +175,10 @@ onBeforeUnmount(() => controller?.abort());
                 <span class="welcome-mark"
                   ><AppIcon name="chat" :size="26"
                 /></span>
-                <h2>어떤 일이 있었나요?</h2>
+                <h2>사건의 쟁점부터 살펴보겠습니다.</h2>
                 <p>
-                  언제, 누구와, 어떤 일이 있었는지<br />편하게 이야기해주세요.
-                  함께 정리하겠습니다.
+                  사건이 발생한 경위와 확인할 자료를 알려주세요.<br />AI
+                  변호사가 사실관계와 주장을 정리합니다.
                 </p>
                 <div class="starter-list">
                   <button
@@ -243,7 +245,7 @@ onBeforeUnmount(() => controller?.abort());
                   rows="2"
                   maxlength="1000"
                   aria-label="상담 메시지"
-                  placeholder="변호사에게 이야기를 들려주세요…"
+                  placeholder="AI 변호사에게 사건 경위를 알려주세요…"
                   :disabled="streaming"
                   @keydown.enter.exact="handleEnter"
                 /><AppButton
@@ -299,7 +301,7 @@ onBeforeUnmount(() => controller?.abort());
               </li>
             </ul>
             <div class="draft-panel">
-              <h3>이야기를 진술서로</h3>
+              <h3>상담 내용을 진술서로</h3>
               <p>
                 정리된 내용으로 초안을 만듭니다. 제출 전 직접 확인하고 수정할 수
                 있어요.
@@ -336,10 +338,11 @@ onBeforeUnmount(() => controller?.abort());
   gap: 12px;
   width: 100%;
   aspect-ratio: 1.13;
-  background: linear-gradient(145deg, #e0e7d7, #f1f1e8);
-  border: 1px solid #dbe2d3;
+  background: var(--metal-grain), var(--metal-dark);
+  border: 1px solid #607967;
   border-radius: 8px;
-  color: #81916e;
+  color: #d3dfd6;
+  box-shadow: inset 0 1px 0 #e7eee45c;
   margin-bottom: 25px;
 }
 .counsel-portrait span {
@@ -348,7 +351,7 @@ onBeforeUnmount(() => controller?.abort());
 }
 .counsel-profile .eyebrow {
   font-size: 0.55rem;
-  color: #879575;
+  color: var(--ink-2);
 }
 .counsel-profile .profile-title {
   font-size: 1.4rem;
@@ -379,7 +382,7 @@ onBeforeUnmount(() => controller?.abort());
   gap: 7px;
   align-items: center;
   font-size: 0.65rem;
-  color: #88957d;
+  color: var(--muted);
   margin: 25px 0;
 }
 .counsel-profile .text-link {
@@ -397,12 +400,20 @@ onBeforeUnmount(() => controller?.abort());
   min-height: 480px;
 }
 .chat-header {
+  background: var(--metal-surface);
   padding: 19px 22px;
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.chat-basis {
+  padding: 12px 22px;
+  background: #f5f7f5;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  font-size: 0.68rem;
 }
 .chat-header > div {
   display: flex;
@@ -418,7 +429,7 @@ onBeforeUnmount(() => controller?.abort());
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #6c8c5d;
+  background: var(--green);
 }
 .chat-sub {
   font-size: 0.66rem;
@@ -444,8 +455,8 @@ onBeforeUnmount(() => controller?.abort());
   place-items: center;
   width: 55px;
   height: 55px;
-  background: #f0f3e9;
-  color: #8a9b78;
+  background: var(--metal-silver);
+  color: var(--brown);
   border-radius: 50%;
   margin: 0 auto 19px;
 }
@@ -472,7 +483,7 @@ onBeforeUnmount(() => controller?.abort());
   justify-content: space-between;
   gap: 10px;
   text-align: left;
-  background: #f9faf6;
+  background: var(--metal-surface);
   border: 1px solid var(--line);
   border-radius: 7px;
   padding: 12px 14px;
@@ -480,7 +491,7 @@ onBeforeUnmount(() => controller?.abort());
   color: var(--ink-2);
 }
 .starter-list button:hover {
-  border-color: #aab8a1;
+  border-color: var(--metal-line);
 }
 .chat-message {
   display: flex;
@@ -495,8 +506,8 @@ onBeforeUnmount(() => controller?.abort());
   width: 29px;
   height: 29px;
   border-radius: 50%;
-  background: #edf1e7;
-  color: #798e6b;
+  background: var(--metal-silver);
+  color: var(--brown);
   margin-top: 22px;
 }
 .message-author {
@@ -507,7 +518,7 @@ onBeforeUnmount(() => controller?.abort());
 }
 .message-text {
   border-radius: 0 9px 9px;
-  background: #f4f6f0;
+  background: var(--metal-surface);
   padding: 14px 17px;
   font-size: 0.84rem;
   line-height: 1.95;
@@ -520,8 +531,8 @@ onBeforeUnmount(() => controller?.abort());
   text-align: right;
 }
 .from-me .message-text {
-  background: #2f473c;
-  color: #f2f4ee;
+  background: var(--metal-dark);
+  color: #f0f5f2;
   border-radius: 9px 0 9px 9px;
 }
 .incomplete-label {
@@ -533,16 +544,16 @@ onBeforeUnmount(() => controller?.abort());
   padding: 17px 20px 12px;
 }
 .composer-input {
-  border: 1px solid #dbe2d3;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 10px;
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  background: #fcfdf9;
+  background: #fff;
 }
 .composer-input:focus-within {
-  border-color: #98aa8e;
+  border-color: var(--metal-line);
 }
 .composer-input textarea {
   flex: 1;
@@ -565,7 +576,7 @@ onBeforeUnmount(() => controller?.abort());
   display: flex;
   justify-content: space-between;
   font-size: 0.6rem;
-  color: #9aa28f;
+  color: var(--muted);
   margin-top: 7px;
 }
 .chat-error {
@@ -589,7 +600,7 @@ onBeforeUnmount(() => controller?.abort());
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #fbfcf7;
+  background: var(--metal-surface);
 }
 .notes-heading {
   display: flex;
@@ -603,7 +614,7 @@ onBeforeUnmount(() => controller?.abort());
 }
 .notes-heading > span {
   font-size: 0.69rem;
-  color: #8b977e;
+  color: var(--muted);
 }
 .notes-description {
   font-size: 0.71rem;
@@ -613,13 +624,13 @@ onBeforeUnmount(() => controller?.abort());
 .notes-progress {
   height: 3px;
   border-radius: 3px;
-  background: #e5eadb;
+  background: var(--paper-3);
   margin: 18px 0;
 }
 .notes-progress > span {
   display: block;
   height: 100%;
-  background: #8ca078;
+  background: var(--metal-dark);
   border-radius: 3px;
   transition: width 0.4s;
 }
@@ -639,7 +650,7 @@ onBeforeUnmount(() => controller?.abort());
   width: 15px;
   height: 15px;
   margin-top: 3px;
-  border: 1px solid #cbd6be;
+  border: 1px solid var(--metal-line);
   border-radius: 50%;
   flex: none;
   display: grid;
@@ -647,15 +658,15 @@ onBeforeUnmount(() => controller?.abort());
   color: white;
 }
 .complete .fact-check {
-  background: #8ca078;
-  border-color: #8ca078;
+  background: var(--metal-dark);
+  border-color: var(--brown);
 }
 .fact-list h3 {
   font-size: 0.76rem;
   font-weight: 550;
 }
 .fact-list p {
-  color: #98a08f;
+  color: var(--muted);
   font-size: 0.7rem;
   line-height: 1.8;
   margin-top: 5px;
@@ -686,13 +697,13 @@ onBeforeUnmount(() => controller?.abort());
   display: flex;
   gap: 5px;
   padding: 14px 17px;
-  background: #f4f6f0;
+  background: var(--metal-surface);
   border-radius: 8px;
 }
 .typing-dots i {
   width: 5px;
   height: 5px;
-  background: #a0ad95;
+  background: var(--brown);
   border-radius: 50%;
   animation: pulse 1.1s infinite;
 }

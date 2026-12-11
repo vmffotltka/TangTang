@@ -158,7 +158,9 @@ test("invite joins without email and accepted invite links to number entry", asy
   await expect(page.getByLabel("이메일")).toHaveCount(0);
   await page.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
   await page.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
-  await page.getByRole("button", { name: "참여하고 내 변호사 만나기" }).click();
+  await page
+    .getByRole("button", { name: "참여하고 AI 변호사 선임하기" })
+    .click();
   await expect(page).toHaveURL("/cases/201/room");
   expect(state.accepted).toBeTruthy();
   await page.goto("/invite/test-invite");

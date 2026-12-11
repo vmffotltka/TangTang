@@ -122,7 +122,7 @@ onMounted(load);
               :loading="busy"
               :disabled="!valid"
               trailing="arrow"
-              >참여하고 내 변호사 만나기</AppButton
+              >참여하고 AI 변호사 선임하기</AppButton
             >
           </form>
           <RouterLink to="/" class="later">지금은 돌아가기</RouterLink>

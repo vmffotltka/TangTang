@@ -12,6 +12,7 @@ import StatusBadge from "@/components/StatusBadge.vue";
 import CaseNavigation from "@/components/CaseNavigation.vue";
 import TrialStepper from "@/components/TrialStepper.vue";
 import AccessReceipt from "@/components/AccessReceipt.vue";
+import CounselBasis from "@/components/CounselBasis.vue";
 const id = useRoute().params.id,
   data = ref(null),
   loading = ref(true),
@@ -72,11 +73,11 @@ onBeforeUnmount(() => clearInterval(timer));
         <AccessReceipt :case-id="id" />
         <div class="lobby-banner">
           <div>
-            <p class="eyebrow">YOUR CASE, YOUR COUNSEL</p>
+            <p class="eyebrow">AI COUNSEL</p>
             <h2>
               {{
                 preparing
-                  ? "각자의 이야기를 준비하는 시간."
+                  ? "AI 변호사와, 변론을 준비하다."
                   : c.status === "SENTENCED"
                     ? "재판이 마무리되었습니다."
                     : "재판이 진행되고 있습니다."
@@ -85,17 +86,17 @@ onBeforeUnmount(() => clearInterval(timer));
             <p>
               {{
                 preparing
-                  ? "담당 변호사와 상황을 정리하고 진술서를 제출해주세요."
+                  ? "AI 변호사가 사건의 쟁점을 정리하고 진술서 작성을 돕습니다."
                   : "지금까지의 변론과 현재 진행 상황을 확인하세요."
               }}
             </p>
             <AppButton
               v-if="preparing"
               :to="`/cases/${id}/${mine?.confirmed ? 'statement' : 'consult'}`"
-              variant="light"
+              variant="metal"
               trailing="arrow"
               >{{
-                mine?.confirmed ? "제출한 진술서 보기" : "내 변호사와 상담하기"
+                mine?.confirmed ? "제출한 진술서 보기" : "AI 변호사 선임하기"
               }}</AppButton><AppButton
               v-else
               :to="
@@ -103,7 +104,7 @@ onBeforeUnmount(() => clearInterval(timer));
                   ? `/cases/${id}/verdict`
                   : `/cases/${id}`
               "
-              variant="light"
+              variant="metal"
               trailing="arrow"
               >{{
                 c.status === "SENTENCED" ? "판결문 보기" : "법정 입장하기"
@@ -111,6 +112,7 @@ onBeforeUnmount(() => clearInterval(timer));
             >
           </div>
         </div>
+        <CounselBasis v-if="preparing" class="lobby-basis" />
         <div class="card lobby-progress">
           <TrialStepper :status="c.status" />
         </div>
@@ -157,7 +159,7 @@ onBeforeUnmount(() => clearInterval(timer));
               <AppIcon name="people" :size="22" />
             </div>
             <p class="muted small">
-              초대 링크를 전달해주세요. 상대방도 자신의 AI 변호사와 이야기를
+              초대 링크를 전달해주세요. 상대방도 자신의 AI 변호사와 변론을
               준비합니다.
             </p>
             <label class="invite-field"
@@ -208,10 +210,14 @@ onBeforeUnmount(() => clearInterval(timer));
 .lobby-banner {
   position: relative;
   background:
-    linear-gradient(90deg, #172c20ee, #18241c66),
+    linear-gradient(90deg, #102e22f2, #173c2cd4 42%, #182b2080),
     url("/images/courtroom-hero.png") center 47% / cover;
   color: white;
-  border-radius: 10px;
+  border: 1px solid #546e5c;
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 1px 0 #dce7df45,
+    0 8px 24px #142b2310;
   padding: 40px;
   overflow: hidden;
 }
@@ -219,22 +225,36 @@ onBeforeUnmount(() => clearInterval(timer));
   position: relative;
 }
 .lobby-banner .eyebrow {
-  color: #c3b590;
+  color: #c5d3ca;
   font-size: 0.6rem;
 }
 .lobby-banner h2 {
   font-family: var(--serif);
   font-size: 1.8rem;
   font-weight: 500;
+  color: #e3ebe5;
+  background: linear-gradient(130deg, #f9fcfa 10%, #c1d1c6 60%, #ecf3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .lobby-banner p:not(.eyebrow) {
   font-size: 0.85rem;
-  color: #ffffffab;
+  color: #d0dbd3;
   margin: 12px 0 24px;
+}
+.lobby-basis {
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 28px;
 }
 .lobby-progress {
   margin-top: 20px;
   padding: 26px;
+  background: var(--metal-grain), var(--metal-surface);
+  border-color: var(--metal-line);
+  box-shadow: var(--metal-inset);
 }
 .participant {
   display: flex;
@@ -291,6 +311,10 @@ onBeforeUnmount(() => clearInterval(timer));
   }
   .lobby-progress {
     padding: 22px 12px;
+  }
+  .lobby-basis {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
   .participant .badge {
     font-size: 0.62rem;

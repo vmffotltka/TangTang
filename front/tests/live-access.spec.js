@@ -39,7 +39,7 @@ test("real API: email-free creation, separate invite identity, fresh-browser ree
   await other.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
   await other.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
   await other
-    .getByRole("button", { name: "참여하고 내 변호사 만나기" })
+    .getByRole("button", { name: "참여하고 AI 변호사 선임하기" })
     .click();
   await expect(other).toHaveURL(new RegExp(room + "$"));
   await expect(other.locator(".access-receipt")).toContainText("피고");
