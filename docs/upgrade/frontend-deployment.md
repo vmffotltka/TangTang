@@ -1,5 +1,14 @@
 # 프런트 Vercel 배포와 GitLab CI/CD
 
+## 현재 배포
+
+- 공개 주소: **[https://tangtang-court.vercel.app](https://tangtang-court.vercel.app)**
+- Vercel 프로젝트: `vvineey / tangtang-court` (Hobby)
+- 최초 배포: 2026-12-11, 프런트 코드 커밋 `34954e4`
+- 최초 배포 URL: [tangtang-court-l73556clm-vvineey.vercel.app](https://tangtang-court-l73556clm-vvineey.vercel.app)
+- 로컬에서 빌드 후 `--prebuilt --prod`로 프로덕션에 배포 완료.
+- GitLab 자동 배포는 아직 활성화하지 않았습니다. Runner와 CI/CD 변수 연결이 필요합니다.
+
 ## 배포 범위
 
 Vue/Vite 프런트만 Vercel에 배포합니다. Spring Boot, MySQL, GMS 호출은 백엔드에 남습니다. SSAFY의 자체 GitLab 저장소를 그대로 사용하며 GitHub 미러는 필요하지 않습니다.
@@ -22,7 +31,7 @@ Vue/Vite 프런트만 Vercel에 배포합니다. Spring Boot, MySQL, GMS 호출�
 ```bash
 cd front
 npx vercel@69.0.0 login
-npx vercel@69.0.0 link
+npx vercel@69.0.0 link --yes --project tangtang-court --scope vvineey
 npx vercel@69.0.0 pull --yes --environment=production
 npx vercel@69.0.0 build --prod
 npx vercel@69.0.0 deploy --prebuilt --prod
@@ -61,21 +70,24 @@ GitLab **Settings → CI/CD → Variables**에 다음 값을 등록해야 배포
 
 1. Vercel 프로젝트의 Production 환경 변수에 `VITE_API_BASE_URL=https://실제-백엔드-호스트/api`를 설정합니다. `/api`까지 포함하며 HTTPS 주소를 사용합니다.
 2. Spring Boot의 `CORS_ORIGINS`에 실제 Vercel 프런트 주소를 등록합니다.
-3. GitLab `master`에서 파이프라인을 다시 실행합니다. Vite 환경 변수는 빌드할 때 적용됩니다.
+3. 위 CLI 명령의 `pull` → `build --prod` → `deploy --prebuilt --prod`로 다시 배포합니다. CI 연결 이후에는 GitLab `master` 파이프라인으로 실행할 수 있습니다. Vite 환경 변수는 빌드할 때 적용됩니다.
 4. 재판 생성·번호/PIN 재입장·상담 SSE를 실제 배포 주소에서 확인합니다.
 
 REST와 상담 SSE는 동일한 `VITE_API_BASE_URL`을 사용합니다. 변수를 생략하면 로컬 개발과 같이 `/api`를 사용합니다. Vercel의 준비 안내 경로는 별도 백엔드 주소로 나가는 요청에는 영향을 주지 않습니다.
 
 `VITE_` 값은 브라우저에서 볼 수 있습니다. GMS 키, DB 비밀번호와 Vercel 토큰을 이 변수에 넣지 않습니다.
 
-## 배포 준비 검증 (2026-12-11)
+## 검증 (2026-12-11)
 
 - 프로덕션 빌드와 Prettier 확인 통과.
 - 기존 브라우저 계약 테스트 15개 통과. 실제 DB 변경 없이 테스트 응답으로 확인.
 - 별도 API 도메인을 설정한 브라우저에서 REST 4건과 상담 SSE 1건이 같은 API 주소를 사용하고 응답을 표시하는 것 확인. 주소 끝의 `/`도 정상 처리.
 - GitLab CI Lint: `valid: true`, 오류·경고 없음.
 - Vercel 공식 JSON 스키마의 설정 값 검증 통과.
-- 실제 Vercel 배포와 GitLab Runner 실행은 계정 연결·Runner 등록 이후 확인해야 함. 위 결과는 배포 성공 기록이 아님.
+- Vercel 프로덕션 배포 완료. 로그인하지 않은 요청으로 `/`, `/cases`, `/cases/new`, `/consultations/new`, `/enter`에서 HTTP 200과 SPA 진입 파일 확인.
+- `/api/cases` GET과 `/api/access/cases` POST 모두 HTTP 503, JSON 준비 안내, `Cache-Control: no-store` 확인.
+- 공개 배포 주소를 Chrome에서 열어 법정 배경·저울·글꼴 표시, 상담 페이지 이동과 새로고침 후 입력 화면 표시 확인.
+- GitLab Runner 작업과 자동 배포는 실행하지 않았습니다.
 
 ## 공식 문서
 
