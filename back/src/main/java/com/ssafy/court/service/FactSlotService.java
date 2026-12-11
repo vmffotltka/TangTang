@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.court.common.TextSafety;
 import com.ssafy.court.dao.StatementDao;
+import com.ssafy.court.dao.CaseDao;
+import com.ssafy.court.common.ApiException;
 import com.ssafy.court.domain.Statement;
 import com.ssafy.court.domain.StatementItem;
 
@@ -32,10 +34,13 @@ public class FactSlotService {
 	}
 
 	private final StatementDao statementDao;
+	private final CaseDao caseDao;
 
 	/** 진술서가 없으면 만들고 돌려줍니다. */
 	@Transactional
 	public Statement ensureStatement(long caseId, String side) {
+		var trial = caseDao.lockById(caseId);
+		if (trial == null || trial.isEnded()) throw ApiException.conflict("종료된 재판은 수정할 수 없습니다.");
 		Statement s = statementDao.find(caseId, side);
 		if (s == null) {
 			s = new Statement();
@@ -48,6 +53,8 @@ public class FactSlotService {
 
 	@Transactional
 	public String saveFact(long caseId, String side, String slot, String content) {
+		var trial = caseDao.lockById(caseId);
+		if (trial == null || trial.isFinished()) return "종료된 재판에는 상담 내용을 저장할 수 없습니다.";
 		String key = slot == null ? "" : slot.strip().toUpperCase();
 		if (!SLOTS.containsKey(key)) return "알 수 없는 슬롯입니다. WHEN, WHO, WHAT, QUOTE, WANT 중 하나를 쓰세요.";
 		if (content == null || content.isBlank()) return "내용이 비어 있습니다.";

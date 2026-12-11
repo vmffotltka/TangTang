@@ -79,7 +79,7 @@ public class CaseAccessService {
 
     public Map<String, Object> mine(AuthMember me) {
         CaseAccess access = accessDao.findByMember(me.memberId());
-        return access == null ? Map.of() : metadata(access);
+        return access == null || caseDao.findById(access.getCaseId()) == null ? Map.of() : metadata(access);
     }
 
     private Member guest(String side) {

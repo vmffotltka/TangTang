@@ -39,6 +39,14 @@ public class TrialRecordService {
 		return c;
 	}
 
+	/** Caller must own a transaction; serialize preparation writes against deletion and closure. */
+	public TrialCase lockPreparingCase(long caseId) {
+		TrialCase c = caseDao.lockById(caseId);
+		if (c == null) throw ApiException.notFound("사건");
+		if (!List.of("FILED", "CONSULTING").contains(c.getStatus())) throw ApiException.conflict("상담·진술서 준비 단계가 끝난 재판입니다.");
+		return c;
+	}
+
 	/** All HTTP reads of party cases pass through this gate; agent-internal reads remain separate. */
 	public TrialCase requireReadableCase(long caseId, AuthMember viewer) {
 		TrialCase c = requireCase(caseId);
