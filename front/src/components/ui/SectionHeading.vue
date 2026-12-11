@@ -8,7 +8,7 @@ defineProps({
 });
 </script>
 <template>
-  <div class="section-heading">
+  <div v-reveal class="section-heading">
     <div>
       <h2>{{ title }}</h2>
       <p v-if="description">{{ description }}</p>

@@ -5,7 +5,8 @@ const reduced = () =>
 
 /**
  * v-reveal - 화면에 들어올 때 아래에서 떠오르며 나타납니다.
- * 값으로 순번을 주면 그만큼 늦게 나타나 목록이 차례로 보입니다. 예) v-reveal="i"
+ * 순번 또는 { index, from: 'left' | 'right' | 'up' }를 받습니다.
+ * 각 요소는 최초 진입 때만 나타나므로 자동 갱신 중에는 다시 움직이지 않습니다.
  */
 let observer = null;
 function getObserver() {
@@ -18,7 +19,7 @@ function getObserver() {
         observer.unobserve(e.target);
       }
     },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+    { rootMargin: "0px 0px -24px 0px", threshold: 0.04 },
   );
   return observer;
 }
@@ -28,8 +29,18 @@ export const vReveal = {
     const io = getObserver();
     if (!io || reduced()) return;
     el.classList.add("reveal");
-    const i = Number(binding.value) || 0;
-    el.style.setProperty("--delay", `${Math.min(i, 8) * 70}ms`);
+    const options = binding.value;
+    const i = Number(options?.index ?? options) || 0;
+    const from = options?.from;
+    el.style.setProperty("--delay", `${Math.max(0, Math.min(i, 5)) * 70}ms`);
+    el.style.setProperty(
+      "--reveal-x",
+      from === "left" ? "-18px" : from === "right" ? "18px" : "0px",
+    );
+    el.style.setProperty(
+      "--reveal-y",
+      from === "left" || from === "right" ? "0px" : "16px",
+    );
     io.observe(el);
   },
   unmounted(el) {

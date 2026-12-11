@@ -106,11 +106,11 @@ const steps = [
     <section ref="heroScene" class="court-hero" aria-labelledby="hero-title">
       <div class="hero-backdrop" />
       <div class="container hero-inner">
-        <div class="hero-copy enter">
-          <h1 id="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title" class="enter">
             <span>AI가 여는 법정,</span><br /><em>근거로 내리는 판결.</em>
           </h1>
-          <div class="row hero-actions">
+          <div class="row hero-actions enter" style="--i: 2">
             <AppButton
               to="/cases/new"
               variant="metal"
@@ -127,7 +127,7 @@ const steps = [
               >AI 변호사 상담</AppButton
             >
           </div>
-          <RouterLink to="/enter" class="hero-entry-link"
+          <RouterLink to="/enter" class="hero-entry-link enter" style="--i: 4"
             >이미 진행 중인 재판이 있으신가요?<AppIcon name="arrow" :size="16"
           /></RouterLink>
         </div>
@@ -145,6 +145,7 @@ const steps = [
       <div v-if="auth.loggedIn" class="container resume-area">
         <RouterLink
           v-if="active"
+          v-reveal
           :to="caseDestination(active, true)"
           class="resume-card"
           ><span class="resume-icon"
@@ -180,17 +181,24 @@ const steps = [
           retry
           @retry="load"
           ><div class="grid grid-3">
-            <CaseCard v-for="c in cases" :key="c.caseId" :c="c" /></div
+            <div
+              v-for="(c, i) in cases"
+              :key="c.caseId"
+              v-reveal="i"
+              class="motion-card-slot"
+            >
+              <CaseCard :c="c" />
+            </div></div
         ></AsyncState>
       </section>
       <section id="how-it-works" class="how-section">
         <div class="container">
-          <div class="how-heading">
+          <div v-reveal class="how-heading">
             <h2>재판 이용 안내</h2>
             <p>사건 접수부터 판결까지.</p>
           </div>
           <div class="how-steps">
-            <article v-for="(s, i) in steps" :key="s.title">
+            <article v-for="(s, i) in steps" :key="s.title" v-reveal="i">
               <div class="step-top">
                 <span>0{{ i + 1 }}</span
                 ><AppIcon :name="s.icon" :size="24" />

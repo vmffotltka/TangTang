@@ -64,7 +64,7 @@ async function submit() {
       "
     />
     <div class="intake-layout">
-      <form class="card intake-form" @submit.prevent="submit">
+      <form v-reveal="1" class="card intake-form" @submit.prevent="submit">
         <div class="form-section-heading">
           <span>01</span>
           <h2>{{ consultationOnly ? "상담할 내용" : "사건의 시작" }}</h2>

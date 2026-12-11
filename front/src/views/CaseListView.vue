@@ -126,7 +126,14 @@ onMounted(load);
       retry
       @retry="load"
       ><div class="grid grid-3">
-        <CaseCard v-for="c in result.items" :key="c.caseId" :c="c" />
+        <div
+          v-for="(c, i) in result.items"
+          :key="c.caseId"
+          v-reveal="i % 3"
+          class="motion-card-slot"
+        >
+          <CaseCard :c="c" />
+        </div>
       </div>
       <Pagination
         :page="result.page"

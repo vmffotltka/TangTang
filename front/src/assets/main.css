@@ -313,6 +313,12 @@ summary {
 .text-link:hover {
   color: var(--brown);
 }
+.text-link svg {
+  transition: transform var(--mid) var(--ease);
+}
+.text-link:is(:hover, :focus-visible) svg:last-child {
+  transform: translateX(3px);
+}
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -349,6 +355,9 @@ summary {
   box-shadow: var(--shadow-lift);
 }
 .btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -365,13 +374,15 @@ summary {
   transition:
     background var(--fast),
     border-color var(--fast),
-    transform var(--fast);
+    transform var(--fast),
+    box-shadow var(--mid),
+    filter var(--mid);
 }
 .btn:hover {
   background: var(--paper-2);
 }
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.98);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -395,6 +406,38 @@ summary {
   background: var(--metal-grain), var(--metal-silver);
   border-color: #8c9e94;
   filter: brightness(1.04);
+}
+.btn:is(.primary, .seal, .metal, .light)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    #ffffffa3 46%,
+    #ffffff1a 62%,
+    transparent 78%
+  );
+  transform: translateX(-115%);
+  pointer-events: none;
+}
+.btn:is(.primary, .seal, .metal, .light):not(:disabled):is(
+    :hover,
+    :focus-visible
+  )::before {
+  animation: button-sheen 0.65s var(--ease);
+}
+.button-trailing.is-arrow {
+  transition: transform var(--mid) var(--ease);
+}
+.btn:not(:disabled):is(:hover, :focus-visible) .button-trailing.is-arrow {
+  transform: translateX(3px);
+}
+@keyframes button-sheen {
+  to {
+    transform: translateX(115%);
+  }
 }
 .btn.secondary {
   background: var(--metal-surface);
@@ -745,6 +788,22 @@ summary {
   background: #14201988;
   backdrop-filter: blur(3px);
 }
+.app-dialog[open] {
+  animation: dialog-arrive 0.28s var(--ease);
+}
+.app-dialog[open]::backdrop {
+  animation: pop 0.2s ease;
+}
+@keyframes dialog-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .app-dialog h2 {
   font-family: var(--serif);
   font-size: 1.3rem;
@@ -842,29 +901,47 @@ summary {
   color: var(--brown);
   font-weight: 600;
 }
-.route-enter-active,
-.route-leave-active {
-  transition: opacity 0.18s ease;
+.route-enter-active {
+  transition:
+    opacity 0.32s var(--ease),
+    translate 0.32s var(--ease);
 }
-.route-enter-from,
+.route-leave-active {
+  transition:
+    opacity 0.14s ease,
+    translate 0.14s ease;
+}
+.route-enter-from {
+  opacity: 0;
+  translate: 0 12px;
+}
 .route-leave-to {
   opacity: 0;
+  translate: 0 -6px;
 }
 .reveal {
   opacity: 0;
-  transform: translateY(12px);
+  translate: var(--reveal-x, 0px) var(--reveal-y, 16px);
   transition:
     opacity 0.6s var(--ease),
-    transform 0.6s var(--ease);
+    translate 0.6s var(--ease);
   transition-delay: var(--delay, 0ms);
 }
-.reveal.is-in {
+.reveal.is-in,
+.reveal:focus-within {
   opacity: 1;
-  transform: none;
+  translate: none;
+}
+.reveal:focus-within {
+  transition-delay: 0ms;
 }
 .enter {
-  animation: rise 0.6s var(--ease) both;
-  animation-delay: calc(var(--i, 0) * 60ms);
+  animation: rise 0.6s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.motion-card-slot {
+  display: grid;
+  min-width: 0;
 }
 .fade-enter-active,
 .fade-leave-active {
@@ -1014,13 +1091,13 @@ summary {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0ms !important;
+    animation: none !important;
+    transition: none !important;
   }
-  .reveal {
+  .reveal,
+  .route-enter-from,
+  .route-leave-to {
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 }

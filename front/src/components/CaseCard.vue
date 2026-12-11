@@ -51,6 +51,7 @@ const to = computed(() => caseDestination(props.c, props.mine));
 </template>
 <style scoped>
 .case-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 25px 26px 20px;
@@ -64,10 +65,32 @@ const to = computed(() => caseDestination(props.c, props.mine));
     border-color 0.25s,
     box-shadow 0.25s;
 }
-.case-card:hover {
+.case-card:is(:hover, :focus-visible) {
   transform: translateY(-4px);
   border-color: var(--metal-line);
   box-shadow: var(--shadow-lift);
+}
+.case-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 20px;
+  right: 20px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--green), #b9c8bf, #e5ebe7);
+  transform: scaleX(0.12);
+  transform-origin: left;
+  opacity: 0.65;
+  transition:
+    transform 0.5s var(--ease),
+    opacity 0.3s;
+}
+.case-card:is(:hover, :focus-visible)::before {
+  transform: scaleX(1);
+  opacity: 1;
+}
+.case-card:active {
+  transform: translateY(-1px) scale(0.995);
 }
 .case-card-top {
   display: flex;
@@ -141,7 +164,7 @@ const to = computed(() => caseDestination(props.c, props.mine));
 .case-card-action svg {
   transition: transform 0.2s;
 }
-.case-card:hover .case-card-action svg {
+.case-card:is(:hover, :focus-visible) .case-card-action svg {
   transform: translateX(3px);
 }
 @media (max-width: 640px) {

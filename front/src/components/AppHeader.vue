@@ -5,11 +5,13 @@ import { useAuthStore } from "@/stores/auth";
 import AppIcon from "./ui/AppIcon.vue";
 import AppButton from "./ui/AppButton.vue";
 import BrandWordmark from "./BrandWordmark.vue";
+import GavelMark from "./GavelMark.vue";
 const auth = useAuthStore(),
   route = useRoute(),
   router = useRouter();
 const open = ref(false),
   scrolled = ref(false);
+const gavel = ref(null);
 const isHome = computed(() => route.name === "home");
 const transparent = computed(
   () => isHome.value && !scrolled.value && !open.value,
@@ -55,8 +57,13 @@ async function logout() {
     :class="['app-header', { transparent, scrolled, 'home-header': isHome }]"
   >
     <div class="container header-inner">
-      <RouterLink to="/" class="brand" aria-label="탕탕 홈"
-        ><span class="brand-symbol"><AppIcon name="scale" :size="25" /></span
+      <RouterLink
+        to="/"
+        class="brand"
+        aria-label="탕탕 홈"
+        @mouseenter="gavel?.knock()"
+        @focus="gavel?.knock()"
+        ><span class="brand-symbol"><GavelMark ref="gavel" strike /></span
         ><span class="brand-name"
           ><BrandWordmark :inverse="transparent" /><small
             >AI 분쟁 재판소</small
@@ -99,23 +106,25 @@ async function logout() {
         </button>
       </div>
     </div>
-    <nav
-      v-if="open"
-      id="mobile-navigation"
-      class="mobile-navigation"
-      aria-label="모바일 메뉴"
-    >
-      <RouterLink v-for="l in links" :key="l.to" :to="l.to"
-        >{{ l.label }}<AppIcon name="chevron" :size="17" /></RouterLink
-      ><RouterLink to="/#how-it-works">이용 안내</RouterLink
-      ><RouterLink to="/notices">공지사항</RouterLink
-      ><RouterLink to="/boards">방청석 이야기</RouterLink
-      ><RouterLink to="/qna">문의하기</RouterLink
-      ><AppButton to="/cases/new">새 재판 열기</AppButton>
-      <AppButton v-if="auth.loggedIn" variant="secondary" @click="logout"
-        >로그아웃</AppButton
+    <Transition name="menu">
+      <nav
+        v-if="open"
+        id="mobile-navigation"
+        class="mobile-navigation"
+        aria-label="모바일 메뉴"
       >
-    </nav>
+        <RouterLink v-for="l in links" :key="l.to" :to="l.to"
+          >{{ l.label }}<AppIcon name="chevron" :size="17" /></RouterLink
+        ><RouterLink to="/#how-it-works">이용 안내</RouterLink
+        ><RouterLink to="/notices">공지사항</RouterLink
+        ><RouterLink to="/boards">방청석 이야기</RouterLink
+        ><RouterLink to="/qna">문의하기</RouterLink
+        ><AppButton to="/cases/new">새 재판 열기</AppButton>
+        <AppButton v-if="auth.loggedIn" variant="secondary" @click="logout"
+          >로그아웃</AppButton
+        >
+      </nav>
+    </Transition>
   </header>
 </template>
 <style scoped>
@@ -163,7 +172,19 @@ async function logout() {
   background: var(--metal-silver);
   box-shadow: var(--metal-inset);
 }
+.brand-symbol :deep(svg) {
+  width: 29px;
+  height: 29px;
+}
+.brand-symbol {
+  --gavel-light: #b7c8bf;
+  --gavel-mid: #315847;
+  --gavel-dark: #102d22;
+}
 .transparent .brand-symbol {
+  --gavel-light: #ffffff;
+  --gavel-mid: #c5d1ca;
+  --gavel-dark: #85978d;
   border-color: #c8d5cc66;
   color: #e0e8e2;
   background: #ffffff08;
@@ -193,10 +214,37 @@ async function logout() {
   flex: 1;
 }
 .desktop-nav a {
+  position: relative;
   font-size: 0.82rem;
   font-weight: 450;
   opacity: 0.72;
   transition: opacity 0.2s;
+}
+.desktop-nav a::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--mid) var(--ease);
+}
+.desktop-nav a:is(:hover, :focus-visible, .router-link-exact-active)::after {
+  transform: scaleX(1);
+}
+.menu-enter-active,
+.menu-leave-active {
+  transition:
+    opacity 0.2s,
+    transform 0.25s var(--ease);
+}
+.menu-enter-from,
+.menu-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 .desktop-nav a:hover,
 .desktop-nav a.router-link-active {

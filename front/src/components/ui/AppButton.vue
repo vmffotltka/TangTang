@@ -25,6 +25,11 @@ defineProps({
       v-else-if="icon"
       :name="icon"
       :size="18"
-    /><slot /><AppIcon v-if="trailing" :name="trailing" :size="17" />
+    /><slot /><AppIcon
+      v-if="trailing"
+      :name="trailing"
+      :size="17"
+      :class="['button-trailing', { 'is-arrow': trailing === 'arrow' }]"
+    />
   </component>
 </template>

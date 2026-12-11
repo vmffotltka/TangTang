@@ -53,7 +53,7 @@ async function enter() {
         title="재판·상담 이어가기"
         description="본인의 입장번호 10자리와 비밀번호 4자리로 이어서 진행하세요."
       />
-      <form class="card entry-form" @submit.prevent="enter">
+      <form v-reveal="1" class="card entry-form" @submit.prevent="enter">
         <label class="field"
           ><span>입장번호</span
           ><input

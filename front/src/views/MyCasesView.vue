@@ -78,11 +78,13 @@ onMounted(load);
         ></template
       >
       <div class="grid grid-3">
-        <CaseCard
-          v-for="c in shown"
+        <div
+          v-for="(c, i) in shown"
           :key="c.caseId"
-          :c="c"
-          mine
-        /></div></AsyncState
+          v-reveal="i % 3"
+          class="motion-card-slot"
+        >
+          <CaseCard :c="c" mine />
+        </div></div></AsyncState
   ></PageLayout>
 </template>
