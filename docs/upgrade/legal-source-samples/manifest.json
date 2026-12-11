@@ -1,0 +1,67 @@
+{
+  "verified_on": "2026-12-11",
+  "timezone": "Asia/Seoul",
+  "purpose": "공식 법률 문서 공급원 연결과 응답 구조 확인용 표본. 운영용 데이터셋이나 법률 판단 정확성 평가가 아님.",
+  "source_provider": "법제처 국가법령정보센터",
+  "endpoint": "https://www.law.go.kr/lawmcp",
+  "authentication": "none",
+  "server_info": {
+    "name": "law-mcp",
+    "version": "1.0.0+20261126.e422963e"
+  },
+  "observed_tool_count": 24,
+  "sources": [
+    "https://open.law.go.kr/LSO/mcp/mcpConnectGuide.do",
+    "https://open.law.go.kr/LSO/mcp/mcpRelease.do",
+    "https://open.law.go.kr/LSO/information/guide.do"
+  ],
+  "checks": [
+    {
+      "tool": "get_article",
+      "arguments": {
+        "law_name": "민법",
+        "no": 750
+      },
+      "response_file": "get_article.json",
+      "sha256": "7bb018aa33dc268aaa0b1d4aa071c7de3908b7e2ee16fab4a12e6a779dc73b47",
+      "bytes": 663
+    },
+    {
+      "tool": "search_precedent",
+      "arguments": {
+        "query": "대여금",
+        "full_text": true,
+        "display": 2
+      },
+      "response_file": "search_precedent.json",
+      "sha256": "9c3fe2f9de5fac587f06f408ad5691af50cda2147873970cc9e5b9584e9ec279",
+      "bytes": 1085
+    },
+    {
+      "tool": "get_precedent",
+      "arguments": {
+        "prec_id": "625937"
+      },
+      "response_file": "get_precedent.json",
+      "sha256": "2fef6835f0629f057a5c84374005e0992882571b4d1c8e3c3a71a604f6b90219",
+      "bytes": 20675
+    },
+    {
+      "tool": "get_law_as_of_date",
+      "arguments": {
+        "law_name": "민법",
+        "no": "750",
+        "date": "2024-01-01"
+      },
+      "response_file": "get_law_as_of_date.json",
+      "sha256": "65a7e0712e9ad7c3a5d693c2a90041dc81458dded5c54834bab22888cc27e71b",
+      "bytes": 3692
+    }
+  ],
+  "limitations": [
+    "법률 적용 정확성과 AI 답변 품질을 검증하지 않음",
+    "검색 결과에 본문 조회 불가 항목이 존재함",
+    "전체 수록 범위 및 운영 호출 한도 미검증",
+    "대량 수집과 서비스 연동 미구현"
+  ]
+}
