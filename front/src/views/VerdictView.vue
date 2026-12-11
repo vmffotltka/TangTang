@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import JuryBar from '@/components/JuryBar.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import { formatDate, rulingLabel } from '@/utils/format'
+import { downloadVerdictCard, shareVerdictLink } from '@/utils/shareCard'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -43,6 +44,25 @@ async function appeal() {
   } catch (e) {
     appealMsg.value = e.message
   }
+}
+// 판결 공유 (F16) - 공유 링크 · 판결문 카드 이미지
+const shareMsg = ref('')
+const shareUrl = () => `${location.origin}/cases/${id}/verdict`
+async function shareLink() {
+  try {
+    const r = await shareVerdictLink({ title: `탕탕 판결 - ${c.value.title}`, text: `AI 판사 ${rulingLabel(v.value.ruling)} vs 배심원 ${rulingLabel(v.value.jury.result) || '-'}`, url: shareUrl() })
+    shareMsg.value = r === 'copied' ? '공유 링크를 복사했습니다.' : r === 'shared' ? '공유했습니다.' : ''
+  } catch {
+    shareMsg.value = `링크: ${shareUrl()}`
+  }
+}
+async function saveCard() {
+  await downloadVerdictCard({
+    caseNo: c.value.caseNo, category: c.value.category, title: c.value.title, instance: v.value.instance,
+    aiRuling: rulingLabel(v.value.ruling), juryRuling: rulingLabel(v.value.jury.result), matched: v.value.isMatched,
+    penalty: v.value.penalty, url: shareUrl().replace(/^https?:\/\//, ''),
+  }, `탕탕-판결-${c.value.caseNo || id}.png`)
+  shareMsg.value = '판결문 카드 이미지를 저장했습니다.'
 }
 onMounted(load)
 </script>
@@ -126,7 +146,11 @@ onMounted(load)
       <div class="row" style="margin-top: 16px">
         <RouterLink :to="{ path: `/cases/${id}`, query: { stay: '1' } }" class="btn">변론 기록 · 한 줄 의견 보기</RouterLink>
         <RouterLink :to="{ path: '/precedents', query: { q: c.title } }" class="btn">비슷한 판례 찾기</RouterLink>
+        <span class="spacer" />
+        <button class="btn" @click="shareLink">공유 링크</button>
+        <button class="btn seal" @click="saveCard">판결문 카드 저장</button>
       </div>
+      <p v-if="shareMsg" class="info-box" style="margin-top: 12px">{{ shareMsg }}</p>
 
       <section class="card section"><CommentSection target-type="CASE" :target-id="id" title="방청석" /></section>
     </template>

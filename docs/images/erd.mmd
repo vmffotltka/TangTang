@@ -1,0 +1,269 @@
+erDiagram
+  member {
+    bigint member_id PK
+    varchar email UK
+    varchar password
+    varchar nickname UK
+    varchar bio
+    varchar role
+    int elo
+    varchar status
+    datetime withdrawn_at
+    datetime created_at
+  }
+  trial_case {
+    bigint case_id PK
+    varchar case_no UK
+    varchar title
+    varchar category
+    varchar summary
+    varchar relation
+    varchar type
+    varchar status
+    bigint plaintiff_id FK
+    bigint defendant_id FK
+    varchar invite_code UK
+    datetime response_deadline
+    datetime vote_deadline
+    tinyint current_round
+    int up_count
+    int down_count
+    double wilson_score
+    int view_count
+    bigint source_news_id
+    int recess_count
+    tinyint blinded
+    datetime sentenced_at
+    datetime created_at
+  }
+  consult_message {
+    bigint message_id PK
+    bigint case_id FK
+    bigint member_id FK
+    char side
+    varchar role
+    text content
+    datetime created_at
+  }
+  statement {
+    bigint statement_id PK
+    bigint case_id FK
+    char side
+    tinyint is_public_defender
+    tinyint confirmed
+    datetime confirmed_at
+    varchar instruction
+    tinyint instruction_used
+  }
+  statement_item {
+    bigint item_id PK
+    bigint statement_id FK
+    varchar item_type
+    varchar slot
+    varchar content
+    int order_no
+  }
+  argument {
+    bigint argument_id PK
+    bigint case_id FK
+    char side
+    tinyint round
+    text content
+    varchar summary
+    varchar instruction
+    datetime created_at
+  }
+  jury_vote {
+    bigint vote_id PK
+    bigint case_id FK
+    bigint member_id FK
+    varchar choice
+    varchar opinion
+    int like_count
+    int dislike_count
+    double wilson_score
+    datetime created_at
+  }
+  reaction {
+    varchar target_type PK
+    bigint target_id PK
+    bigint member_id PK,FK
+    tinyint up
+    datetime created_at
+  }
+  verdict {
+    bigint verdict_id PK
+    bigint case_id FK
+    tinyint instance
+    varchar ruling
+    varchar order_text
+    text reason
+    varchar penalty
+    varchar cited_precedents
+    text public_stats
+    text planner_trace
+    varchar jury_result
+    int jury_p
+    int jury_d
+    int jury_settle
+    tinyint is_matched
+    datetime created_at
+  }
+  appeal {
+    bigint appeal_id PK
+    bigint case_id FK,UK
+    bigint appellant_id FK
+    varchar reason
+    datetime created_at
+  }
+  precedent_vector {
+    bigint case_id PK,FK
+    varchar category
+    text tfidf_json
+    double norm
+    datetime updated_at
+  }
+  precedent_idf {
+    varchar term PK
+    double idf
+  }
+  match_stats {
+    varchar category PK
+    int total
+    int matched
+    double rate
+    datetime updated_at
+  }
+  elo_history {
+    bigint history_id PK
+    bigint member_id FK
+    bigint case_id FK
+    int before_elo
+    int after_elo
+    datetime created_at
+  }
+  news_source {
+    bigint news_id PK
+    date run_date
+    varchar keyword
+    varchar title
+    varchar url
+    char url_hash UK
+    varchar press
+    text summary
+    datetime published_at
+    varchar status
+    varchar reject_reason
+    text issue_candidate
+    int debate_score
+    datetime collected_at
+  }
+  weekly_report {
+    bigint report_id PK
+    date week_start UK
+    varchar pdf_path
+    int case_count
+    text overview
+    tinyint ai_used
+    datetime created_at
+  }
+  notice {
+    bigint notice_id PK
+    bigint member_id FK
+    varchar title
+    text content
+    tinyint pinned
+    int view_count
+    datetime created_at
+    datetime updated_at
+  }
+  board {
+    bigint board_id PK
+    bigint member_id FK
+    varchar title
+    text content
+    int view_count
+    tinyint blinded
+    datetime created_at
+    datetime updated_at
+  }
+  comment {
+    bigint comment_id PK
+    varchar target_type
+    bigint target_id
+    bigint member_id FK
+    varchar content
+    tinyint blinded
+    datetime created_at
+  }
+  qna {
+    bigint qna_id PK
+    bigint member_id FK
+    varchar title
+    text content
+    text answer
+    bigint answered_by FK
+    varchar status
+    datetime created_at
+    datetime answered_at
+  }
+  report {
+    bigint report_id PK
+    bigint reporter_id FK
+    varchar target_type
+    bigint target_id
+    varchar reason
+    varchar status
+    datetime created_at
+    datetime handled_at
+  }
+  batch_log {
+    bigint log_id PK
+    varchar job_name
+    varchar step_name
+    varchar status
+    int read_count
+    int write_count
+    int fail_count
+    varchar message
+    datetime started_at
+    datetime ended_at
+  }
+  llm_call_log {
+    bigint log_id PK
+    varchar agent
+    bigint case_id
+    tinyint success
+    int latency_ms
+    varchar error
+    datetime created_at
+  }
+  member |o--o{ trial_case : "plaintiff_id"
+  member |o--o{ trial_case : "defendant_id"
+  trial_case ||--o{ consult_message : "case_id"
+  member |o--o{ consult_message : "member_id"
+  trial_case ||--o{ statement : "case_id"
+  statement ||--o{ statement_item : "statement_id"
+  trial_case ||--o{ argument : "case_id"
+  trial_case ||--o{ jury_vote : "case_id"
+  member ||--o{ jury_vote : "member_id"
+  member ||--o{ reaction : "member_id"
+  trial_case ||--o{ verdict : "case_id"
+  trial_case ||--o| appeal : "case_id"
+  member |o--o{ appeal : "appellant_id"
+  trial_case ||--o| precedent_vector : "case_id"
+  member ||--o{ elo_history : "member_id"
+  trial_case ||--o{ elo_history : "case_id"
+  member |o--o{ notice : "member_id"
+  member |o--o{ board : "member_id"
+  member |o--o{ comment : "member_id"
+  member |o--o{ qna : "member_id"
+  member |o--o{ qna : "answered_by"
+  member |o--o{ report : "reporter_id"
+  news_source |o..o| trial_case : "source_news_id (논리 참조)"
+  trial_case |o..o{ comment : "target CASE (논리)"
+  board |o..o{ comment : "target BOARD (논리)"
+  trial_case |o..o{ reaction : "target CASE (논리)"
+  jury_vote |o..o{ reaction : "target VOTE (논리)"
+  trial_case |o..o{ report : "target (논리)"
+  trial_case |o..o{ llm_call_log : "case_id (논리)"
