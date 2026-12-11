@@ -98,7 +98,7 @@
 | 〃 | REST API 명세 | [docs/API.md](docs/API.md) · 실행 후 Swagger UI `http://localhost:8080/swagger-ui.html` |
 | 구현 결과물 | Back-End (Spring Boot) · Front-End (Vue.js) 소스 | [back/](back/) · [front/](front/) |
 | 〃 | DB Schema.sql | [back/db/schema.sql](back/db/schema.sql) (시연 데이터 [data.sql](back/db/data.sql)) |
-| 〃 | 활용 데이터 셋 | [docs/batch/news-dataset-20261209.csv](docs/batch/news-dataset-20261209.csv), [data.sql 생성기](back/db/tools/generate-data.js) |
+| 〃 | 활용 데이터 셋 | [docs/batch/news-dataset-20261211.csv](docs/batch/news-dataset-20261211.csv) (AI 켬), [news-dataset-20261209.csv](docs/batch/news-dataset-20261209.csv) (AI 끔), [data.sql 생성기](back/db/tools/generate-data.js) |
 | 결과 정리 | 최종 보고서 | [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) |
 | 〃 | 발표 자료 (PDF) | [docs/presentation/탕탕_발표자료.pdf](docs/presentation/탕탕_발표자료.pdf) (원본 [slides.html](docs/presentation/slides.html)) |
 | 〃 | 외부 API 및 생성형 AI 활용 정리 | [docs/AI_USAGE.md](docs/AI_USAGE.md) |
@@ -122,7 +122,7 @@
 | 산출물 | 위치 |
 |---|---|
 | Spring Batch 전체 소스 | [back/src/main/java/com/ssafy/court/batch](back/src/main/java/com/ssafy/court/batch) (config · tasklet · scheduler · pdf · ai · domain · dao) |
-| 수집한 데이터셋 | [docs/batch/news-dataset-20261209.csv](docs/batch/news-dataset-20261209.csv) - 2026-12-09 사회면 기사 369건과 가공 결과 |
+| 수집한 데이터셋 | [docs/batch/news-dataset-20261211.csv](docs/batch/news-dataset-20261211.csv) - 2026-12-11 사회면 기사 367건과 가공 · AI 변환 결과 (AI 없이 만든 [2026-12-09 369건](docs/batch/news-dataset-20261209.csv)도 비교용으로 둠) |
 | 생성된 PDF 문서 | [docs/batch/weekly-precedents-20261130.pdf](docs/batch/weekly-precedents-20261130.pdf) - 주간 판례집 (중간 데이터: [JSON](docs/batch/weekly-precedents-20261130.json)) |
 | 배치 실행 기록 | [docs/batch/RUN_LOG.md](docs/batch/RUN_LOG.md) - Job · Step 별 read/write 수, 걸린 시간, 가공 결과 분포 |
 | 고찰 보고서 | [docs/BATCH_REPORT.md](docs/BATCH_REPORT.md) - 배치 처리 흐름, 데이터 수집 방식, 장점 · 한계, F906 데이터 품질과 AI 결과, 운영 개선 |
@@ -269,7 +269,7 @@ curl -X POST "localhost:8080/api/admin/batch/weeklyReportJob/run?date=2026-11-30
 ### 7. 테스트
 
 ```bash
-cd back && ./mvnw test          # 25건: 알고리즘 4종(AlgorithmTest), 알고리즘 성능(AlgorithmPerformanceTest), 뉴스 가공 규칙(NewsRulesTest), 사건 수정 · 취하 · 탈퇴 정책(CaseAndMemberPolicyTest)
+cd back && ./mvnw test          # 33건: 알고리즘 4종(AlgorithmTest), 알고리즘 성능(AlgorithmPerformanceTest), 뉴스 가공 규칙(NewsRulesTest), 사건 수정 · 취하 · 탈퇴 정책(CaseAndMemberPolicyTest), AI 입력 익명화 · 판결문 복원(JudgeAnonymizeTest, JudgeRestoreTest, StatementRelationTest)
 ```
 
 ## Spring Batch 구현
@@ -353,16 +353,16 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 |---|---|
 | 기획 산출물 (README, WBS, 간트, 유스케이스, 화면 설계) | 완료 |
 | 화면 15개 · 백엔드 API · DB | 완료 |
-| Spring Batch Job 5종 · 고찰 보고서 | 완료 (결과물은 AI 키 없이 생성) |
+| Spring Batch Job 5종 · 고찰 보고서 | 완료 |
 | 알고리즘 4종 · 성능 테스트 보고서 | 완료 |
 | UI 다듬기 · 서비스명 "탕탕" 반영 | 완료 |
 | 명세서 필수 보완 (사건 수정 · 취하, 탈퇴 정책, 필수 · 선택 항목) | 완료 |
 | 최종 산출물 (API 명세 · ERD · AI 활용 정리 · 최종 보고서 · 발표 자료) | 완료 |
-| AI 키 적용 후 배치 결과물 다시 생성 | AI 키 받은 뒤 진행 |
-| Spring AI 고찰 (단일 vs 다중 Tool 비교, 판결 일관성, AI 서버 분리 설계) | AI 키 받은 뒤 진행 (심화) |
+| AI 키(SSAFY GMS) 적용 후 E2E · 배치 결과물 다시 생성 | 완료 (2026-12-11, [실행 기록](docs/batch/RUN_LOG.md)) |
+| Spring AI 고찰 (단일 vs 다중 Tool 비교, 판결 일관성, AI 서버 분리 설계) | 일부 - 판결 일관성 문제와 수정은 [AI 활용 정리 8.1](docs/AI_USAGE.md#81-gms-로-실제-호출해-확인한-것-2026-12-11). 단일 vs 다중 Tool 비교 · AI 서버 분리는 남음 (심화) |
 
 ## 알려 둘 점
 
-- 제출한 데이터셋 · PDF 는 AI 키 없이 만든 결과입니다 (규칙 기반 대체 경로). AI 를 켜고 다시 만드는 방법과 측정할 지표는 [보고서 4.4](docs/BATCH_REPORT.md#44-ai-를-켰을-때-측정할-지표) 에 있습니다.
+- 제출한 데이터셋 · 주간 판례집은 AI 를 켜고(SSAFY GMS `gpt-4o-mini`) 만든 결과이고, 비교를 위해 AI 없이 만든 결과도 함께 두었습니다 ([docs/batch/](docs/batch/RUN_LOG.md)). AI 를 켜고 측정한 결과와 발견한 문제는 [보고서 4.5](docs/BATCH_REPORT.md#45-ai-를-켜고-측정한-결과-2026-12-11) 에 있습니다.
 - 시연 데이터의 회원 · 사건은 생성기로 만든 가상 데이터입니다. 실제 인물 · 사건과 관계없습니다.
 - 판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다.
