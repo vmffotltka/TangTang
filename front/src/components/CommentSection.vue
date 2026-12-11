@@ -177,7 +177,7 @@ onMounted(load);
   overflow: hidden;
 }
 .comment-composer:focus-within {
-  border-color: #8a9b79;
+  border-color: var(--metal-line);
 }
 .comment-composer textarea {
   border: 0;
@@ -235,8 +235,8 @@ onMounted(load);
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #eff1e9;
-  color: #77866a;
+  background: var(--metal-surface);
+  color: var(--muted);
   font-size: 0.65rem;
 }
 .comment-list time {

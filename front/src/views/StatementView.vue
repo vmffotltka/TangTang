@@ -266,7 +266,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 .statement-paper {
   background: #fff;
   border: 1px solid var(--line);
-  border-top: 3px solid #a99a76;
+  border-top: 3px solid var(--metal-line);
   padding: 35px 40px;
   border-radius: 3px;
   box-shadow: 0 6px 20px #24391b04;
@@ -276,7 +276,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 .document-heading > svg {
   margin: auto;
-  color: #9ca78d;
+  color: var(--muted);
 }
 .document-heading > p {
   font-size: 0.65rem;
@@ -327,7 +327,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 .statement-item > header > span {
   font-family: var(--serif);
   font-size: 0.9rem;
-  color: #b0b79f;
+  color: var(--muted);
 }
 .statement-item h3 {
   font-size: 0.9rem;
@@ -336,13 +336,13 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 .remove-item {
   background: none;
   border: 0;
-  color: #9ba28e;
+  color: var(--muted);
   padding: 5px;
 }
 .statement-item .textarea {
   font-size: 0.86rem;
   min-height: 105px;
-  background: #fbfcf8;
+  background: var(--metal-surface);
 }
 .statement-item > p {
   font-size: 0.88rem;

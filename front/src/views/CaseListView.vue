@@ -142,8 +142,8 @@ onMounted(load);
   align-items: center;
   gap: 18px;
   padding: 22px 26px;
-  background: #edf1e6;
-  border: 1px solid #e0e7d6;
+  background: var(--metal-surface);
+  border: 1px solid var(--metal-line);
   border-radius: 9px;
   color: var(--brown);
   margin-bottom: 32px;
@@ -155,7 +155,7 @@ onMounted(load);
   display: block;
   font-size: 0.77rem;
   margin-top: 3px;
-  color: #7a866f;
+  color: var(--muted);
 }
 .search-toolbar {
   display: flex;

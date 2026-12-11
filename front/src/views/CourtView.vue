@@ -586,7 +586,7 @@ onBeforeUnmount(() => clearInterval(timer));
   margin-bottom: 24px;
 }
 .record-section-head > span:first-child {
-  color: #9da88f;
+  color: var(--muted);
   font-family: var(--serif);
   font-size: 1.4rem;
 }
@@ -617,7 +617,7 @@ onBeforeUnmount(() => clearInterval(timer));
   border-bottom: 1px solid var(--line);
 }
 .side-initial {
-  background: #edf1e8;
+  background: var(--metal-surface);
   color: var(--green);
   width: 34px;
   height: 34px;
@@ -627,8 +627,8 @@ onBeforeUnmount(() => clearInterval(timer));
   font-family: var(--serif);
 }
 .side-D .side-initial {
-  background: #f3ede3;
-  color: #91754e;
+  background: var(--metal-surface);
+  color: var(--ink-2);
 }
 .side-record-heading h3 {
   font-size: 0.82rem;
@@ -720,14 +720,14 @@ onBeforeUnmount(() => clearInterval(timer));
   margin-right: auto;
 }
 .jury-card {
-  background: #edf0e7;
-  border: 1px solid #dce1d2;
+  background: var(--metal-surface);
+  border: 1px solid var(--metal-line);
   border-radius: 6px;
   padding: 27px 24px;
 }
 .jury-card .eyebrow {
   font-size: 0.58rem;
-  color: #7e8c72;
+  color: var(--muted);
 }
 .jury-card h2 {
   font-family: var(--serif);
@@ -736,12 +736,12 @@ onBeforeUnmount(() => clearInterval(timer));
 }
 .jury-description {
   font-size: 0.8rem;
-  color: #6d7965;
+  color: var(--muted);
   line-height: 1.8;
 }
 .vote-deadline {
   font-size: 0.68rem;
-  color: #78846d;
+  color: var(--muted);
   margin-top: 15px;
 }
 .vote-form {
@@ -761,7 +761,7 @@ onBeforeUnmount(() => clearInterval(timer));
   align-items: center;
   gap: 10px;
   background: #ffffffa8;
-  border: 1px solid #d9dfd1;
+  border: 1px solid var(--metal-line);
   border-radius: 4px;
   padding: 12px;
   font-size: 0.84rem;
@@ -787,9 +787,9 @@ onBeforeUnmount(() => clearInterval(timer));
   gap: 13px;
   padding-top: 26px;
   margin-top: 24px;
-  border-top: 1px solid #d3d9ca;
+  border-top: 1px solid var(--metal-line);
   font-size: 0.8rem;
-  color: #78806d;
+  color: var(--muted);
 }
 .my-vote {
   display: grid;

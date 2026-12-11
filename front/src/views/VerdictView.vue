@@ -296,7 +296,7 @@ onMounted(load);
 .judgment-document {
   background: #fff;
   border: 1px solid var(--line);
-  border-top: 3px solid #aa9a74;
+  border-top: 3px solid var(--metal-line);
   border-radius: 3px;
   padding: 40px 44px;
 }
@@ -304,7 +304,7 @@ onMounted(load);
   text-align: center;
 }
 .judgment-heading svg {
-  color: #8f9c80;
+  color: var(--muted);
   margin: auto;
 }
 .judgment-heading p {
@@ -357,9 +357,9 @@ onMounted(load);
   color: var(--ink-2);
 }
 .judgment-order {
-  background: #f0f3eb;
+  background: var(--metal-surface);
   padding: 22px;
-  border-left: 2px solid #91a280;
+  border-left: 2px solid var(--metal-line);
   color: var(--green) !important;
 }
 .judgment-reasons {
@@ -404,7 +404,7 @@ onMounted(load);
   margin-top: 4px;
 }
 .verdict-summary {
-  background: #2f473c;
+  background: var(--metal-dark);
   color: #f2f3e9;
   border-radius: 6px;
   padding: 30px 25px;

@@ -143,7 +143,7 @@ onMounted(load);
 .invitation-top {
   padding: 38px 30px;
   text-align: center;
-  background: #edf1e7;
+  background: var(--metal-surface);
   color: var(--brown);
   border-bottom: 1px solid var(--line);
 }
@@ -153,7 +153,7 @@ onMounted(load);
 .invitation-top .eyebrow {
   font-size: 0.58rem;
   margin: 16px 0 14px;
-  color: #8b937e;
+  color: var(--muted);
 }
 .invitation-top h1 {
   font-size: 1.9rem;
@@ -189,7 +189,7 @@ onMounted(load);
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #75876c;
+  color: var(--muted);
 }
 .invite-info p {
   font-size: 0.8rem;

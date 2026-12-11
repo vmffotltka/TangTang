@@ -187,11 +187,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #eff2e9;
-  border: 1px solid #e0e5d5;
+  background: var(--metal-surface);
+  border: 1px solid var(--metal-line);
   border-radius: 5px;
   padding: 17px 20px;
-  color: #6b775d;
+  color: var(--muted);
   font-size: 0.77rem;
   margin-bottom: 30px;
 }
@@ -233,7 +233,7 @@ onMounted(() => {
   min-width: 0;
 }
 .archive-search > div:focus-within {
-  outline: 2px solid #7d9268;
+  outline: 2px solid var(--brown);
 }
 .archive-search > .select {
   width: 145px;
@@ -253,7 +253,7 @@ onMounted(() => {
   transition: border-color 0.2s;
 }
 .archive-record:hover {
-  border-color: #9ba58d;
+  border-color: var(--metal-line);
 }
 .archive-record-top {
   display: flex;
@@ -305,7 +305,7 @@ onMounted(() => {
 }
 .archive-start > svg {
   margin: auto;
-  color: #a2ae95;
+  color: var(--muted);
 }
 .archive-start h2 {
   font-family: var(--serif);
@@ -330,13 +330,13 @@ onMounted(() => {
   padding: 20px;
 }
 .report-cover {
-  background: #e6eadc;
+  background: var(--paper-3);
   text-align: center;
   display: grid;
   gap: 15px;
   padding: 35px 15px;
-  color: #5b6b4b;
-  border: 1px solid #d7ddcb;
+  color: var(--ink-2);
+  border: 1px solid var(--metal-line);
 }
 .report-cover svg {
   margin: auto;
