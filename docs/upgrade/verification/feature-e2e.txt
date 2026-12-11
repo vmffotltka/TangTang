@@ -1,0 +1,62 @@
+
+Running 20 tests using 1 worker
+
+(node:74901) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/consultation.spec.js:4:1 › standalone consultation starts privately, resumes by PIN and keeps finished history (3.4s)
+  ✓   2 tests/consultation.spec.js:80:1 › recent ended public card opens the verdict and document header stays concise (1.2s)
+  ✓   3 tests/frontend.spec.js:10:1 › home: three real-contract public cards, more navigation and no participant discovery (1.8s)
+  ✓   4 tests/frontend.spec.js:45:1 › public list includes recent verdicts and filters ongoing cases without duplicates (1.2s)
+  ✓   5 tests/frontend.spec.js:85:1 › empty and failure states are distinct and retry recovers (692ms)
+  ✓   6 tests/frontend.spec.js:99:1 › scale: opposite lean, fixed pedestal, level pans and reduced motion (1.7s)
+  ✓   7 tests/frontend.spec.js:171:1 › invite joins without email and accepted invite links to number entry (645ms)
+  ✓   8 tests/frontend.spec.js:194:1 › create case leads to room with actual invite URL and resume navigation (1.1s)
+  ✓   9 tests/frontend.spec.js:219:1 › lawyer chat respects IME, renders SSE and creates a statement (847ms)
+  ✓  10 tests/frontend.spec.js:250:1 › statement confirm is reviewable, saves edits and enters courtroom (615ms)
+  ✓  11 tests/frontend.spec.js:267:1 › SSE 401 clears session and redirects back to protected chat after login (595ms)
+  ✓  12 tests/frontend.spec.js:280:1 › juror can submit a choice and read it without exposing other choices early (528ms)
+  ✓  13 tests/frontend.spec.js:294:1 › mobile menu, all principal screens and no horizontal overflow (9.6s)
+  ✓  14 tests/frontend.spec.js:345:1 › every route renders without runtime exceptions or unhandled API contracts (16.6s)
+  ✓  15 tests/frontend.spec.js:404:1 › signup and login forms render and reject external redirect (694ms)
+  ✓  16 tests/live-access.spec.js:9:1 › real API: email-free creation, separate invite identity, fresh-browser reentry (3.4s)
+  ✘  17 tests/live-access.spec.js:82:1 › real API: sample courtroom and responsive metallic hero (1.9s)
+(node:74971) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  18 tests/live-features.spec.js:35:1 › real API: creator can cancel deletion, then delete an unjoined case (1.6s)
+  ✓  19 tests/live-features.spec.js:64:1 › real API: joined parties reject and then agree to close while preserving records (3.0s)
+  ✓  20 tests/live-features.spec.js:138:1 › real API: standalone chat survives fresh-browser PIN reentry and completes (2.4s)
+
+
+  1) tests/live-access.spec.js:82:1 › real API: sample courtroom and responsive metallic hero ──────
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 0
+    Received:    -3.234375
+
+      121 |     ).toBeTruthy();
+      122 |     const scale = await page.locator(".hero-object").boundingBox();
+    > 123 |     expect(scale.x).toBeGreaterThanOrEqual(0);
+          |                     ^
+      124 |     expect(scale.x + scale.width).toBeLessThanOrEqual(width);
+      125 |     await settle(page);
+      126 |     await page.screenshot({
+        at /Users/vvineey/Desktop/관통P/finalproject_hs_bv-master/front/tests/live-access.spec.js:123:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/live-access-real-API-sampl-c7460-nd-responsive-metallic-hero/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/live-access-real-API-sampl-c7460-nd-responsive-metallic-hero/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/live-access-real-API-sampl-c7460-nd-responsive-metallic-hero/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/live-access-real-API-sampl-c7460-nd-responsive-metallic-hero/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests/live-access.spec.js:82:1 › real API: sample courtroom and responsive metallic hero ───────
+  19 passed (54.9s)

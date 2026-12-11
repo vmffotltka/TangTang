@@ -53,12 +53,14 @@ test("real API: email-free creation, separate invite identity, fresh-browser ree
   const fresh = await browser.newContext();
   const resumed = await fresh.newPage();
   await resumed.goto("http://127.0.0.1:5173/enter");
-  await resumed.getByLabel("재판 입장번호", { exact: true }).fill(number);
+  await resumed.getByLabel("입장번호", { exact: true }).fill(number);
   await resumed.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
   await resumed.getByRole("button", { name: "입장하기", exact: true }).click();
   await expect(resumed).toHaveURL(new RegExp(room + "$"));
   await expect(resumed.locator(".access-receipt")).toContainText("원고");
-  await resumed.getByRole("link", { name: "내 변호사와 상담하기" }).click();
+  await resumed
+    .getByRole("link", { name: "AI 변호사 선임하기", exact: true })
+    .click();
   await expect(
     resumed.getByRole("textbox", { name: "상담 메시지" }),
   ).toBeVisible();
@@ -66,7 +68,7 @@ test("real API: email-free creation, separate invite identity, fresh-browser ree
   const previousToken = await resumed.evaluate(() =>
     localStorage.getItem("court.token"),
   );
-  await resumed.getByLabel("재판 입장번호", { exact: true }).fill(number);
+  await resumed.getByLabel("입장번호", { exact: true }).fill(number);
   await resumed.getByLabel("비밀번호 4자리", { exact: true }).fill("9999");
   await resumed.getByRole("button", { name: "입장하기", exact: true }).click();
   await expect(resumed.getByRole("alert")).toContainText("일치하지 않습니다");

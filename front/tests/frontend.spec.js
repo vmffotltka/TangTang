@@ -13,6 +13,17 @@ test("home: three real-contract public cards, more navigation and no participant
   const state = await installApi(page);
   await page.goto("/");
   await expect(page.locator("#public-cases .case-card")).toHaveCount(3);
+  await expect(
+    page
+      .locator("#public-cases")
+      .getByRole("heading", { name: "최근 공개 재판" }),
+  ).toBeVisible();
+  await expect(
+    page.locator("#public-cases .case-card").first(),
+  ).toHaveAttribute("href", "/cases/301/verdict");
+  expect(
+    await page.locator("#public-cases .status-badge").allTextContents(),
+  ).toEqual(["재판 종료", "진행 중", "진행 중"]);
   await expect(page.locator("#public-cases")).not.toContainText(
     "테스트 · 공동",
   );
@@ -31,11 +42,20 @@ test("home: three real-contract public cards, more navigation and no participant
   await expect(page).toHaveURL("/cases");
   await expect(page.locator(".case-card")).toHaveCount(12);
 });
-test("public list merges four statuses, paginates and sorts without duplicates", async ({
+test("public list includes recent verdicts and filters ongoing cases without duplicates", async ({
   page,
 }) => {
   await installApi(page);
   await page.goto("/cases");
+  await expect(page.locator(".case-card").first()).toHaveAttribute(
+    "href",
+    "/cases/301/verdict",
+  );
+  await page.getByRole("button", { name: "진행 중", exact: true }).click();
+  await expect(page.locator(".case-card").first()).toHaveAttribute(
+    "href",
+    "/cases/131",
+  );
   await expect(page.locator(".case-card")).toHaveCount(12);
   const first = await page
     .locator(".case-card")
@@ -67,9 +87,7 @@ test("empty and failure states are distinct and retry recovers", async ({
 }) => {
   const state = await installApi(page, { empty: true });
   await page.goto("/");
-  await expect(
-    page.getByText("다음 공개 재판을 준비하고 있습니다"),
-  ).toBeVisible();
+  await expect(page.getByText("아직 공개된 재판이 없습니다")).toBeVisible();
   state.empty = false;
   state.failList = true;
   await page.reload();
@@ -286,7 +304,7 @@ test("mobile menu, all principal screens and no horizontal overflow", async ({
   ).toBeVisible();
   await page
     .getByRole("navigation", { name: "모바일 메뉴" })
-    .getByRole("link", { name: "내 사건" })
+    .getByRole("link", { name: "내 기록", exact: true })
     .click();
   await expect(page).toHaveURL("/my-cases");
   await expect(
@@ -296,6 +314,7 @@ test("mobile menu, all principal screens and no horizontal overflow", async ({
     "/",
     "/cases",
     "/cases/new",
+    "/consultations/new",
     "/cases/201/room",
     "/invite/test-invite",
     "/cases/201/consult",
@@ -338,6 +357,7 @@ test("every route renders without runtime exceptions or unhandled API contracts"
     "/",
     "/cases",
     "/cases/new",
+    "/consultations/new",
     "/my-cases",
     "/cases/201/room",
     "/invite/test-invite",

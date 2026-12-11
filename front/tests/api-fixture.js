@@ -154,6 +154,7 @@ export async function installApi(page, overrides = {}) {
           entryNumber: side === "P" ? "1234567890" : "9876543210",
           caseId: 201,
           side,
+          type: state.privateCase.type,
         },
       });
       if (path === "/access/me") return json(accessResult().access);
@@ -164,11 +165,28 @@ export async function installApi(page, overrides = {}) {
           category: body.category,
           summary: body.summary,
           status: "FILED",
+          defendantId: null,
+          defendantNickname: null,
         });
+        return json(accessResult(), 201);
+      }
+      if (path === "/access/consultations") {
+        Object.assign(state.privateCase, body, {
+          type: "CONSULT",
+          status: "CONSULTING",
+          defendantId: null,
+          inviteCode: null,
+          responseDeadline: null,
+          caseNo: "상담2026-201",
+        });
+        delete state.privateCase.pin;
+        state.messages = [];
+        state.checklist = [];
         return json(accessResult(), 201);
       }
       if (path === "/access/invites/test-invite") {
         state.accepted = true;
+        state.privateCase.defendantId = 2;
         return json(accessResult("D"), 201);
       }
       if (path === "/auth/login")
@@ -250,6 +268,27 @@ export async function installApi(page, overrides = {}) {
                 ? { ...publicCases[0], caseId: 301, status: "SENTENCED" }
                 : publicCases.find((x) => x.caseId === id);
         if (!c) return json({ message: "사건을 찾을 수 없습니다." }, 404);
+        if (action === "/lifecycle")
+          return json({
+            available: id === 201,
+            status: c.status,
+            consultationOnly: c.type === "CONSULT",
+            canDelete:
+              !c.defendantId && !["CLOSED", "SENTENCED"].includes(c.status),
+            canRequestClose:
+              !!c.defendantId && !["CLOSED", "SENTENCED"].includes(c.status),
+            canFinishConsultation:
+              c.type === "CONSULT" && c.status === "CONSULTING",
+            requestId: null,
+          });
+        if (action === "/consult/complete") {
+          c.status = "CLOSED";
+          return json({
+            available: true,
+            status: "CLOSED",
+            consultationOnly: true,
+          });
+        }
         if (action === "")
           return json({
             case: c,
