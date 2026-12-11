@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import http from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import { useCasesStore } from '@/stores/cases'
 import JuryBar from '@/components/JuryBar.vue'
 import CommentSection from '@/components/CommentSection.vue'
 import { formatDate, rulingLabel } from '@/utils/format'
@@ -11,6 +12,7 @@ import { downloadVerdictCard, shareVerdictLink } from '@/utils/shareCard'
 
 const route = useRoute()
 const auth = useAuthStore()
+const cases = useCasesStore()
 const id = route.params.id
 const data = ref(null)
 const mySide = ref(null)
@@ -30,7 +32,7 @@ const traceText = (t) => (typeof t === 'string' ? t : `${t.step}. ${t.tool} - ${
 async function load() {
   try {
     data.value = await http.get(`/cases/${id}/verdict`)
-    if (auth.loggedIn) mySide.value = (await http.get(`/cases/${id}`)).mySide
+    if (auth.loggedIn) mySide.value = (await cases.fetchCase(id)).mySide
   } catch (e) {
     error.value = e.message
   }

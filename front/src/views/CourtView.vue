@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import http from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import { useCasesStore } from '@/stores/cases'
 import StatusBadge from '@/components/StatusBadge.vue'
 import TrialStepper from '@/components/TrialStepper.vue'
 import CommentSection from '@/components/CommentSection.vue'
@@ -12,7 +13,9 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const id = route.params.id
-const d = ref(null)
+const cases = useCasesStore()
+// 사건 상세는 스토어에 두어 목록 · 수정 화면과 같은 데이터를 씁니다 (수정 후 즉시 반영).
+const d = computed(() => cases.detailOf(id))
 const votes = ref([])
 const error = ref('')
 const notice = ref('')
@@ -35,7 +38,7 @@ const instructionUsed = computed(() => d.value?.arguments?.some((a) => a.side ==
 
 async function load() {
   try {
-    d.value = await http.get(`/cases/${id}`)
+    await cases.fetchCase(id)
     votes.value = await http.get(`/cases/${id}/votes`)
     if (c.value.status === 'SENTENCED' && route.query.stay !== '1') router.replace(`/cases/${id}/verdict`)
   } catch (e) {
@@ -106,7 +109,7 @@ async function withdrawCase() {
   if (!confirm(`「${c.value.title}」 사건을 취하할까요?
 상담 기록과 진술서가 모두 지워지고, 초대 링크도 더 이상 열리지 않습니다. 되돌릴 수 없습니다.`)) return
   try {
-    await http.delete(`/cases/${id}`)
+    await cases.withdraw(id)
     alert('사건을 취하했습니다.')
     router.replace('/cases')
   } catch (e) {

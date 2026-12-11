@@ -116,7 +116,7 @@
 | 외부 API · 생성형 AI 를 서버에서 호출 | API 키는 서버 `config.properties` 에만, 프론트는 백엔드 엔드포인트만 호출 | [ai/](back/src/main/java/com/ssafy/court/ai) · [external/](back/src/main/java/com/ssafy/court/external) | ✅ |
 | Vue.js SPA, REST API 호출 | Vue 3 + Axios, 화면 15개 | [front/src/](front/src) | ✅ |
 | Vue Router 로 화면 전환 · 접근 흐름 | `meta.auth` / `meta.admin` / `meta.guest` 라우터 가드 | [router/index.js](front/src/router/index.js) | ✅ |
-| Pinia 전역 상태 | 로그인 상태 · 사용자 정보(`auth` 스토어). 도메인 데이터는 화면별 상태로 관리 | [stores/auth.js](front/src/stores/auth.js) | ✅ |
+| Pinia 전역 상태 | 로그인 상태 · 사용자 정보(`auth` 스토어), 도메인 데이터(`cases` 스토어 - 사건 목록 · 상세 캐시, 접수 · 수정 · 취하 후 목록과 법정 화면에 즉시 반영, 로그아웃 시 초기화) | [stores/auth.js](front/src/stores/auth.js) · [stores/cases.js](front/src/stores/cases.js) | ✅ |
 | MySQL, ERD · 정규화 기반 테이블 | MySQL 8, 23개 테이블, PK · FK · INDEX · UNIQUE | [schema.sql](back/db/schema.sql) · [ERD](docs/ERD.md) | ✅ |
 | 사용 데이터 | 공공 · 외부 데이터(RSS · KOSIS), 합성 데이터(data.sql 생성기), 회원 · 기능별 관리 데이터 | [docs/batch/](docs/batch/RUN_LOG.md) | ✅ |
 | Git 형상 관리 · 역할 분담 | 팀장 유현서 · 팀원 김보빈, WBS 로 역할 분담 | [WBS](planning/docs/WBS.md) | ✅ |

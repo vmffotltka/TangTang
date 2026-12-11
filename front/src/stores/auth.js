@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import http, { TOKEN_KEY } from '@/api/http'
+import { useCasesStore } from '@/stores/cases'
 
 const MEMBER_KEY = 'court.member'
 
@@ -43,6 +44,7 @@ export const useAuthStore = defineStore('auth', {
       this.member = null
       localStorage.removeItem(TOKEN_KEY)
       localStorage.removeItem(MEMBER_KEY)
+      useCasesStore().$reset() // 사건 상세의 mySide(내 편)는 사용자마다 다르므로 비웁니다
     },
   },
 })

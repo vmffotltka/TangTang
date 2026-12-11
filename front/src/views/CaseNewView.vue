@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import http from '@/api/http'
+import { useCasesStore } from '@/stores/cases'
 import { CATEGORIES, formatDate } from '@/utils/format'
 
 // 사건 접수 (F1301) · 사건 정보 수정 (F1303) 겸용 - /cases/:id/edit 이면 수정 모드
 const route = useRoute()
 const router = useRouter()
+const cases = useCasesStore()
 const editId = computed(() => route.params.id || null)
 const form = ref({ title: '', category: '생활', summary: '', relation: '' })
 const created = ref(null)
@@ -18,7 +19,7 @@ const inviteUrl = computed(() => (created.value ? `${location.origin}/invite/${c
 onMounted(async () => {
   if (!editId.value) return
   try {
-    const { case: c } = await http.get(`/cases/${editId.value}`)
+    const { case: c } = cases.detailOf(editId.value) || (await cases.fetchCase(editId.value))
     form.value = { title: c.title, category: c.category, summary: c.summary, relation: c.relation || '' }
   } catch (e) {
     error.value = e.message
@@ -30,11 +31,11 @@ async function submit() {
   busy.value = true
   try {
     if (editId.value) {
-      await http.put(`/cases/${editId.value}`, form.value)
+      await cases.update(editId.value, form.value)
       router.push({ path: `/cases/${editId.value}`, query: { updated: 1 } })
       return
     }
-    created.value = await http.post('/cases', form.value)
+    created.value = await cases.file(form.value)
   } catch (e) {
     error.value = e.message
   } finally {

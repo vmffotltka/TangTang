@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import http from '@/api/http'
+import { useCasesStore } from '@/stores/cases'
 import CaseCard from '@/components/CaseCard.vue'
 import Pagination from '@/components/Pagination.vue'
 import { CATEGORIES, STATUS } from '@/utils/format'
@@ -16,13 +16,15 @@ const f = ref({
   sort: route.query.sort || 'latest',
   page: Number(route.query.page || 1),
 })
-const result = ref(null)
+const cases = useCasesStore()
+const params = () => ({ ...Object.fromEntries(Object.entries(f.value).filter(([, v]) => v !== '')), size: 12 })
+// 같은 조건으로 본 적이 있으면 스토어의 목록을 먼저 보여 주고 새로 불러옵니다.
+const result = ref(cases.listFor(params()))
 const error = ref('')
 
 async function load() {
   try {
-    const params = Object.fromEntries(Object.entries(f.value).filter(([, v]) => v !== ''))
-    result.value = await http.get('/cases', { params: { ...params, size: 12 } })
+    result.value = await cases.fetchList(params())
   } catch (e) {
     error.value = e.message
   }
