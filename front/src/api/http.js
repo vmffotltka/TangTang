@@ -1,7 +1,12 @@
 import axios from "axios";
 
+// Vercel에서는 공개 HTTPS API 주소를 지정하고, 로컬에서는 Vite의 /api 프록시를 씁니다.
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || "/api"
+).replace(/\/+$/, "");
+
 /** 모든 API 호출 - 토큰을 붙이고, 서버 오류 메시지를 err.message 로 꺼내 줍니다. */
-const http = axios.create({ baseURL: "/api", timeout: 60000 });
+const http = axios.create({ baseURL: API_BASE_URL, timeout: 60000 });
 
 export const TOKEN_KEY = "court.token";
 
