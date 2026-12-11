@@ -46,9 +46,10 @@ const to = computed(() => caseDestination(props.c, props.mine));
   display: flex;
   flex-direction: column;
   padding: 25px 26px 20px;
-  background: white;
+  background: linear-gradient(140deg, #fff 62%, #edf1ee);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 #fff;
   min-height: 250px;
   transition:
     transform 0.25s,
@@ -57,7 +58,7 @@ const to = computed(() => caseDestination(props.c, props.mine));
 }
 .case-card:hover {
   transform: translateY(-4px);
-  border-color: #b1c1ab;
+  border-color: var(--metal-line);
   box-shadow: var(--shadow-lift);
 }
 .case-card-top {
@@ -80,7 +81,7 @@ const to = computed(() => caseDestination(props.c, props.mine));
   display: block;
   width: 3px;
   height: 11px;
-  background: #bba179;
+  background: linear-gradient(#748b7c, #c8d3cc, #355241);
   border-radius: 2px;
 }
 .case-number {
@@ -114,7 +115,7 @@ const to = computed(() => caseDestination(props.c, props.mine));
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-top: 1px solid #edf0e7;
+  border-top: 1px solid var(--line);
   padding-top: 15px;
   margin-top: auto;
   font-size: 0.71rem;

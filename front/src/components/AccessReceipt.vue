@@ -52,8 +52,9 @@ async function copy() {
   gap: 24px;
   padding: 24px 28px;
   margin-bottom: 28px;
-  border: 1px solid #d3d9ce;
-  background: #f0f3ec;
+  border: 1px solid var(--metal-line);
+  background: var(--metal-grain), var(--metal-surface);
+  box-shadow: var(--metal-inset);
   border-radius: 9px;
 }
 .access-receipt strong {

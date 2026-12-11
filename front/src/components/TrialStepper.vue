@@ -59,13 +59,13 @@ const fill = computed(() => `${(current.value / (STAGES.length - 1)) * 100}%`);
   right: calc(100% / 12);
   height: 3px;
   border-radius: 3px;
-  background: var(--paper-2);
+  background: linear-gradient(#c5ceca, #f5f7f6);
   overflow: hidden;
 }
 .rail-fill {
   display: block;
   height: 100%;
-  background: var(--brown);
+  background: var(--metal-dark);
   border-radius: 3px;
   animation: grow 0.9s var(--ease) both 0.15s;
 }
@@ -89,8 +89,9 @@ li {
   place-items: center;
   font-size: 0.78rem;
   font-weight: 800;
-  background: var(--card);
-  border: 2px solid var(--line);
+  background: var(--metal-silver);
+  border: 1px solid var(--metal-line);
+  box-shadow: var(--metal-inset);
   color: var(--muted);
   transition: all var(--mid) var(--ease);
 }
@@ -101,7 +102,7 @@ li {
   white-space: nowrap;
 }
 .done .dot {
-  background: var(--brown);
+  background: var(--metal-dark);
   border-color: var(--brown);
   color: #fff;
 }
@@ -109,10 +110,12 @@ li {
   color: var(--ink-2);
 }
 .now .dot {
-  background: var(--seal);
-  border-color: var(--seal);
-  color: #fff;
-  box-shadow: 0 0 0 4px #c5d0bc44;
+  background: var(--metal-silver);
+  border-color: #799082;
+  color: var(--brown-2);
+  box-shadow:
+    var(--metal-inset),
+    0 0 0 4px #23493b12;
 }
 .now .label {
   color: var(--seal);
