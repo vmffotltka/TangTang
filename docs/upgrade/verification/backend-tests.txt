@@ -1,0 +1,5 @@
+Java 17 / Maven tests
+com.ssafy.court.algorithm.AlgorithmPerformanceTest: tests=4, failures=0, errors=0
+com.ssafy.court.algorithm.AlgorithmTest: tests=5, failures=0, errors=0
+com.ssafy.court.batch.NewsRulesTest: tests=4, failures=0, errors=0
+com.ssafy.court.service.CaseAccessServiceTest: tests=5, failures=0, errors=0

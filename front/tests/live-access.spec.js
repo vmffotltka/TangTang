@@ -1,0 +1,130 @@
+import { test, expect } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
+import { settle } from "./api-fixture.js";
+test.skip(
+  process.env.LIVE_API !== "1",
+  "Opt in against the isolated local preview API.",
+);
+
+test("real API: email-free creation, separate invite identity, fresh-browser reentry", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/cases/new");
+  await expect(page.getByLabel("이메일")).toHaveCount(0);
+  await page
+    .getByLabel("사건 제목")
+    .fill("브라우저 검증 · 공동 구매 물품의 정산");
+  await page
+    .getByLabel("무슨 일이 있었나요?")
+    .fill("로컬 검증용 가상 사건입니다. 공동 구매한 물품을 정산하려고 합니다.");
+  await page.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
+  await page.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
+  await page.getByRole("button", { name: "사건 접수하기" }).click();
+  await expect(page).toHaveURL(/\/cases\/\d+\/room$/);
+  const room = new URL(page.url()).pathname;
+  const number = (
+    await page.locator(".access-receipt strong").innerText()
+  ).replace(/\s/g, "");
+  const invite = await page
+    .getByLabel("초대 링크", { exact: true })
+    .inputValue();
+  expect(number).toMatch(/^\d{10}$/);
+  const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  expect(stored).not.toContain("0042");
+
+  const defendant = await browser.newContext();
+  const other = await defendant.newPage();
+  await other.goto(invite);
+  await other.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
+  await other.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
+  await other
+    .getByRole("button", { name: "참여하고 내 변호사 만나기" })
+    .click();
+  await expect(other).toHaveURL(new RegExp(room + "$"));
+  await expect(other.locator(".access-receipt")).toContainText("피고");
+  expect(
+    (await other.locator(".access-receipt strong").innerText()).replace(
+      /\s/g,
+      "",
+    ),
+  ).not.toBe(number);
+
+  const fresh = await browser.newContext();
+  const resumed = await fresh.newPage();
+  await resumed.goto("http://127.0.0.1:5173/enter");
+  await resumed.getByLabel("재판 입장번호", { exact: true }).fill(number);
+  await resumed.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
+  await resumed.getByRole("button", { name: "입장하기", exact: true }).click();
+  await expect(resumed).toHaveURL(new RegExp(room + "$"));
+  await expect(resumed.locator(".access-receipt")).toContainText("원고");
+  await resumed.getByRole("link", { name: "내 변호사와 상담하기" }).click();
+  await expect(
+    resumed.getByRole("textbox", { name: "상담 메시지" }),
+  ).toBeVisible();
+  await resumed.goto("http://127.0.0.1:5173/enter");
+  const previousToken = await resumed.evaluate(() =>
+    localStorage.getItem("court.token"),
+  );
+  await resumed.getByLabel("재판 입장번호", { exact: true }).fill(number);
+  await resumed.getByLabel("비밀번호 4자리", { exact: true }).fill("9999");
+  await resumed.getByRole("button", { name: "입장하기", exact: true }).click();
+  await expect(resumed.getByRole("alert")).toContainText("일치하지 않습니다");
+  expect(
+    await resumed.evaluate(() => localStorage.getItem("court.token")),
+  ).toBe(previousToken);
+  await defendant.close();
+  await fresh.close();
+});
+
+test("real API: sample courtroom and responsive metallic hero", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await mkdir("../docs/upgrade/screenshots", { recursive: true });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#public-cases .case-card")).toHaveCount(3);
+  await settle(page);
+  await expect(page.locator(".hero-object")).toHaveCSS("width", /\d/);
+  const desktop = await page.locator(".hero-object").boundingBox();
+  expect(desktop.width).toBeGreaterThan(590);
+  await page.screenshot({
+    path: "../docs/upgrade/screenshots/home-metal-desktop.png",
+    fullPage: true,
+  });
+  await page.locator("#public-cases .case-card").first().click();
+  await expect(
+    page.getByRole("heading", { name: "양측의 진술" }),
+  ).toBeVisible();
+  await expect(page.locator(".statement-lines")).toHaveCount(2);
+  await settle(page);
+  await page.screenshot({
+    path: "../docs/upgrade/screenshots/courtroom-sample.png",
+    fullPage: true,
+  });
+  await page.goto("/cases/900001/verdict");
+  await expect(
+    page.getByRole("heading", { name: /공동 구매한 가전제품/ }),
+  ).toBeVisible();
+  for (const width of [390, 746]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.locator("#public-cases .case-card")).toHaveCount(3);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBeTruthy();
+    const scale = await page.locator(".hero-object").boundingBox();
+    expect(scale.x).toBeGreaterThanOrEqual(0);
+    expect(scale.x + scale.width).toBeLessThanOrEqual(width);
+    await settle(page);
+    await page.screenshot({
+      path: `../docs/upgrade/screenshots/home-metal-${width}.png`,
+      fullPage: true,
+    });
+  }
+  expect(errors).toEqual([]);
+});

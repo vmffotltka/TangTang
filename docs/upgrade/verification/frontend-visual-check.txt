@@ -1,0 +1,4 @@
+LIVE_API=1 tests/live-access.spec.js
+PASS: real API case creation, invite, fresh-browser reentry and public sample courtroom.
+PASS: 1440x1000, 746x900, 390x900 layouts; no horizontal overflow.
+Screenshots captured after image decoding and entrance animations.
