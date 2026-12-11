@@ -10,7 +10,7 @@ const auth = useAuthStore()
 const router = useRouter()
 const page = ref(null)
 const tab = ref('cases')
-const form = ref({ nickname: '', currentPassword: '', newPassword: '' })
+const form = ref({ nickname: '', bio: '', currentPassword: '', newPassword: '' })
 const msg = ref('')
 const error = ref('')
 
@@ -30,12 +30,13 @@ const chart = computed(() => {
 async function load() {
   page.value = await http.get('/members/me')
   form.value.nickname = page.value.member.nickname
+  form.value.bio = page.value.member.bio || ''
 }
 async function update() {
   msg.value = ''
   error.value = ''
   try {
-    const body = { nickname: form.value.nickname }
+    const body = { nickname: form.value.nickname, bio: form.value.bio }
     if (form.value.newPassword) Object.assign(body, { currentPassword: form.value.currentPassword, newPassword: form.value.newPassword })
     const m = await http.put('/members/me', body)
     auth.setMember({ ...auth.member, nickname: m.nickname })
@@ -47,7 +48,16 @@ async function update() {
   }
 }
 async function withdraw() {
-  const password = prompt('탈퇴하려면 비밀번호를 입력해 주세요. 작성한 사건 · 투표 기록은 익명으로 남습니다.')
+  const notice = [
+    '정말 탈퇴할까요?',
+    '',
+    '· 이메일 · 닉네임은 지워지고 "탈퇴회원"으로 바뀝니다.',
+    '· 선고된 사건, 배심원 투표, 글 · 댓글은 익명으로 남습니다.',
+    '· 선고 전 사건이 있으면 탈퇴할 수 없습니다 (변론 전 사건은 먼저 취하).',
+    '· 같은 이메일로 다시 가입할 수 있지만 기록은 이어지지 않습니다.',
+  ].join('\n')
+  if (!confirm(notice)) return
+  const password = prompt('비밀번호를 입력해 주세요.')
   if (!password) return
   try {
     await http.delete('/members/me', { data: { password } })
@@ -63,7 +73,7 @@ onMounted(load)
 <template>
   <div class="container">
     <template v-if="page">
-      <div class="page-head"><p class="eyebrow">마이페이지</p><h1>{{ page.member.nickname }}</h1><p>{{ page.member.email }} · 가입 {{ formatDate(page.member.createdAt) }}</p></div>
+      <div class="page-head"><p class="eyebrow">마이페이지</p><h1>{{ page.member.nickname }}</h1><p>{{ page.member.email }} · 가입 {{ formatDate(page.member.createdAt) }}</p><p v-if="page.member.bio" class="muted">{{ page.member.bio }}</p></div>
       <div class="grid stats">
         <div class="card center"><p class="muted small">배심원 논리력</p><p class="num">{{ page.member.elo }}</p></div>
         <div class="card center"><p class="muted small">배심원 적중</p><p class="num">{{ percent(page.jury.matched, page.jury.total) }}%</p><p class="muted small">{{ page.jury.total }}건 중 {{ page.jury.matched }}건</p></div>
@@ -102,7 +112,12 @@ onMounted(load)
       </div>
 
       <form v-else class="card stack narrow-form" @submit.prevent="update">
+        <h3>바꿀 수 없는 정보</h3>
+        <label class="field"><span>이메일 (로그인 아이디)</span><input class="input" :value="page.member.email" readonly disabled /></label>
+        <label class="field"><span>가입일 · 배심원 논리력</span><input class="input" :value="`${formatDate(page.member.createdAt)} · ${page.member.elo}점`" readonly disabled /><small>논리력 점수는 배심원 투표 결과로만 바뀝니다.</small></label>
+        <h3>바꿀 수 있는 정보</h3>
         <label class="field"><span>닉네임</span><input v-model="form.nickname" class="input" minlength="2" maxlength="12" /></label>
+        <label class="field"><span>한 줄 소개 <span class="muted small">선택</span></span><input v-model="form.bio" class="input" maxlength="60" placeholder="비워 두면 지워집니다" /></label>
         <label class="field"><span>현재 비밀번호</span><input v-model="form.currentPassword" class="input" type="password" autocomplete="current-password" /></label>
         <label class="field"><span>새 비밀번호</span><input v-model="form.newPassword" class="input" type="password" minlength="8" autocomplete="new-password" /><small>바꿀 때만 입력하세요.</small></label>
         <p v-if="error" class="error">{{ error }}</p>

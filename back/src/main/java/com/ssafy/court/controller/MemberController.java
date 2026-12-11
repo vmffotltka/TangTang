@@ -32,7 +32,8 @@ public class MemberController {
 
 	public record SignupRequest(@NotBlank @Email(message = "이메일 형식이 아닙니다.") String email,
 			@NotBlank @Size(min = 8, max = 50, message = "비밀번호는 8자 이상이어야 합니다.") String password,
-			@NotBlank @Size(min = 2, max = 12, message = "닉네임은 2~12자입니다.") String nickname) {
+			@NotBlank @Size(min = 2, max = 12, message = "닉네임은 2~12자입니다.") String nickname,
+			@Size(max = 60, message = "한 줄 소개는 60자 이내입니다.") String bio) {
 	}
 
 	public record LoginRequest(@NotBlank String email, @NotBlank String password) {
@@ -41,7 +42,8 @@ public class MemberController {
 	public record ResetRequest(@NotBlank String email, @NotBlank String nickname) {
 	}
 
-	public record UpdateRequest(@Size(min = 2, max = 12, message = "닉네임은 2~12자입니다.") String nickname, String currentPassword, String newPassword) {
+	public record UpdateRequest(@Size(min = 2, max = 12, message = "닉네임은 2~12자입니다.") String nickname,
+			@Size(max = 60, message = "한 줄 소개는 60자 이내입니다.") String bio, String currentPassword, String newPassword) {
 	}
 
 	public record WithdrawRequest(String password) {
@@ -53,7 +55,7 @@ public class MemberController {
 	@PostMapping("/api/members")
 	@ResponseStatus(HttpStatus.CREATED)
 	public Member signup(@Valid @RequestBody SignupRequest req) {
-		return memberService.signup(req.email(), req.password(), req.nickname());
+		return memberService.signup(req.email(), req.password(), req.nickname(), req.bio());
 	}
 
 	@PostMapping("/api/auth/login")
@@ -79,12 +81,14 @@ public class MemberController {
 
 	@PutMapping("/api/members/me")
 	public Member update(@Login AuthMember me, @Valid @RequestBody UpdateRequest req) {
-		return memberService.update(me.memberId(), req.nickname(), req.currentPassword(), req.newPassword());
+		return memberService.update(me.memberId(), req.nickname(), req.bio(), req.currentPassword(), req.newPassword());
 	}
 
 	@DeleteMapping("/api/members/me")
-	public Map<String, Object> withdraw(@Login AuthMember me, @RequestBody WithdrawRequest req) {
+	public Map<String, Object> withdraw(@Login AuthMember me, @RequestBody WithdrawRequest req,
+			@RequestHeader("Authorization") String authorization) {
 		memberService.withdraw(me.memberId(), req.password());
+		jwtProvider.revoke(LoginArgumentResolver.bearer(authorization));
 		return Map.of("ok", true);
 	}
 }

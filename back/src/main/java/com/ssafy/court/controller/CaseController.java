@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,7 +44,8 @@ import lombok.RequiredArgsConstructor;
 public class CaseController {
 
 	public record FileRequest(@NotBlank @Size(max = 40, message = "제목은 40자 이내입니다.") String title, @NotBlank String category,
-			@NotBlank @Size(max = 200, message = "한 줄 요약은 200자 이내입니다.") String summary) {
+			@NotBlank @Size(max = 200, message = "한 줄 요약은 200자 이내입니다.") String summary,
+			@Size(max = 20, message = "관계는 20자 이내입니다.") String relation) {
 	}
 
 	public record MessageRequest(@NotBlank @Size(max = 1000, message = "메시지는 1000자 이내입니다.") String message) {
@@ -85,7 +87,7 @@ public class CaseController {
 	@PostMapping("/api/cases")
 	@ResponseStatus(HttpStatus.CREATED)
 	public TrialCase file(@Login AuthMember me, @Valid @RequestBody FileRequest req) {
-		return caseService.file(me, req.title(), req.category(), req.summary());
+		return caseService.file(me, req.title(), req.category(), req.summary(), req.relation());
 	}
 
 	@GetMapping("/api/cases")
@@ -99,6 +101,19 @@ public class CaseController {
 	@GetMapping("/api/cases/{id}")
 	public Map<String, Object> detail(@PathVariable long id, @Login(required = false) AuthMember viewer) {
 		return caseService.detail(id, viewer);
+	}
+
+	/** 사건 정보 수정 (F1303) - 원고만, 진술서 확정 전 */
+	@PutMapping("/api/cases/{id}")
+	public TrialCase update(@PathVariable long id, @Login AuthMember me, @Valid @RequestBody FileRequest req) {
+		return caseService.update(id, me, req.title(), req.category(), req.summary(), req.relation());
+	}
+
+	/** 사건 취하 (F1304) - 원고 또는 관리자, 변론 시작 전 */
+	@DeleteMapping("/api/cases/{id}")
+	public Map<String, Object> withdraw(@PathVariable long id, @Login AuthMember me) {
+		caseService.withdraw(id, me);
+		return Map.of("ok", true);
 	}
 
 	@PostMapping("/api/cases/{id}/like")

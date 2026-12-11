@@ -45,12 +45,13 @@ public class CaseService {
 	private int responseHours;
 
 	@Transactional
-	public TrialCase file(AuthMember me, String title, String category, String summary) {
+	public TrialCase file(AuthMember me, String title, String category, String summary, String relation) {
 		if (!CATEGORIES.contains(category)) throw ApiException.badRequest("카테고리를 선택하세요.");
 		TrialCase c = new TrialCase();
 		c.setTitle(TextSafety.mask(title.strip()));
 		c.setCategory(category);
 		c.setSummary(TextSafety.mask(summary.strip()));
+		c.setRelation(optional(relation));
 		c.setType("PRIVATE");
 		c.setStatus(CaseStatus.FILED.name());
 		c.setPlaintiffId(me.memberId());
@@ -59,6 +60,52 @@ public class CaseService {
 		caseDao.insert(c);
 		assignCaseNo(c);
 		return caseDao.findById(c.getCaseId());
+	}
+
+	/**
+	 * 사건 정보 수정 (F1303) - 원고(작성자)만, 진술서를 하나도 확정하기 전까지 제목 · 분야 · 한 줄 요약을 고칠 수 있습니다.
+	 * 진술서가 확정된 뒤에 요약이 바뀌면 진술서 · 변론과 내용이 어긋나므로 막습니다.
+	 */
+	@Transactional
+	public TrialCase update(long caseId, AuthMember me, String title, String category, String summary, String relation) {
+		TrialCase c = requireOwnCase(caseId, me, "수정");
+		if (!CATEGORIES.contains(category)) throw ApiException.badRequest("카테고리를 선택하세요.");
+		if (statementDao.findByCase(caseId).stream().anyMatch(Statement::isConfirmed)) {
+			throw ApiException.conflict("진술서가 확정된 뒤에는 사건 내용을 고칠 수 없습니다.");
+		}
+		if (caseDao.updateInfo(c.getCaseId(), TextSafety.mask(title.strip()), category, TextSafety.mask(summary.strip()),
+				optional(relation)) == 0) {
+			throw ApiException.conflict("변론이 시작된 사건은 고칠 수 없습니다.");
+		}
+		return caseDao.findById(caseId);
+	}
+
+	/**
+	 * 사건 취하 (F1304) - 원고(작성자) 또는 관리자가, 변론이 시작되기 전(FILED, CONSULTING)에만 지울 수 있습니다.
+	 * 변론이 시작되면 배심원 · 판결 기록이 생기므로 취하할 수 없습니다. 지운 사건은 목록 · 검색 · 초대 링크에서 사라집니다.
+	 */
+	@Transactional
+	public void withdraw(long caseId, AuthMember me) {
+		TrialCase c = requireOwnCase(caseId, me, "취하");
+		if (caseDao.deleteBeforeArgument(c.getCaseId()) == 0) throw ApiException.conflict("변론이 시작된 사건은 취하할 수 없습니다.");
+		caseDao.deleteReactions(caseId);
+		caseDao.deleteComments(caseId);
+		caseDao.deleteReports(caseId);
+	}
+
+	/** 선택 입력 항목: 비어 있으면 null 로 저장합니다. */
+	private static String optional(String value) {
+		return value == null || value.isBlank() ? null : TextSafety.mask(value.strip());
+	}
+
+	private TrialCase requireOwnCase(long caseId, AuthMember me, String action) {
+		TrialCase c = recordService.requireCase(caseId);
+		boolean owner = c.getPlaintiffId() != null && c.getPlaintiffId() == me.memberId();
+		if (!owner && !me.isAdmin()) throw ApiException.forbidden("사건을 접수한 원고만 " + action + "할 수 있습니다.");
+		if (!List.of(CaseStatus.FILED.name(), CaseStatus.CONSULTING.name()).contains(c.getStatus())) {
+			throw ApiException.conflict("변론이 시작된 사건은 " + action + "할 수 없습니다.");
+		}
+		return c;
 	}
 
 	/** 사건번호: 2026가소123 */

@@ -129,6 +129,17 @@ public class CommunityService {
 		return c;
 	}
 
+	/** 댓글 수정 (F1312) - 작성자만. 가려진(신고 처리된) 댓글은 고칠 수 없습니다. */
+	@Transactional
+	public Comment updateComment(long id, AuthMember me, String content) {
+		Comment c = commentDao.findById(id);
+		if (c == null) throw ApiException.notFound("댓글");
+		if (!Objects.equals(c.getMemberId(), me.memberId())) throw ApiException.forbidden("작성자만 수정할 수 있습니다.");
+		if (c.isBlinded()) throw ApiException.conflict("신고 처리로 가려진 댓글은 고칠 수 없습니다.");
+		commentDao.updateContent(id, TextSafety.scrub(TextSafety.mask(content.strip())));
+		return commentDao.findById(id);
+	}
+
 	public void deleteComment(long id, AuthMember me) {
 		Comment c = commentDao.findById(id);
 		if (c == null) throw ApiException.notFound("댓글");

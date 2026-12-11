@@ -12,6 +12,7 @@ public class TrialCase {
 	private String title;
 	private String category;
 	private String summary;
+	private String relation;
 	private String type;
 	private String status;
 	private Long plaintiffId;

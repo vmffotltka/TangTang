@@ -41,6 +41,9 @@ public class CommunityController {
 			@NotBlank @Size(max = 5000, message = "내용은 5000자 이내입니다.") String content, Boolean pinned) {
 	}
 
+	public record CommentUpdateRequest(@NotBlank @Size(max = 500) String content) {
+	}
+
 	public record CommentRequest(@NotBlank String targetType, long targetId, @NotBlank @Size(max = 500) String content) {
 	}
 
@@ -121,6 +124,11 @@ public class CommunityController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public Comment writeComment(@Login AuthMember me, @Valid @RequestBody CommentRequest req) {
 		return community.writeComment(me, req.targetType(), req.targetId(), req.content());
+	}
+
+	@PutMapping("/api/comments/{id}")
+	public Comment updateComment(@PathVariable long id, @Login AuthMember me, @Valid @RequestBody CommentUpdateRequest req) {
+		return community.updateComment(id, me, req.content());
 	}
 
 	@DeleteMapping("/api/comments/{id}")

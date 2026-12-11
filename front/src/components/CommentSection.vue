@@ -29,6 +29,23 @@ async function write() {
     busy.value = false
   }
 }
+// 댓글 수정 (F1312) - 작성자만
+const editing = ref(null)
+const editText = ref('')
+function startEdit(cm) {
+  editing.value = cm.commentId
+  editText.value = cm.content
+}
+async function saveEdit(id) {
+  if (!editText.value.trim()) return
+  try {
+    await http.put(`/comments/${id}`, { content: editText.value })
+    editing.value = null
+    await load()
+  } catch (e) {
+    error.value = e.message
+  }
+}
 async function remove(id) {
   if (!confirm('댓글을 삭제할까요?')) return
   await http.delete(`/comments/${id}`)
@@ -62,11 +79,17 @@ onMounted(load)
           <b>{{ c.nickname || '탈퇴한 회원' }}</b>
           <span class="row muted">
             {{ timeAgo(c.createdAt) }}
+            <button v-if="auth.member?.memberId === c.memberId && !c.blinded && editing !== c.commentId" class="btn ghost sm" @click="startEdit(c)">수정</button>
             <button v-if="auth.member?.memberId === c.memberId || auth.isAdmin" class="btn ghost sm" @click="remove(c.commentId)">삭제</button>
             <button v-else-if="auth.loggedIn" class="btn ghost sm" @click="report(c.commentId)">신고</button>
           </span>
         </div>
-        <p :class="{ muted: c.blinded }">{{ c.blinded ? '신고로 가려진 댓글입니다.' : c.content }}</p>
+        <form v-if="editing === c.commentId" class="row" @submit.prevent="saveEdit(c.commentId)">
+          <input v-model="editText" class="input spacer" maxlength="500" />
+          <button class="btn primary sm">저장</button>
+          <button type="button" class="btn ghost sm" @click="editing = null">취소</button>
+        </form>
+        <p v-else :class="{ muted: c.blinded }">{{ c.blinded ? '신고로 가려진 댓글입니다.' : c.content }}</p>
       </li>
       <li v-if="!comments.length" class="muted small">아직 댓글이 없습니다.</li>
     </ul>

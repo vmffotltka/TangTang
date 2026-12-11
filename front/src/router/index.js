@@ -7,6 +7,7 @@ const routes = [
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { guest: true } }, // S02
   { path: '/signup', name: 'signup', component: () => import('@/views/SignupView.vue'), meta: { guest: true } }, // S02
   { path: '/cases/new', name: 'case-new', component: () => import('@/views/CaseNewView.vue'), meta: { auth: true } }, // S03
+  { path: '/cases/:id/edit', name: 'case-edit', component: () => import('@/views/CaseNewView.vue'), meta: { auth: true } }, // S03 수정 (F1303)
   { path: '/invite/:code', name: 'invite', component: () => import('@/views/InviteView.vue') }, // S04
   { path: '/cases/:id/consult', name: 'consult', component: () => import('@/views/ConsultView.vue'), meta: { auth: true } }, // S05
   { path: '/cases/:id/statement', name: 'statement', component: () => import('@/views/StatementView.vue'), meta: { auth: true } }, // S06

@@ -8,6 +8,7 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 import com.ssafy.court.common.ApiException;
+import com.ssafy.court.dao.MemberDao;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 public class LoginArgumentResolver implements HandlerMethodArgumentResolver {
 
 	private final JwtProvider jwtProvider;
+	private final MemberDao memberDao;
 
 	@Override
 	public boolean supportsParameter(MethodParameter parameter) {
@@ -29,6 +31,8 @@ public class LoginArgumentResolver implements HandlerMethodArgumentResolver {
 		Login login = parameter.getParameterAnnotation(Login.class);
 		String token = bearer(request.getHeader("Authorization"));
 		AuthMember member = token == null ? null : jwtProvider.parse(token);
+		// 탈퇴한 회원의 토큰은 만료 전이어도 쓸 수 없습니다 (F1308).
+		if (member != null && !memberDao.isActive(member.memberId())) member = null;
 		if (member == null && login.required()) throw ApiException.unauthorized();
 		if (member != null && login.admin() && !member.isAdmin()) throw ApiException.forbidden("관리자만 사용할 수 있습니다.");
 		return member;

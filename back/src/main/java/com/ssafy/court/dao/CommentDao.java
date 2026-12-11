@@ -28,6 +28,9 @@ public interface CommentDao {
 	@Options(useGeneratedKeys = true, keyProperty = "commentId")
 	int insert(Comment comment);
 
+	@Update("UPDATE comment SET content = #{content} WHERE comment_id = #{id}")
+	int updateContent(@Param("id") long id, @Param("content") String content);
+
 	@Delete("DELETE FROM comment WHERE comment_id = #{id}")
 	int delete(long id);
 

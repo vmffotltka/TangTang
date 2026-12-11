@@ -13,7 +13,14 @@ public class Member {
 	@JsonIgnore
 	private String password;
 	private String nickname;
+	private String bio;
 	private String role;
 	private int elo;
+	private String status;
 	private LocalDateTime createdAt;
+
+	@JsonIgnore
+	public boolean isActive() {
+		return status == null || "ACTIVE".equals(status);
+	}
 }

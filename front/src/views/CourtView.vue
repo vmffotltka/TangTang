@@ -97,6 +97,24 @@ async function likeVote(v, up) {
   }
 }
 const isMine = (v) => auth.member && v.memberId === auth.member.memberId
+
+// 사건 수정 (F1303) · 취하 (F1304) - 원고(또는 관리자), 변론 시작 전, 진술서 확정 전
+const beforeArgument = computed(() => ['FILED', 'CONSULTING'].includes(c.value?.status))
+const canManage = computed(() => beforeArgument.value && (d.value?.mySide === 'P' || auth.isAdmin))
+const canEdit = computed(() => canManage.value && !d.value?.statements?.some((s) => s.confirmed))
+async function withdrawCase() {
+  if (!confirm(`「${c.value.title}」 사건을 취하할까요?
+상담 기록과 진술서가 모두 지워지고, 초대 링크도 더 이상 열리지 않습니다. 되돌릴 수 없습니다.`)) return
+  try {
+    await http.delete(`/cases/${id}`)
+    alert('사건을 취하했습니다.')
+    router.replace('/cases')
+  } catch (e) {
+    error.value = e.message
+  }
+}
+if (route.query.updated) notice.value = '사건 정보를 수정했습니다.'
+
 async function reportCase() {
   const reason = prompt('신고 사유를 적어 주세요.')
   if (!reason) return
@@ -130,6 +148,7 @@ onBeforeUnmount(() => clearInterval(timer))
         <TrialStepper :status="c.status" class="stepper" />
         <h1>{{ c.title }}</h1>
         <p class="pre summary">{{ c.summary }}</p>
+        <p v-if="c.relation" class="muted small">당사자 관계 · {{ c.relation }}</p>
         <div class="parties">
           <div class="party bg-p"><span class="small">원고</span><b>{{ c.type === 'PUBLIC' ? '입장 A' : c.plaintiffNickname || '원고' }}</b></div>
           <span class="vs" aria-label="대">VS</span>
@@ -141,6 +160,8 @@ onBeforeUnmount(() => clearInterval(timer))
           <span class="spacer" />
           <RouterLink v-if="d.verdicts?.length" :to="`/cases/${id}/verdict`" class="btn seal sm">판결문 보기</RouterLink>
           <RouterLink v-if="isParty && ['FILED', 'CONSULTING'].includes(c.status)" :to="`/cases/${id}/consult`" class="btn primary sm">내 상담실</RouterLink>
+          <RouterLink v-if="canEdit" :to="`/cases/${id}/edit`" class="btn sm">수정</RouterLink>
+          <button v-if="canManage" class="btn ghost sm" @click="withdrawCase">사건 취하</button>
           <button v-if="auth.loggedIn && !isParty" class="btn ghost sm" @click="reportCase">신고</button>
         </div>
       </header>

@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -38,9 +39,9 @@ public interface CaseDao {
 			""";
 
 	@Insert("""
-			INSERT INTO trial_case (title, category, summary, type, status, plaintiff_id, invite_code, response_deadline,
+			INSERT INTO trial_case (title, category, summary, relation, type, status, plaintiff_id, invite_code, response_deadline,
 			  vote_deadline, source_news_id, current_round)
-			VALUES (#{title}, #{category}, #{summary}, #{type}, #{status}, #{plaintiffId}, #{inviteCode}, #{responseDeadline},
+			VALUES (#{title}, #{category}, #{summary}, #{relation}, #{type}, #{status}, #{plaintiffId}, #{inviteCode}, #{responseDeadline},
 			  #{voteDeadline}, #{sourceNewsId}, #{currentRound})""")
 	@Options(useGeneratedKeys = true, keyProperty = "caseId")
 	int insert(TrialCase c);
@@ -67,6 +68,31 @@ public interface CaseDao {
 	@Select("<script>SELECT COUNT(*) FROM trial_case c" + FILTER + "</script>")
 	long count(@Param("status") String status, @Param("category") String category, @Param("type") String type,
 			@Param("q") String q, @Param("memberId") Long memberId);
+
+	/** 사건 정보 수정 (F1303) - 변론이 시작되기 전(FILED, CONSULTING)에만 바뀝니다. */
+	@Update("""
+			UPDATE trial_case SET title = #{title}, category = #{category}, summary = #{summary}, relation = #{relation}
+			WHERE case_id = #{id} AND status IN ('FILED', 'CONSULTING')""")
+	int updateInfo(@Param("id") long id, @Param("title") String title, @Param("category") String category, @Param("summary") String summary,
+			@Param("relation") String relation);
+
+	/** 사건 취하 (F1304) - 변론 전 사건만 지웁니다. 상담 · 진술서 등 하위 기록은 FK ON DELETE CASCADE 로 함께 지워집니다. */
+	@Delete("DELETE FROM trial_case WHERE case_id = #{id} AND status IN ('FILED', 'CONSULTING')")
+	int deleteBeforeArgument(long id);
+
+	/** FK 가 없는 다형 참조(target_type = 'CASE')를 정리합니다. */
+	@Delete("DELETE FROM reaction WHERE target_type = 'CASE' AND target_id = #{id}")
+	int deleteReactions(long id);
+
+	@Delete("DELETE FROM comment WHERE target_type = 'CASE' AND target_id = #{id}")
+	int deleteComments(long id);
+
+	@Delete("DELETE FROM report WHERE target_type = 'CASE' AND target_id = #{id}")
+	int deleteReports(long id);
+
+	/** 회원이 당사자로 걸린, 아직 선고되지 않은 사건 수 (탈퇴 정책) */
+	@Select("SELECT COUNT(*) FROM trial_case WHERE (plaintiff_id = #{memberId} OR defendant_id = #{memberId}) AND status <> 'SENTENCED'")
+	int countOpenAsParty(long memberId);
 
 	@Update("UPDATE trial_case SET status = #{status} WHERE case_id = #{id}")
 	int updateStatus(@Param("id") long id, @Param("status") String status);
