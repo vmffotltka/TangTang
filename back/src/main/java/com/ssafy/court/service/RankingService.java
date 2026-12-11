@@ -37,7 +37,7 @@ public class RankingService {
 	private final VerdictDao verdictDao;
 
 	public List<TrialCase> popularCases(int limit) {
-		return caseDao.search(null, null, null, null, null, "popular", limit, 0);
+		return caseDao.search(null, null, "PUBLIC", null, null, "popular", limit, 0);
 	}
 
 	public List<Member> topJurors(int limit) {

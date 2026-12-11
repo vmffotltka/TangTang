@@ -113,8 +113,8 @@ public class CommunityController {
 
 	// ------------------------------------------------------------ 댓글
 	@GetMapping("/api/comments")
-	public List<Comment> comments(@RequestParam String targetType, @RequestParam long targetId) {
-		return community.comments(targetType, targetId);
+	public List<Comment> comments(@RequestParam String targetType, @RequestParam long targetId, @Login(required = false) AuthMember viewer) {
+		return community.comments(targetType, targetId, viewer);
 	}
 
 	@PostMapping("/api/comments")

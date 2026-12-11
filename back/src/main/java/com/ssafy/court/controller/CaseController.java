@@ -151,7 +151,8 @@ public class CaseController {
 
 	// ------------------------------------------------------------ 변론 (F09, F11)
 	@GetMapping("/api/cases/{id}/arguments")
-	public List<Argument> arguments(@PathVariable long id) {
+	public List<Argument> arguments(@PathVariable long id, @Login(required = false) AuthMember viewer) {
+		recordService.requireReadableCase(id, viewer);
 		return recordService.arguments(id);
 	}
 
@@ -193,7 +194,8 @@ public class CaseController {
 
 	// ------------------------------------------------------------ 선고 (F14), 항소 (F17)
 	@GetMapping("/api/cases/{id}/verdict")
-	public Map<String, Object> verdict(@PathVariable long id) {
+	public Map<String, Object> verdict(@PathVariable long id, @Login(required = false) AuthMember viewer) {
+		recordService.requireReadableCase(id, viewer);
 		return verdictService.view(id);
 	}
 

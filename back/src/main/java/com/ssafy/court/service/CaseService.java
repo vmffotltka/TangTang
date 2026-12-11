@@ -70,13 +70,13 @@ public class CaseService {
 
 	public PageResult<TrialCase> list(String status, String category, String type, String q, String sort, int page, int size) {
 		size = Math.min(Math.max(size, 1), 50);
-		List<TrialCase> items = caseDao.search(status, category, type, q, null, sort, size, PageResult.offset(page, size));
-		return new PageResult<>(items, page, size, caseDao.count(status, category, type, q, null));
+		List<TrialCase> items = caseDao.search(status, category, "PUBLIC", q, null, sort, size, PageResult.offset(page, size));
+		return new PageResult<>(items, page, size, caseDao.count(status, category, "PUBLIC", q, null));
 	}
 
 	/** 법정(사건 상세) - 진술서는 확정된 것만, 당사자는 자기 진술서도 볼 수 있습니다. */
 	public Map<String, Object> detail(long caseId, AuthMember viewer) {
-		TrialCase c = recordService.requireCase(caseId);
+		TrialCase c = recordService.requireReadableCase(caseId, viewer);
 		Long viewerId = viewer == null ? null : viewer.memberId();
 		if (c.isBlinded() && (viewer == null || !viewer.isAdmin())) throw ApiException.forbidden("신고 처리로 가려진 사건입니다.");
 		caseDao.increaseView(caseId);

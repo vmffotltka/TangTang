@@ -34,6 +34,7 @@ public class CommunityService {
 	private final QnaDao qnaDao;
 	private final ReportDao reportDao;
 	private final CaseDao caseDao;
+	private final TrialRecordService recordService;
 
 	// ------------------------------------------------------------ 공지사항
 	public PageResult<Post> notices(int page, int size) {
@@ -111,14 +112,15 @@ public class CommunityService {
 	}
 
 	// ------------------------------------------------------------ 댓글 (사건 방청석 / 자유게시판)
-	public List<Comment> comments(String targetType, long targetId) {
+	public List<Comment> comments(String targetType, long targetId, AuthMember viewer) {
+		if ("CASE".equals(targetType)) recordService.requireReadableCase(targetId, viewer);
 		return commentDao.findByTarget(requireTargetType(targetType), targetId);
 	}
 
 	@Transactional
 	public Comment writeComment(AuthMember me, String targetType, long targetId, String content) {
 		String type = requireTargetType(targetType);
-		if ("CASE".equals(type) && caseDao.findById(targetId) == null) throw ApiException.notFound("사건");
+		if ("CASE".equals(type)) recordService.requireReadableCase(targetId, me);
 		if ("BOARD".equals(type) && boardDao.findById(targetId) == null) throw ApiException.notFound("게시글");
 		Comment c = new Comment();
 		c.setTargetType(type);

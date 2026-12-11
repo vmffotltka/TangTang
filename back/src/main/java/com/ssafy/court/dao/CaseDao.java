@@ -108,7 +108,7 @@ public interface CaseDao {
 
 	/** 메인 "심리 중인 사건" 후보 (층화 추출 전 전체) - 당사자인 사건은 제외 */
 	@Select("<script>SELECT " + COLUMNS + """
-			WHERE c.status = 'DELIBERATING' AND c.blinded = 0
+			WHERE c.type = 'PUBLIC' AND c.status = 'DELIBERATING' AND c.blinded = 0
 			<if test='memberId != null'> AND NOT (c.plaintiff_id &lt;=&gt; #{memberId}) AND NOT (c.defendant_id &lt;=&gt; #{memberId})</if>
 			</script>""")
 	List<TrialCase> deliberating(@Param("memberId") Long memberId);
@@ -117,7 +117,7 @@ public interface CaseDao {
 	@Select("SELECT " + COLUMNS + " WHERE c.type = 'PUBLIC' AND c.blinded = 0 ORDER BY c.case_id DESC LIMIT #{limit}")
 	List<TrialCase> latestPublic(int limit);
 
-	@Select("SELECT " + COLUMNS + " WHERE c.status = 'SENTENCED' AND c.blinded = 0 ORDER BY c.wilson_score DESC, c.case_id DESC LIMIT #{limit}")
+	@Select("SELECT " + COLUMNS + " WHERE c.type = 'PUBLIC' AND c.status = 'SENTENCED' AND c.blinded = 0 ORDER BY c.wilson_score DESC, c.case_id DESC LIMIT #{limit}")
 	List<TrialCase> popularSentenced(int limit);
 
 	@Select("SELECT status, COUNT(*) AS cnt FROM trial_case GROUP BY status")
@@ -149,10 +149,10 @@ public interface CaseDao {
 			ORDER BY c.case_id""")
 	List<TrialCase> findVerdictTargets(LocalDateTime now);
 
-	@Select("SELECT * FROM trial_case WHERE status = 'SENTENCED' AND sentenced_at >= #{from} AND sentenced_at < #{to} AND blinded = 0")
+	@Select("SELECT * FROM trial_case WHERE type = 'PUBLIC' AND status = 'SENTENCED' AND sentenced_at >= #{from} AND sentenced_at < #{to} AND blinded = 0")
 	List<TrialCase> findSentencedBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
-	@Select("SELECT * FROM trial_case WHERE status = 'SENTENCED'")
+	@Select("SELECT * FROM trial_case WHERE type = 'PUBLIC' AND status = 'SENTENCED'")
 	List<TrialCase> findAllSentenced();
 
 	@Select("""
