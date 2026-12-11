@@ -78,8 +78,11 @@ public interface CaseDao {
 	@Update("UPDATE trial_case SET status = #{to} WHERE case_id = #{id} AND status = #{from}")
 	int transition(@Param("id") long id, @Param("from") String from, @Param("to") String to);
 
-	@Update("UPDATE trial_case SET defendant_id = #{defendantId}, status = IF(status = 'FILED', 'CONSULTING', status) WHERE case_id = #{id} AND defendant_id IS NULL AND deleted_at IS NULL AND status IN ('FILED', 'CONSULTING')")
+	@Update("UPDATE trial_case SET defendant_id = #{defendantId}, status = IF(status = 'FILED', 'CONSULTING', status) WHERE case_id = #{id} AND type = 'PRIVATE' AND defendant_id IS NULL AND deleted_at IS NULL AND status IN ('FILED', 'CONSULTING')")
 	int acceptInvite(@Param("id") long id, @Param("defendantId") long defendantId);
+
+	@Update("UPDATE trial_case SET status = 'CLOSED', closed_at = NOW() WHERE case_id = #{id} AND type = 'CONSULT' AND status = 'CONSULTING' AND deleted_at IS NULL")
+	int finishConsultation(long id);
 
 	/** 라운드 선점: 직전 라운드가 prev 일 때만 next 로 (스케줄러 · 당사자 요청이 겹쳐도 한 번만 진행) */
 	@Update("UPDATE trial_case SET current_round = #{next} WHERE case_id = #{id} AND current_round = #{prev} AND status = 'ARGUING'")

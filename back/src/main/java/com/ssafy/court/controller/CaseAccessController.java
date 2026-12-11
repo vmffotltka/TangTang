@@ -23,6 +23,8 @@ public class CaseAccessController {
 
     @PostMapping("/cases") @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> create(@Valid @RequestBody CreateRequest r) { return access.create(r.title(), r.category(), r.summary(), r.pin()); }
+    @PostMapping("/consultations") @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> consult(@Valid @RequestBody CreateRequest r) { return access.createConsultation(r.title(), r.category(), r.summary(), r.pin()); }
     @PostMapping("/invites/{code}") @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> join(@PathVariable String code, @Valid @RequestBody JoinRequest r) { return access.join(code, r.pin()); }
     @PostMapping("/login")

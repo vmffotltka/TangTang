@@ -58,7 +58,7 @@ public class ConsultService {
 		m.put("case", c);
 		m.put("side", side);
 		m.put("messages", consultDao.findBySide(caseId, side));
-		m.put("checklist", checklist(caseId, side));
+		m.put("checklist", c.isConsultationOnly() ? List.of() : checklist(caseId, side));
 		Statement s = statementDao.find(caseId, side);
 		m.put("confirmed", s != null && s.isConfirmed());
 		return m;
@@ -100,11 +100,11 @@ public class ConsultService {
 				return true;
 			});
 			if (!Boolean.TRUE.equals(saved)) {
-				sendEvent(emitter, "error", "재판이 종료되어 상담을 마쳤습니다.");
+					sendEvent(emitter, "error", "상담이 종료되었습니다. 저장된 기록을 확인해주세요.");
 				emitter.complete();
 				return;
 			}
-			sendEvent(emitter, "done", Map.of("checklist", checklist(caseId, side)));
+			sendEvent(emitter, "done", Map.of("checklist", c.isConsultationOnly() ? List.of() : checklist(caseId, side)));
 			emitter.complete();
 		});
 		return emitter;

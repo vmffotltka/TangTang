@@ -26,6 +26,16 @@ public class CaseLifecycleService {
 	}
 
 	@Transactional
+	public Map<String, Object> finishConsultation(long id, AuthMember me) {
+		TrialCase c = lockedParty(id, me);
+		if (!c.isConsultationOnly()) throw ApiException.conflict("상담 전용 기록에서만 사용할 수 있습니다.");
+		if ("CLOSED".equals(c.getStatus())) return view(c, me);
+		requireOpen(c);
+		if (caseDao.finishConsultation(id) == 0) throw ApiException.conflict("상담 상태가 변경되었습니다.");
+		return view(caseDao.findById(id), me);
+	}
+
+	@Transactional
 	public void delete(long id, AuthMember me) {
 		TrialCase c = lockedParty(id, me);
 		if (!Objects.equals(me.memberId(), c.getPlaintiffId())) throw ApiException.forbidden("재판을 연 당사자만 삭제할 수 있습니다.");
@@ -90,6 +100,8 @@ public class CaseLifecycleService {
 		Map<String, Object> result = new LinkedHashMap<>();
 		result.put("available", true);
 		result.put("status", c.getStatus());
+		result.put("consultationOnly", c.isConsultationOnly());
+		result.put("canFinishConsultation", c.isConsultationOnly() && !c.isFinished());
 		result.put("closedAt", c.getClosedAt());
 		result.put("opponentJoined", c.getDefendantId() != null);
 		result.put("canDelete", !c.isFinished() && c.getDefendantId() == null && Objects.equals(me.memberId(), c.getPlaintiffId()));

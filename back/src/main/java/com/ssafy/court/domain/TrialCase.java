@@ -58,6 +58,10 @@ public class TrialCase {
 		return "PUBLIC".equals(type);
 	}
 
+	public boolean isConsultationOnly() {
+		return "CONSULT".equals(type);
+	}
+
 	public boolean isEnded() {
 		return "CLOSED".equals(status) || "DELETED".equals(status);
 	}

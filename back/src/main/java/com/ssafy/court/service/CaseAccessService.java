@@ -38,6 +38,14 @@ public class CaseAccessService {
     }
 
     @Transactional
+    public Map<String, Object> createConsultation(String title, String category, String summary, String pin) {
+        validatePin(pin);
+        Member member = guest("의뢰인");
+        TrialCase consultation = cases.consult(identity(member), title, category, summary);
+        return issue(member, consultation, credential(member, consultation, "P", pin));
+    }
+
+    @Transactional
     public Map<String, Object> join(String code, String pin) {
         validatePin(pin);
         TrialCase trial = caseDao.findByInviteCode(code);
@@ -109,7 +117,9 @@ public class CaseAccessService {
             "member", member, "case", trial, "access", metadata(access));
     }
     private Map<String, Object> metadata(CaseAccess a) {
-        return Map.of("entryNumber", a.getEntryNumber(), "caseId", a.getCaseId(), "side", a.getSide());
+        TrialCase c = caseDao.findById(a.getCaseId());
+        return Map.of("entryNumber", a.getEntryNumber(), "caseId", a.getCaseId(), "side", a.getSide(),
+            "type", c != null && c.isConsultationOnly() ? "CONSULT" : "PRIVATE");
     }
     private AuthMember identity(Member m) { return new AuthMember(m.getMemberId(), m.getNickname(), m.getRole()); }
     private void validatePin(String pin) {

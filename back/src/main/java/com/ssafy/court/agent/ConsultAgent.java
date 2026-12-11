@@ -47,6 +47,7 @@ public class ConsultAgent {
 	private final TrialRecordService recordService;
 
 	public Flux<String> stream(TrialCase c, String side, List<ConsultMessage> history, String userMessage) {
+		if (c.isConsultationOnly()) return standalone(c, history, userMessage);
 		List<String> missing = factSlotService.missingSlots(c.getCaseId(), side);
 		String system = prompts.render("consult", Map.of("side", TrialRecordService.sideLabel(side),
 				"missing", missing.isEmpty() ? "없음 (모두 채워짐)" : missing.stream().map(FactSlotService.SLOTS::get).collect(Collectors.joining(", "))));
@@ -65,6 +66,7 @@ public class ConsultAgent {
 
 	/** 규칙 기반 상담: 직전에 물은 슬롯에 답을 저장하고 다음 빈 슬롯을 묻습니다. */
 	public String fallbackReply(TrialCase c, String side, List<ConsultMessage> history, String userMessage) {
+		if (c.isConsultationOnly()) return "현재 AI 응답 연결을 사용할 수 없습니다. 질문은 상담 기록에 저장되었습니다. 연결이 복구되면 다시 질문해주세요. 아직 법령·판례 검색도 연결되지 않아 법률 근거를 확인한 답변은 제공할 수 없습니다.";
 		List<String> missing = factSlotService.missingSlots(c.getCaseId(), side);
 		boolean askedBefore = history.stream().anyMatch(m -> "AI".equals(m.getRole()));
 		if (!missing.isEmpty()) {
@@ -77,6 +79,18 @@ public class ConsultAgent {
 					+ "오른쪽의 [진술서 만들기] 버튼을 눌러 진술서를 확인해 주세요.";
 		}
 		return "확인했습니다. " + QUESTIONS.get(missing.get(0));
+	}
+
+	private Flux<String> standalone(TrialCase c, List<ConsultMessage> history, String message) {
+		String user = "상담 주제: " + c.getTitle() + "\n처음 남긴 상황: " + c.getSummary()
+				+ "\n상담 기록:\n" + transcript(history) + "\n새 질문: " + message;
+		try {
+			return ai.stream("CONSULT", c.getCaseId(), client -> client.prompt()
+					.system(prompts.get("consult-standalone")).user(user)
+					.options(AiGateway.options(0.3, 1200)).stream().content());
+		} catch (AiException e) {
+			return Flux.just(fallbackReply(c, "P", history, message));
+		}
 	}
 
 	/** 상담 기록 → 진술서 항목 (F08) */

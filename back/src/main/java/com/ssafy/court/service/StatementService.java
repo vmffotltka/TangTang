@@ -54,6 +54,7 @@ public class StatementService {
 	@Transactional
 	public Statement generate(long caseId, AuthMember me) {
 		TrialCase c = recordService.lockPreparingCase(caseId);
+		requireTrial(c);
 		String side = requireSide(c, me);
 		Statement s = factSlotService.ensureStatement(caseId, side);
 		if (s.isConfirmed()) throw ApiException.conflict("이미 확정된 진술서입니다.");
@@ -65,6 +66,7 @@ public class StatementService {
 	@Transactional
 	public Statement update(long caseId, AuthMember me, List<StatementItem> items) {
 		TrialCase c = recordService.lockPreparingCase(caseId);
+		requireTrial(c);
 		String side = requireSide(c, me);
 		Statement s = factSlotService.ensureStatement(caseId, side);
 		if (s.isConfirmed()) throw ApiException.conflict("이미 확정된 진술서입니다.");
@@ -82,6 +84,7 @@ public class StatementService {
 	@Transactional
 	public Map<String, Object> confirm(long caseId, AuthMember me) {
 		TrialCase c = recordService.lockPreparingCase(caseId);
+		requireTrial(c);
 		String side = requireSide(c, me);
 		Statement s = statementDao.find(caseId, side);
 		if (s == null || statementDao.findItems(s.getStatementId()).isEmpty()) throw ApiException.badRequest("진술서를 먼저 만들어 주세요.");
@@ -94,6 +97,7 @@ public class StatementService {
 	@Transactional
 	public void assignPublicDefender(TrialCase c) {
 		c = recordService.lockPreparingCase(c.getCaseId());
+		requireTrial(c);
 		Statement s = factSlotService.ensureStatement(c.getCaseId(), "D");
 		statementDao.markPublicDefender(s.getStatementId());
 		replaceItems(s, lawyerAgent.defenderStatement(c));
@@ -123,6 +127,10 @@ public class StatementService {
 			item.setOrderNo(order++);
 			statementDao.insertItem(item);
 		}
+	}
+
+	private static void requireTrial(TrialCase c) {
+		if (c.isConsultationOnly()) throw ApiException.conflict("상담 전용 기록은 재판이나 진술서 제출로 진행되지 않습니다.");
 	}
 
 	static String requireSide(TrialCase c, AuthMember me) {

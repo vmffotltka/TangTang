@@ -62,6 +62,22 @@ public class CaseService {
 	}
 
 	/** 사건번호: 2026가소123 */
+	@Transactional
+	public TrialCase consult(AuthMember me, String title, String category, String summary) {
+		if (!CATEGORIES.contains(category)) throw ApiException.badRequest("상담 분야를 선택하세요.");
+		TrialCase c = new TrialCase();
+		c.setTitle(TextSafety.mask(title.strip()));
+		c.setCategory(category);
+		c.setSummary(TextSafety.mask(summary.strip()));
+		c.setType("CONSULT");
+		c.setStatus(CaseStatus.CONSULTING.name());
+		c.setPlaintiffId(me.memberId());
+		// No invitation or deadline: a private consultation never starts a trial automatically.
+		caseDao.insert(c);
+		caseDao.updateCaseNo(c.getCaseId(), "상담" + LocalDateTime.now().getYear() + "-" + c.getCaseId());
+		return caseDao.findById(c.getCaseId());
+	}
+
 	public void assignCaseNo(TrialCase c) {
 		String no = LocalDateTime.now().getYear() + "가소" + c.getCaseId();
 		caseDao.updateCaseNo(c.getCaseId(), no);

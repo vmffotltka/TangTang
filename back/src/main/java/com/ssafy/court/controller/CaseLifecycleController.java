@@ -26,6 +26,10 @@ public class CaseLifecycleController {
 	public void delete(@PathVariable long id, @Login AuthMember me) {
 		service.delete(id, me);
 	}
+	@PostMapping("/consult/complete")
+	public Map<String, Object> finishConsultation(@PathVariable long id, @Login AuthMember me) {
+		return service.finishConsultation(id, me);
+	}
 	@PostMapping("/closure-requests")
 	public Map<String, Object> request(@PathVariable long id, @Login AuthMember me) {
 		return service.request(id, me);
