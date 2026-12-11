@@ -1,0 +1,86 @@
+import http from "./http";
+
+// PUBLIC is the existing server's published news-case type. Do not mix participant cases into discovery.
+export const ACTIVE_STATUSES = ["ARGUING", "DELIBERATING", "JUDGING", "RECESS"];
+export async function getPublicPreview(limit = 3) {
+  const results = await Promise.all(
+    ACTIVE_STATUSES.map((status) =>
+      http.get("/cases", {
+        params: {
+          type: "PUBLIC",
+          status,
+          size: limit,
+          page: 1,
+          sort: "latest",
+        },
+      }),
+    ),
+  );
+  return results
+    .flatMap((r) => r.items || [])
+    .sort((a, b) => b.caseId - a.caseId)
+    .slice(0, limit);
+}
+export async function getPublicCases(params = {}) {
+  if (params.status !== "ACTIVE")
+    return http.get("/cases", { params: { ...params, type: "PUBLIC" } });
+  // Merge individually paginated server statuses without treating private cases as public.
+  const page = Math.max(1, Number(params.page) || 1);
+  const size = Math.min(50, Math.max(1, Number(params.size) || 12));
+  const needed = page * size;
+  const batchSize = Math.min(50, needed);
+  const groups = await Promise.all(
+    ACTIVE_STATUSES.map(async (status) => {
+      const first = await http.get("/cases", {
+        params: { ...params, type: "PUBLIC", status, page: 1, size: batchSize },
+      });
+      const pages = Math.ceil(Math.min(needed, first.total) / batchSize);
+      const rest = await Promise.all(
+        Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
+          http.get("/cases", {
+            params: {
+              ...params,
+              type: "PUBLIC",
+              status,
+              page: i + 2,
+              size: batchSize,
+            },
+          }),
+        ),
+      );
+      return {
+        total: first.total,
+        items: [first, ...rest].flatMap((r) => r.items),
+      };
+    }),
+  );
+  const items = groups
+    .flatMap((g) => g.items)
+    .sort(
+      (a, b) =>
+        (params.sort === "popular"
+          ? Number(b.wilsonScore || 0) - Number(a.wilsonScore || 0)
+          : 0) || b.caseId - a.caseId,
+    );
+  return {
+    items: items.slice((page - 1) * size, page * size),
+    total: groups.reduce((n, g) => n + g.total, 0),
+    page,
+    size,
+  };
+}
+export async function getMyCases() {
+  const page = await http.get("/members/me");
+  return page.cases || [];
+}
+export function caseDestination(c, mine = false) {
+  if (c.status === "SENTENCED") return `/cases/${c.caseId}/verdict`;
+  if (mine && ["FILED", "CONSULTING"].includes(c.status))
+    return `/cases/${c.caseId}/room`;
+  return `/cases/${c.caseId}`;
+}
+export function caseAction(c) {
+  if (c.status === "SENTENCED") return "판결문 보기";
+  if (["FILED", "CONSULTING"].includes(c.status)) return "준비 이어가기";
+  return "재판 입장하기";
+}
