@@ -58,7 +58,8 @@ async function loadMine() {
   myError.value = "";
   try {
     const mine = await getMyCases();
-    active.value = mine.find((c) => c.status !== "SENTENCED") || null;
+    active.value =
+      mine.find((c) => !["SENTENCED", "CLOSED"].includes(c.status)) || null;
   } catch (e) {
     myError.value = e.message;
   }
@@ -117,6 +118,14 @@ const steps = [
               trailing="arrow"
               >재판 열기</AppButton
             >
+            <AppButton
+              to="/consultations/new"
+              variant="secondary"
+              size="lg"
+              class="hero-consult"
+              trailing="arrow"
+              >AI 변호사 상담</AppButton
+            >
           </div>
           <RouterLink to="/enter" class="hero-entry-link"
             >이미 진행 중인 재판이 있으신가요?<AppIcon name="arrow" :size="16"
@@ -142,10 +151,18 @@ const steps = [
             ><AppIcon name="briefcase" :size="23"
           /></span>
           <div class="resume-content">
-            <span class="resume-label">이어서 진행할 재판</span>
+            <span class="resume-label">{{
+              active.type === "CONSULT"
+                ? "이어서 진행할 상담"
+                : "이어서 진행할 재판"
+            }}</span>
             <h2>{{ active.title }}</h2>
           </div>
-          <StatusBadge :status="active.status" /><span class="resume-action"
+          <StatusBadge
+            :status="active.status"
+            summary
+            :consultation-only="active.type === 'CONSULT'" /><span
+            class="resume-action"
             >{{ caseAction(active) }}<AppIcon name="arrow" :size="18" /></span
         ></RouterLink>
         <div v-else-if="myError" class="resume-error">
@@ -154,12 +171,12 @@ const steps = [
         </div>
       </div>
       <section id="public-cases" class="container section-pad">
-        <SectionHeading title="진행 중인 공개 재판" to="/cases" /><AsyncState
+        <SectionHeading title="최근 공개 재판" to="/cases" /><AsyncState
           :loading="loading"
           :error="error"
           :empty="!cases.length"
-          title="다음 공개 재판을 준비하고 있습니다"
-          description="공개된 재판이 시작되면 이곳에서 방청할 수 있습니다."
+          title="아직 공개된 재판이 없습니다"
+          description="공개 재판의 진행 과정과 판결을 이곳에서 확인할 수 있습니다."
           retry
           @retry="load"
           ><div class="grid grid-3">
@@ -188,6 +205,16 @@ const steps = [
   </div>
 </template>
 <style scoped>
+.hero-consult {
+  background: #142a2390;
+  border-color: #becbc188;
+  color: #edf3ef;
+  box-shadow: inset 0 1px 0 #ffffff20;
+}
+.hero-consult:hover {
+  background: #1e3c30e8;
+  color: white;
+}
 .court-hero {
   position: sticky;
   top: 0;
@@ -448,7 +475,7 @@ const steps = [
   }
   .hero-object {
     width: min(490px, 112%);
-    max-width: none;
+    max-width: 100vw;
     align-self: center;
     margin-bottom: 24px;
   }

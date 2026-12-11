@@ -14,15 +14,15 @@ const route = useRoute(),
   router = useRouter();
 const query = ref(String(route.query.q || "")),
   category = ref(String(route.query.category || "")),
-  status = ref(String(route.query.status || "ACTIVE")),
+  status = ref(String(route.query.status || "")),
   sort = ref(String(route.query.sort || "latest"));
 const result = ref(null),
   loading = ref(true),
   error = ref("");
 const states = [
-  { key: "ACTIVE", label: "진행 중인 재판" },
-  { key: "SENTENCED", label: "선고 완료" },
-  { key: "", label: "전체 공개 재판" },
+  { key: "", label: "전체" },
+  { key: "ACTIVE", label: "진행 중" },
+  { key: "ENDED", label: "재판 종료" },
 ];
 async function load() {
   loading.value = true;
@@ -60,9 +60,8 @@ onMounted(load);
 <template>
   <PageLayout
     ><PageHeading
-      eyebrow="PUBLIC COURT"
-      title="공개 법정"
-      description="다양한 이야기를 듣고, 서로의 입장을 함께 살펴보세요."
+      title="최근 공개 재판"
+      description="진행 중인 재판부터 선고된 판결까지, 최근 사건을 살펴보세요."
       ><AppButton to="/cases/new" icon="plus"
         >새 재판 열기</AppButton
       ></PageHeading
@@ -71,7 +70,7 @@ onMounted(load);
       <AppIcon name="building" :size="27" />
       <p>
         누구나 방청할 수 있는 열린 법정입니다.<span
-          >변론을 읽고 배심원으로 의견을 남길 수 있습니다.</span
+          >변론과 판결을 읽고, 심리 중인 재판에 의견을 남길 수 있습니다.</span
         >
       </p>
     </div>

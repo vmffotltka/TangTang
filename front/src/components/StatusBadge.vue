@@ -1,12 +1,34 @@
 <script setup>
 import { STATUS } from "@/utils/format";
-defineProps({ status: String });
+import { computed } from "vue";
+const props = defineProps({
+  status: String,
+  summary: Boolean,
+  consultationOnly: Boolean,
+});
+const ended = computed(() => ["SENTENCED", "CLOSED"].includes(props.status));
+const text = computed(() =>
+  props.consultationOnly
+    ? ended.value
+      ? "상담 종료"
+      : "상담 중"
+    : props.summary
+      ? ended.value
+        ? "재판 종료"
+        : "진행 중"
+      : STATUS[props.status]?.label || props.status,
+);
+const tone = computed(() =>
+  props.summary || props.consultationOnly
+    ? ended.value
+      ? "ENDED"
+      : "ACTIVE"
+    : props.status,
+);
 </script>
 
 <template>
-  <span class="badge status-badge" :data-status="status">{{
-    STATUS[status]?.label || status
-  }}</span>
+  <span class="badge status-badge" :data-status="tone">{{ text }}</span>
 </template>
 <style scoped>
 .status-badge {
@@ -35,6 +57,17 @@ defineProps({ status: String });
   --status-bg: #e4eff8;
   --status-ink: #315d80;
   --status-line: #c0d2e0;
+}
+[data-status="ACTIVE"] {
+  --status-bg: #e2efe7;
+  --status-ink: #23583e;
+  --status-line: #b7cfc0;
+}
+[data-status="ENDED"],
+[data-status="CLOSED"] {
+  --status-bg: #e5e9ed;
+  --status-ink: #4b5b69;
+  --status-line: #c0cad3;
 }
 [data-status="ARGUING"] {
   --status-bg: #f6ecd6;

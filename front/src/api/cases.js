@@ -1,28 +1,22 @@
 import http from "./http";
 
 // PUBLIC is the existing server's published news-case type. Do not mix participant cases into discovery.
-export const ACTIVE_STATUSES = ["ARGUING", "DELIBERATING", "JUDGING", "RECESS"];
+export const ACTIVE_STATUSES = [
+  "FILED",
+  "CONSULTING",
+  "ARGUING",
+  "DELIBERATING",
+  "JUDGING",
+  "RECESS",
+];
 export async function getPublicPreview(limit = 3) {
-  const results = await Promise.all(
-    ACTIVE_STATUSES.map((status) =>
-      http.get("/cases", {
-        params: {
-          type: "PUBLIC",
-          status,
-          size: limit,
-          page: 1,
-          sort: "latest",
-        },
-      }),
-    ),
-  );
-  return results
-    .flatMap((r) => r.items || [])
-    .sort((a, b) => b.caseId - a.caseId)
-    .slice(0, limit);
+  const result = await http.get("/cases", {
+    params: { type: "PUBLIC", size: limit, page: 1, sort: "latest" },
+  });
+  return result.items || [];
 }
 export async function getPublicCases(params = {}) {
-  if (params.status !== "ACTIVE")
+  if (!["ACTIVE", "ENDED"].includes(params.status))
     return http.get("/cases", { params: { ...params, type: "PUBLIC" } });
   // Merge individually paginated server statuses without treating private cases as public.
   const page = Math.max(1, Number(params.page) || 1);
@@ -30,29 +24,37 @@ export async function getPublicCases(params = {}) {
   const needed = page * size;
   const batchSize = Math.min(50, needed);
   const groups = await Promise.all(
-    ACTIVE_STATUSES.map(async (status) => {
-      const first = await http.get("/cases", {
-        params: { ...params, type: "PUBLIC", status, page: 1, size: batchSize },
-      });
-      const pages = Math.ceil(Math.min(needed, first.total) / batchSize);
-      const rest = await Promise.all(
-        Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
-          http.get("/cases", {
-            params: {
-              ...params,
-              type: "PUBLIC",
-              status,
-              page: i + 2,
-              size: batchSize,
-            },
-          }),
-        ),
-      );
-      return {
-        total: first.total,
-        items: [first, ...rest].flatMap((r) => r.items),
-      };
-    }),
+    (params.status === "ENDED" ? ["SENTENCED", "CLOSED"] : ACTIVE_STATUSES).map(
+      async (status) => {
+        const first = await http.get("/cases", {
+          params: {
+            ...params,
+            type: "PUBLIC",
+            status,
+            page: 1,
+            size: batchSize,
+          },
+        });
+        const pages = Math.ceil(Math.min(needed, first.total) / batchSize);
+        const rest = await Promise.all(
+          Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
+            http.get("/cases", {
+              params: {
+                ...params,
+                type: "PUBLIC",
+                status,
+                page: i + 2,
+                size: batchSize,
+              },
+            }),
+          ),
+        );
+        return {
+          total: first.total,
+          items: [first, ...rest].flatMap((r) => r.items),
+        };
+      },
+    ),
   );
   const items = groups
     .flatMap((g) => g.items)

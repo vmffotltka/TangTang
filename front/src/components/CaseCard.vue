@@ -15,6 +15,8 @@ const to = computed(() => caseDestination(props.c, props.mine));
     ><div class="case-card-top">
       <span class="case-category">{{ c.category }}</span><StatusBadge
         :status="c.status"
+        summary
+        :consultation-only="c.type === 'CONSULT'"
       />
     </div>
     <span class="case-number">{{ c.caseNo || `사건 ${c.caseId}` }}</span>
@@ -26,9 +28,13 @@ const to = computed(() => caseDestination(props.c, props.mine));
           :name="c.status === 'SENTENCED' ? 'document' : 'people'"
           :size="14"
         />{{
-          c.status === "SENTENCED"
-            ? formatDate(c.sentencedAt)
-            : `배심원 ${c.voteCount ?? 0}명`
+          c.type === "CONSULT"
+            ? "비공개 상담"
+            : c.status === "CLOSED"
+              ? formatDate(c.closedAt)
+              : c.status === "SENTENCED"
+                ? formatDate(c.sentencedAt)
+                : `배심원 ${c.voteCount ?? 0}명`
         }}</span
       ><span class="case-card-action"
         >{{
@@ -36,7 +42,9 @@ const to = computed(() => caseDestination(props.c, props.mine));
             ? caseAction(c)
             : c.status === "SENTENCED"
               ? "판결문 보기"
-              : "방청하기"
+              : c.status === "CLOSED"
+                ? "기록 보기"
+                : "방청하기"
         }}<AppIcon name="arrow" :size="16"
       /></span></div
   ></RouterLink>
