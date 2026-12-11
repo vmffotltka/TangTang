@@ -11,7 +11,7 @@
 .counsel-basis {
   display: grid;
   gap: 7px;
-  font-size: 0.72rem;
+  font-size: 0.9rem;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -23,7 +23,7 @@
   border-radius: 4px;
   background: var(--metal-surface);
   color: var(--ink-2);
-  font-size: 0.63rem;
-  font-weight: 550;
+  font-size: 0.82rem;
+  font-weight: 650;
 }
 </style>

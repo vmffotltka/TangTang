@@ -279,11 +279,11 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
   font-family: var(--serif);
   font-size: 1.7rem;
   letter-spacing: -0.03em;
-  font-weight: 550;
+  font-weight: 700;
   margin: 0 0 10px;
 }
 .document-heading > span {
-  font-size: 0.71rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 .document-meta {
@@ -292,7 +292,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
   border-block: 1px solid var(--line);
   display: grid;
   gap: 9px;
-  font-size: 0.83rem;
+  font-size: 1rem;
 }
 .document-meta > div {
   display: grid;
@@ -301,6 +301,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 .document-meta dt {
   color: var(--muted);
+  font-weight: 600;
 }
 .document-meta dd {
   margin: 0;
@@ -321,7 +322,8 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
   color: var(--muted);
 }
 .statement-item h3 {
-  font-size: 0.9rem;
+  font-size: 1.1rem;
+  font-weight: 700;
   flex: 1;
 }
 .remove-item {
@@ -331,12 +333,12 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
   padding: 5px;
 }
 .statement-item .textarea {
-  font-size: 0.86rem;
+  font-size: 1rem;
   min-height: 105px;
   background: var(--metal-surface);
 }
 .statement-item > p {
-  font-size: 0.88rem;
+  font-size: 1rem;
   line-height: 2;
 }
 .item-length {

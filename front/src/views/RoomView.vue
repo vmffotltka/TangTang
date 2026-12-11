@@ -246,7 +246,7 @@ onBeforeUnmount(() => clearInterval(timer));
 .lobby-banner h2 {
   font-family: var(--serif);
   font-size: 1.8rem;
-  font-weight: 500;
+  font-weight: 700;
   color: #e3ebe5;
   background: linear-gradient(130deg, #f9fcfa 10%, #c1d1c6 60%, #ecf3ee);
   -webkit-background-clip: text;
@@ -254,7 +254,7 @@ onBeforeUnmount(() => clearInterval(timer));
   -webkit-text-fill-color: transparent;
 }
 .lobby-banner p:not(.eyebrow) {
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: #d0dbd3;
   margin: 12px 0 24px;
 }
@@ -290,15 +290,16 @@ onBeforeUnmount(() => clearInterval(timer));
   color: var(--ink-2);
 }
 .participant h3 {
-  font-size: 0.87rem;
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 .participant .small {
-  font-size: 0.71rem;
+  font-size: 0.9rem;
 }
 .room-help {
   margin-top: 21px;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.95rem;
   line-height: 1.9;
 }
 .invite-field {
@@ -306,12 +307,12 @@ onBeforeUnmount(() => clearInterval(timer));
   margin: 24px 0 12px;
 }
 .invite-field input {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--ink-2);
 }
 .copy-message {
   color: var(--green);
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   margin-top: 9px;
 }
 .statement-link {
@@ -332,7 +333,7 @@ onBeforeUnmount(() => clearInterval(timer));
     gap: 8px;
   }
   .participant .badge {
-    font-size: 0.62rem;
+    font-size: 0.8rem;
   }
   .section {
     gap: 18px;

@@ -304,11 +304,11 @@ onMounted(load);
   font-size: 1.8rem;
   letter-spacing: -0.03em;
   font-family: var(--serif);
-  font-weight: 550;
+  font-weight: 700;
   margin: 0 0 12px;
 }
 .judgment-heading > span {
-  font-size: 0.7rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 .judgment-meta {
@@ -320,11 +320,12 @@ onMounted(load);
   display: grid;
   grid-template-columns: 55px 1fr;
   gap: 18px;
-  font-size: 0.8rem;
+  font-size: 1rem;
   margin: 5px 0;
 }
 .judgment-meta dt {
   color: var(--muted);
+  font-weight: 600;
 }
 .judgment-meta dd {
   margin: 0;
@@ -334,12 +335,13 @@ onMounted(load);
 }
 .judgment-section h3 {
   font-family: var(--serif);
-  font-size: 1.03rem;
+  font-size: 1.2rem;
+  font-weight: 700;
   letter-spacing: 0.1em;
   margin-bottom: 15px;
 }
 .judgment-section p {
-  font-size: 0.85rem;
+  font-size: 1rem;
   line-height: 1.95;
   color: var(--ink-2);
 }
@@ -359,7 +361,8 @@ onMounted(load);
   color: var(--muted);
 }
 .judgment-reasons h4 {
-  font-size: 0.87rem;
+  font-size: 1.05rem;
+  font-weight: 650;
   margin-bottom: 9px;
 }
 .judgment-footnote {

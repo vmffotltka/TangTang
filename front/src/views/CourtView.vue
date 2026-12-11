@@ -529,12 +529,12 @@ onBeforeUnmount(() => clearInterval(timer));
 .court-intro h1 {
   font-family: var(--serif);
   font-size: 2rem;
-  font-weight: 550;
+  font-weight: 700;
   margin: 27px 0 17px;
   letter-spacing: -0.04em;
 }
 .court-summary {
-  font-size: 0.9rem;
+  font-size: 1.05rem;
   color: #e0e4d8;
   max-width: 800px;
   line-height: 1.85;
@@ -564,7 +564,7 @@ onBeforeUnmount(() => clearInterval(timer));
   gap: 16px;
   padding: 20px 4px;
   color: var(--muted);
-  font-size: 0.77rem;
+  font-size: 0.9rem;
 }
 .court-toolbar > span {
   display: flex;
@@ -599,11 +599,12 @@ onBeforeUnmount(() => clearInterval(timer));
   font-size: 1.4rem;
 }
 .record-section-head h2 {
-  font-size: 1.18rem;
+  font-size: 1.3rem;
+  font-weight: 700;
   font-family: var(--serif);
 }
 .record-section-head p {
-  font-size: 0.73rem;
+  font-size: 0.92rem;
   color: var(--muted);
   margin-top: 5px;
 }
@@ -639,27 +640,28 @@ onBeforeUnmount(() => clearInterval(timer));
   color: var(--ink-2);
 }
 .side-record-heading h3 {
-  font-size: 0.82rem;
+  font-size: 1rem;
+  font-weight: 700;
 }
 .side-record-heading p {
-  font-size: 0.68rem;
+  font-size: 0.85rem;
   color: var(--muted);
   margin-top: 2px;
 }
 .side-record-heading .badge {
-  font-size: 0.6rem;
+  font-size: 0.78rem;
   margin-left: auto;
 }
 .statement-lines {
   padding-left: 18px;
-  font-size: 0.82rem;
+  font-size: 1rem;
   line-height: 1.9;
 }
 .statement-lines li + li {
   margin-top: 8px;
 }
 .record-pending {
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   color: var(--muted);
   padding: 20px 0;
 }
@@ -678,8 +680,8 @@ onBeforeUnmount(() => clearInterval(timer));
   font-size: 0.75rem;
 }
 .argument-round > header h3 {
-  font-size: 0.96rem;
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 .argument-round > header .badge {
   margin-left: auto;
@@ -691,16 +693,17 @@ onBeforeUnmount(() => clearInterval(timer));
   color: var(--muted);
 }
 .argument-body h4 {
-  font-size: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 650;
   color: var(--green);
 }
 .argument-body ul {
   padding-left: 17px;
-  font-size: 0.82rem;
+  font-size: 1rem;
   line-height: 1.9;
 }
 .argument-body details {
-  font-size: 0.76rem;
+  font-size: 0.95rem;
   line-height: 1.9;
   color: var(--ink-2);
 }

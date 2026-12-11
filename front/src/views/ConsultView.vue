@@ -371,9 +371,14 @@ onBeforeUnmount(() => controller?.abort());
 <style scoped>
 .consult-layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 280px;
+  grid-template-columns: 220px minmax(0, 1fr) 300px;
   gap: 26px;
   align-items: start;
+}
+.consult-layout.standalone {
+  grid-template-columns: 220px minmax(0, 1fr);
+  max-width: 1120px;
+  margin: 0 auto;
 }
 .counsel-profile {
   padding: 5px 0;
@@ -401,11 +406,12 @@ onBeforeUnmount(() => controller?.abort());
   color: var(--ink-2);
 }
 .counsel-profile .profile-title {
-  font-size: 1.4rem;
-  font-weight: 550;
+  font-size: 1.8rem;
+  font-weight: 750;
 }
 .counsel-side {
-  font-size: 0.79rem;
+  font-size: 1rem;
+  font-weight: 500;
   color: var(--muted);
   margin-top: 7px;
 }
@@ -415,12 +421,12 @@ onBeforeUnmount(() => controller?.abort());
   margin: 25px 0;
 }
 .counsel-profile h2 {
-  font-size: 0.88rem;
-  line-height: 1.9;
-  font-weight: 550;
+  font-size: 1.2rem;
+  line-height: 1.6;
+  font-weight: 700;
 }
 .case-no {
-  font-size: 0.68rem;
+  font-size: 0.9rem;
   color: var(--muted);
   margin-top: 8px;
 }
@@ -428,12 +434,13 @@ onBeforeUnmount(() => controller?.abort());
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 0.65rem;
+  font-size: 0.9rem;
   color: var(--muted);
   margin: 25px 0;
 }
 .counsel-profile .text-link {
-  font-size: 0.73rem;
+  font-size: 1rem;
+  font-weight: 650;
 }
 .consult-chat {
   border: 1px solid var(--line);
@@ -442,9 +449,9 @@ onBeforeUnmount(() => controller?.abort());
   background: white;
   display: flex;
   flex-direction: column;
-  height: 690px;
-  max-height: calc(100dvh - 200px);
-  min-height: 480px;
+  height: 760px;
+  max-height: calc(100dvh - 160px);
+  min-height: 580px;
 }
 .chat-header {
   background: var(--metal-surface);
@@ -460,17 +467,18 @@ onBeforeUnmount(() => controller?.abort());
   background: #f5f7f5;
   border-bottom: 1px solid var(--line);
   flex: none;
-  font-size: 0.68rem;
+  font-size: 0.88rem;
 }
 .chat-header > div {
   display: flex;
   align-items: center;
   gap: 9px;
+  flex-wrap: wrap;
 }
 .chat-header h1 {
   font-family: var(--sans);
-  font-size: 0.85rem;
-  font-weight: 550;
+  font-size: 1.2rem;
+  font-weight: 750;
 }
 .presence-dot {
   width: 6px;
@@ -479,7 +487,8 @@ onBeforeUnmount(() => controller?.abort());
   background: var(--green);
 }
 .chat-sub {
-  font-size: 0.66rem;
+  font-size: 0.88rem;
+  font-weight: 500;
   color: var(--muted);
 }
 .chat-messages {
@@ -509,11 +518,11 @@ onBeforeUnmount(() => controller?.abort());
 }
 .chat-welcome h2 {
   font-family: var(--serif);
-  font-size: 1.3rem;
-  font-weight: 550;
+  font-size: 1.45rem;
+  font-weight: 700;
 }
 .chat-welcome > p {
-  font-size: 0.82rem;
+  font-size: 1rem;
   color: var(--muted);
   line-height: 1.9;
   margin-top: 13px;
@@ -522,7 +531,7 @@ onBeforeUnmount(() => controller?.abort());
   display: grid;
   gap: 10px;
   margin: 27px auto 0;
-  max-width: 310px;
+  max-width: 370px;
 }
 .starter-list button {
   display: flex;
@@ -534,7 +543,8 @@ onBeforeUnmount(() => controller?.abort());
   border: 1px solid var(--line);
   border-radius: 7px;
   padding: 12px 14px;
-  font-size: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 550;
   color: var(--ink-2);
 }
 .starter-list button:hover {
@@ -559,7 +569,8 @@ onBeforeUnmount(() => controller?.abort());
 }
 .message-author {
   display: block;
-  font-size: 0.64rem;
+  font-size: 0.87rem;
+  font-weight: 650;
   color: var(--muted);
   margin-bottom: 6px;
 }
@@ -567,8 +578,9 @@ onBeforeUnmount(() => controller?.abort());
   border-radius: 0 9px 9px;
   background: var(--metal-surface);
   padding: 14px 17px;
-  font-size: 0.84rem;
-  line-height: 1.95;
+  font-size: 1.02rem;
+  font-weight: 450;
+  line-height: 1.85;
 }
 .from-me {
   margin-left: auto;
@@ -583,7 +595,7 @@ onBeforeUnmount(() => controller?.abort());
   border-radius: 9px 0 9px 9px;
 }
 .incomplete-label {
-  font-size: 0.68rem;
+  font-size: 0.85rem;
   color: #a16a54;
 }
 .chat-composer {
@@ -608,7 +620,7 @@ onBeforeUnmount(() => controller?.abort());
   outline: none;
   background: none;
   resize: none;
-  font-size: 0.83rem;
+  font-size: 1rem;
   padding: 3px 4px;
   line-height: 1.8;
   min-width: 0;
@@ -622,7 +634,7 @@ onBeforeUnmount(() => controller?.abort());
 .composer-meta {
   display: flex;
   justify-content: space-between;
-  font-size: 0.6rem;
+  font-size: 0.8rem;
   color: var(--muted);
   margin-top: 7px;
 }
@@ -632,7 +644,7 @@ onBeforeUnmount(() => controller?.abort());
 .chat-error button {
   border: 0;
   background: none;
-  font-size: 0.7rem;
+  font-size: 0.9rem;
 }
 .chat-closed {
   padding: 17px;
@@ -640,7 +652,7 @@ onBeforeUnmount(() => controller?.abort());
   gap: 12px;
   text-align: center;
   border-top: 1px solid var(--line);
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   color: var(--muted);
 }
 .consult-notes {
@@ -656,15 +668,16 @@ onBeforeUnmount(() => controller?.abort());
   color: var(--brown);
 }
 .notes-heading h2 {
-  font-size: 0.87rem;
+  font-size: 1.1rem;
+  font-weight: 700;
   flex: 1;
 }
 .notes-heading > span {
-  font-size: 0.69rem;
+  font-size: 0.85rem;
   color: var(--muted);
 }
 .notes-description {
-  font-size: 0.71rem;
+  font-size: 0.92rem;
   color: var(--muted);
   margin-top: 11px;
 }
@@ -709,12 +722,12 @@ onBeforeUnmount(() => controller?.abort());
   border-color: var(--brown);
 }
 .fact-list h3 {
-  font-size: 0.76rem;
-  font-weight: 550;
+  font-size: 1rem;
+  font-weight: 700;
 }
 .fact-list p {
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.93rem;
   line-height: 1.8;
   margin-top: 5px;
 }
@@ -728,16 +741,17 @@ onBeforeUnmount(() => controller?.abort());
 }
 .draft-panel h3 {
   font-family: var(--serif);
-  font-size: 0.95rem;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 .draft-panel p {
-  font-size: 0.72rem;
+  font-size: 0.93rem;
   line-height: 1.9;
   color: var(--muted);
   margin: 10px 0 17px;
 }
 .draft-panel .btn {
-  font-size: 0.74rem;
+  font-size: 0.95rem;
   padding-inline: 9px;
 }
 .typing-dots {
@@ -771,6 +785,9 @@ onBeforeUnmount(() => controller?.abort());
   .counsel-profile {
     display: none;
   }
+  .consult-layout.standalone {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .consult-chat {
     height: 680px;
     max-height: none;
@@ -786,6 +803,12 @@ onBeforeUnmount(() => controller?.abort());
   }
   .chat-header {
     padding: 16px;
+  }
+  .chat-header h1 {
+    font-size: 1.1rem;
+  }
+  .chat-header .badge {
+    flex: none;
   }
   .chat-sub {
     display: none;
@@ -812,6 +835,4 @@ onBeforeUnmount(() => controller?.abort());
     margin-top: 22px;
   }
 }
-.consult-layout.standalone { grid-template-columns: 220px minmax(0, 1fr); max-width: 1120px; margin: 0 auto; }
-@media (max-width: 1120px) { .consult-layout.standalone { grid-template-columns: minmax(0, 1fr); } }
 </style>
