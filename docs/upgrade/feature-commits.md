@@ -55,14 +55,17 @@
 | `feat/recent-public-cases` | `994f9a3` | feat : 최근 공개 재판에 종료된 판결을 함께 표시하고 상태 배지를 단순화 |
 | `feat/case-readability` | `59530e9` | feat : 상담실과 사건 상세 및 문서의 글자 크기와 강조 체계 개선 |
 | `feat/feature-flow-verification` | `74389c9` | feat : 상담과 재판 관리의 실제 API 및 브라우저 검증과 마스터 모션 분석 기록 |
-| `feat/gitlab-delivery` | 이 문서의 전달 커밋 | 원본 이력 복원과 기능별 브랜치 전달 안내 |
+| `feat/gitlab-delivery` | `20b80b0` | 원본 이력 복원과 기능별 브랜치 전달 안내 |
+| `feat/interface-motion` | `01a1163` | feat : 금속 의사봉 로고와 버튼 반사광 및 공통 화면 등장 모션 적용 |
+| `feat/courtroom-motion` | `cd6257b` | feat : 양측 VS 대립 구도와 법정 상담 및 판결 화면의 순차 모션 연결 |
+| `feat/motion-verification` | 이 기록이 포함된 커밋 | 모션의 브라우저·모바일 검증과 화면 기록 |
 | `feat/frontend-integration` | 최종 HEAD | 전체 기능을 포함한 통합 확인 브랜치 |
 
 ## 미리보기와 검증
 
 - [개편 프런트](http://127.0.0.1:5173/), [예시 법정](http://127.0.0.1:5173/cases/900004), [예시 판결문](http://127.0.0.1:5173/cases/900001/verdict)
 - [마스터 원본 프런트](http://127.0.0.1:5174/) — 별도 worktree에서 원본 코드를 실행한다. 두 프런트는 로컬 미리보기 백엔드를 공유한다.
-- [현재 구현](frontend-implementation.md), [상담·재판 관리 API와 검증](consultation-and-lifecycle.md), [마스터 모션 분석](master-motion-review.md)
+- [현재 구현](frontend-implementation.md), [상담·재판 관리 API와 검증](consultation-and-lifecycle.md), [마스터 모션 분석](master-motion-review.md), [개편 UI에 적용한 모션](interface-motion.md)
 
 로컬 서버가 실행 중이어야 한다. 공식 법률 검색·문서 인용, 독립 에이전트 확장은 별도 후속 구현 범위다. AI를 사용할 수 없는 환경에서는 연동 상태를 안내하며 실제 법률 데이터를 조회했다고 표시하지 않는다.
 

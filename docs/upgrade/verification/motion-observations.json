@@ -1,0 +1,44 @@
+{
+  "gavel": [
+    {
+      "state": "running",
+      "duration": 620
+    }
+  ],
+  "button": {
+    "sheen": "button-sheen",
+    "arrow": "matrix(1, 0, 0, 1, 0, 0)"
+  },
+  "card": {
+    "transform": "matrix(1, 0, 0, 1, 0, -4)",
+    "line": "matrix(0.987887, 0, 0, 1, 0, 0)"
+  },
+  "partiesAtEntry": [
+    {
+      "text": "원고 측입장 A",
+      "translate": "-18px",
+      "opacity": "0"
+    },
+    {
+      "text": "피고 측입장 B",
+      "translate": "18px",
+      "opacity": "0"
+    }
+  ],
+  "partiesSettled": [
+    {
+      "translate": "none",
+      "opacity": "1"
+    },
+    {
+      "translate": "none",
+      "opacity": "1"
+    }
+  ],
+  "mobileOverflow": 0,
+  "reduced": {
+    "gavelAnimations": 0,
+    "hiddenReveals": 0
+  },
+  "errors": []
+}
