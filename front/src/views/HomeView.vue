@@ -294,19 +294,20 @@ const steps = [
   flex: 1;
 }
 .resume-label {
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 .resume-card h2 {
   font-family: var(--serif);
-  font-size: 1rem;
-  margin-top: 3px;
+  font-size: clamp(1.35rem, 2vw, 1.6rem);
+  font-weight: 700;
+  margin-top: 5px;
 }
 .resume-action {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 550;
   color: var(--brown);
 }
@@ -450,7 +451,7 @@ const steps = [
   }
   .resume-action {
     margin-left: auto;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
   }
   .how-section {
     padding: 40px 0;

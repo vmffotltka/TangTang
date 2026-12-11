@@ -91,7 +91,7 @@ const to = computed(() => caseDestination(props.c, props.mine));
   margin-bottom: 5px;
 }
 .case-card h3 {
-  font-size: 1.08rem;
+  font-size: 1.15rem;
   font-family: var(--serif);
   font-weight: 650;
   line-height: 1.6;

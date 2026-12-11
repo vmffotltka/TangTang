@@ -77,7 +77,7 @@ onBeforeUnmount(() => clearInterval(timer));
             <h2>
               {{
                 preparing
-                  ? "AI 변호사와, 변론을 준비하다."
+                  ? "AI 변호사와 변론을 준비하세요."
                   : c.status === "SENTENCED"
                     ? "재판이 마무리되었습니다."
                     : "재판이 진행되고 있습니다."
