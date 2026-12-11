@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCasesStore } from '@/stores/cases'
 import { CATEGORIES, formatDate } from '@/utils/format'
+import InviteLink from '@/components/InviteLink.vue'
 
 // 사건 접수 (F1301) · 사건 정보 수정 (F1303) 겸용 - /cases/:id/edit 이면 수정 모드
 const route = useRoute()
@@ -13,8 +14,6 @@ const form = ref({ title: '', category: '생활', summary: '', relation: '' })
 const created = ref(null)
 const error = ref('')
 const busy = ref(false)
-const copied = ref(false)
-const inviteUrl = computed(() => (created.value ? `${location.origin}/invite/${created.value.inviteCode}` : ''))
 
 onMounted(async () => {
   if (!editId.value) return
@@ -43,18 +42,6 @@ async function submit() {
   }
 }
 
-let copyTimer = null
-async function copy() {
-  try {
-    await navigator.clipboard.writeText(inviteUrl.value)
-  } catch {
-    document.querySelector('.invite input')?.select()
-  }
-  copied.value = true
-  clearTimeout(copyTimer)
-  copyTimer = setTimeout(() => (copied.value = false), 2200)
-}
-onBeforeUnmount(() => clearTimeout(copyTimer))
 </script>
 
 <template>
@@ -91,8 +78,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
           <li>
             <b>1. 상대방에게 초대 링크 보내기</b>
             <p class="muted small">상대가 <b>{{ formatDate(created.responseDeadline, true) }}</b>까지 응답하지 않으면 AI 국선변호인이 피고 측 변론을 맡습니다.</p>
-            <div class="row invite"><input class="input spacer" :value="inviteUrl" readonly @focus="$event.target.select()" /><button :class="['btn', { copied }]" @click="copy">{{ copied ? '✓ 복사됨' : '링크 복사' }}</button></div>
-            <p class="muted small">초대 코드 <b>{{ created.inviteCode }}</b></p>
+            <InviteLink :code="created.inviteCode" />
           </li>
           <li>
             <b>2. AI 변호사에게 사정 들려주기</b>
@@ -114,5 +100,4 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 .next li:nth-child(2) { animation-delay: 0.5s; }
 .req { color: var(--seal); }
 .opt { font-size: 0.75rem; font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
-.btn.copied { background: var(--green-soft); border-color: var(--green); color: var(--green); }
 </style>

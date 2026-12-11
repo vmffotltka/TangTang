@@ -7,6 +7,7 @@ import { useCasesStore } from '@/stores/cases'
 import StatusBadge from '@/components/StatusBadge.vue'
 import TrialStepper from '@/components/TrialStepper.vue'
 import CommentSection from '@/components/CommentSection.vue'
+import InviteLink from '@/components/InviteLink.vue'
 import { ROUND, SIDE, formatDate, remaining, rulingLabel } from '@/utils/format'
 
 const route = useRoute()
@@ -105,6 +106,8 @@ const isMine = (v) => auth.member && v.memberId === auth.member.memberId
 const beforeArgument = computed(() => ['FILED', 'CONSULTING'].includes(c.value?.status))
 const canManage = computed(() => beforeArgument.value && (d.value?.mySide === 'P' || auth.isAdmin))
 const canEdit = computed(() => canManage.value && !d.value?.statements?.some((s) => s.confirmed))
+// 피고가 아직 응하지 않았으면 원고는 언제든 초대 링크를 다시 볼 수 있습니다 (접수 화면을 그냥 닫은 경우).
+const showInvite = computed(() => d.value?.mySide === 'P' && beforeArgument.value && !c.value?.defendantId && !!c.value?.inviteCode)
 async function withdrawCase() {
   if (!confirm(`「${c.value.title}」 사건을 취하할까요?
 상담 기록과 진술서가 모두 지워지고, 초대 링크도 더 이상 열리지 않습니다. 되돌릴 수 없습니다.`)) return
@@ -168,6 +171,12 @@ onBeforeUnmount(() => clearInterval(timer))
           <button v-if="auth.loggedIn && !isParty" class="btn ghost sm" @click="reportCase">신고</button>
         </div>
       </header>
+
+      <section v-if="showInvite" class="card invite-card" style="margin-top: 12px">
+        <h2>상대방 초대</h2>
+        <p class="muted small">상대가 이 링크로 들어와 응해야 피고로 참여합니다. <b>{{ formatDate(c.responseDeadline, true) }}</b>({{ remaining(c.responseDeadline) }})까지 응하지 않으면 AI 국선변호인이 피고 측을 맡습니다.</p>
+        <InviteLink :code="c.inviteCode" />
+      </section>
 
       <p v-if="notice" class="info-box" style="margin-top: 12px">{{ notice }}</p>
       <p v-if="error" class="error" style="margin-top: 12px">{{ error }}</p>
