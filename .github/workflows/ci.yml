@@ -1,0 +1,99 @@
+# CI - master 에 push 하거나 PR 을 열면 실행됩니다.
+#   1) backend  : 단위 테스트 (JUnit)
+#   2) frontend : 빌드 (Vite)
+#   3) docker   : 1, 2 가 통과하면 이미지를 빌드해 compose 로 띄우고 실제 요청으로 확인 (smoke test)
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+# 같은 브랜치에 새 커밋이 오면 이전 실행은 취소합니다.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: back
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Test
+        run: ./mvnw -B test
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: back/target/surefire-reports
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    name: Docker smoke test
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Prepare .env (AI · 외부 API 없이)
+        run: cp .env.example .env
+
+      - name: Build and start
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Smoke test
+        run: |
+          set -eux
+          # 화면 (nginx 정적 파일)
+          curl -fsS http://localhost/ | grep -q '<div id="app"'
+          # SPA 경로도 index.html 로
+          curl -fsS http://localhost/cases/1 | grep -q '<div id="app"'
+          # API → 백엔드 → DB (시연 데이터)
+          curl -fsS http://localhost/api/home | jq -e '.todayCases | type == "array"'
+          # 로그인 (JWT)
+          curl -fsS -X POST http://localhost/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"admin@court.kr","password":"admin1234"}' | jq -e '.accessToken | length > 0'
+          # 법령 RAG 색인 (legal_doc.sql.gz 적재 확인)
+          curl -fsS http://localhost/api/legal/status | jq -e '.documents == 127'
+          # 헬스 체크는 밖으로 열리지 않아야 함 (nginx 는 /api 만 넘기고, 나머지는 index.html)
+          if curl -s http://localhost/actuator/health | grep -q '"status"'; then echo "actuator exposed"; exit 1; fi
+          # 백엔드 컨테이너 안에서는 UP
+          docker compose exec -T backend curl -fsS http://localhost:8080/actuator/health | jq -e '.status == "UP"'
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      - name: Clean up
+        if: always()
+        run: docker compose down -v

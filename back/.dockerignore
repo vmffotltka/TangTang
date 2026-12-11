@@ -1,0 +1,16 @@
+# 빌드에 필요한 것은 pom.xml 과 src 뿐입니다.
+target/
+report-output/
+db/
+.mvn/
+mvnw
+mvnw.cmd
+.idea/
+.vscode/
+*.iml
+*.log
+
+# 비밀 값이 든 설정은 절대 이미지에 넣지 않습니다 (실행할 때 환경변수로 넘김).
+src/main/resources/config.properties
+config/
+.env

@@ -252,6 +252,7 @@
 | 인증 | JWT (jjwt 0.13), BCrypt |
 | Frontend | Vue 3.5, Vite 8, Vue Router 5, Pinia 4, Axios |
 | 외부 API | 언론사 RSS 6곳, 통계청 KOSIS Open API, NAVER 검색 API (판사 사실 확인 Tool), 국가법령정보 공동활용 Open API (법제처) |
+| 컨테이너 · CI | Docker (멀티 스테이지 빌드), Docker Compose (MySQL + 백엔드 + nginx), GitHub Actions (테스트 · 빌드 · 컨테이너 smoke test) |
 
 ## 폴더 구조
 
@@ -260,6 +261,8 @@
 ├─ back/                         Spring Boot (포트 8080)
 │  ├─ db/schema.sql              DDL - 24개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
 │  ├─ db/data.sql                시연 데이터 (회원 41, 사건 22, 투표 335) - db/tools/generate-data.js 로 생성
+│  ├─ db/legal_doc.sql.gz        법령 RAG 조문 127개 + 임베딩 (Docker DB 초기 적재용, legalCorpusJob 결과 덤프)
+│  ├─ Dockerfile                 백엔드 이미지 (Maven 빌드 → JRE 실행)
 │  └─ src/main/java/com/ssafy/court
 │     ├─ batch/                  ★ Spring Batch
 │     │  ├─ config/              Job 6종 정의 (BatchJobsConfig), Job 실행 기록 리스너 (BatchLogListener)
@@ -275,6 +278,10 @@
 │     ├─ controller/ · service/ · dao/ · domain/
 │     └─ external/               KOSIS, NAVER 검색, 국가법령정보(법제처)
 ├─ front/                        Vue 3 (포트 5173, /api → 8080 프록시)
+│  ├─ Dockerfile                 프론트 이미지 (Vite 빌드 → nginx)
+│  └─ nginx/default.conf         정적 파일 + /api 프록시 (SSE 버퍼링 끔)
+├─ docker-compose.yml            MySQL + 백엔드 + 프론트 한 번에 실행 (.env.example 참고)
+├─ .github/workflows/ci.yml      GitHub Actions CI
 ├─ planning/                     프로젝트 기획 산출물 (기획서, 요구사항, WBS, 간트 차트, 유스케이스, 화면 설계서)
 └─ docs/
    ├─ FINAL_REPORT.md            최종 보고서
@@ -364,6 +371,26 @@ curl -X POST "localhost:8080/api/admin/batch/legalCorpusJob/run" -H "Authorizati
 cd back && ./mvnw test          # 55건: 알고리즘 4종(AlgorithmTest), 알고리즘 성능(AlgorithmPerformanceTest), 뉴스 가공 규칙(NewsRulesTest), 사건 수정 · 취하 · 탈퇴 정책(CaseAndMemberPolicyTest), AI 입력 익명화 · 판결문 복원(JudgeAnonymizeTest, JudgeRestoreTest, StatementRelationTest),
                                 #       법령 RAG(LawChunkerTest, LegalCitationsTest, LegalSearchServiceTest, DenseRetrievalTest, JudgeCitedLawsTest)
 ```
+
+### 8. Docker 로 한 번에 실행
+
+JDK · MySQL · Node 없이 Docker 만 있으면 됩니다. DB 는 처음 뜰 때 `schema.sql` → `data.sql` → `legal_doc.sql.gz` 순서로 채워집니다.
+
+```bash
+cp .env.example .env            # DB 비밀번호, JWT_SECRET, (있으면) GMS 키 · 외부 API 키
+docker compose up -d --build    # → http://localhost  (80 이 쓰이고 있으면 .env 의 HTTP_PORT 변경)
+docker compose logs -f backend  # 로그
+docker compose down             # 종료 (DB 까지 지우려면 down -v)
+```
+
+```
+브라우저 ─▶ frontend (nginx :80) ─┬─ /       Vue 빌드 파일
+                                 └─ /api/*  ─▶ backend (Spring Boot :8080) ─▶ db (MySQL 8.4)
+```
+
+- 비밀 값은 이미지에 넣지 않고(`.dockerignore` 로 `config.properties` 제외) 실행할 때 `.env` 의 환경변수로만 넘깁니다.
+- 백엔드는 `/actuator/health`(DB 연결 포함)로 상태를 확인하고, nginx 는 `/api` 만 넘기므로 이 주소는 밖에서 보이지 않습니다.
+- CI(`.github/workflows/ci.yml`): push · PR 마다 백엔드 테스트, 프론트 빌드, 그리고 두 이미지를 실제로 띄워 화면 · 로그인 · 법령 검색 색인까지 요청해 확인합니다.
 
 ## Spring Batch 구현
 
