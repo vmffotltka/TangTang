@@ -10,12 +10,15 @@ test("standalone consultation starts privately, resumes by PIN and keeps finishe
     .locator(".hero-actions")
     .getByRole("link", { name: "AI 변호사 상담" })
     .click();
-  await page
-    .getByLabel("상담 제목", { exact: true })
-    .fill("계약 내용을 확인하고 싶어요");
+  await page.getByRole("button", { name: "돈", exact: true }).click();
   await page
     .getByLabel("어떤 도움이 필요한가요?", { exact: true })
     .fill("계약서를 검토하기 전에 정리할 내용을 알고 싶습니다.");
+  await page.getByRole("button", { name: "다음" }).click();
+  await page
+    .getByLabel("상담 제목", { exact: true })
+    .fill("계약 내용을 확인하고 싶어요");
+  await page.getByRole("button", { name: "다음" }).click();
   await page.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
   await page.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
   await page.getByRole("button", { name: "비공개 상담 시작하기" }).click();

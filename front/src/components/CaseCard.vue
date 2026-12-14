@@ -2,6 +2,8 @@
 import { computed } from "vue";
 import StatusBadge from "./StatusBadge.vue";
 import AppIcon from "./ui/AppIcon.vue";
+import CategoryMark from "./CategoryMark.vue";
+import CourtCharacter from "./court/CourtCharacter.vue";
 import { formatDate } from "@/utils/format";
 import { caseDestination, caseAction } from "@/api/cases";
 const props = defineProps({
@@ -9,171 +11,144 @@ const props = defineProps({
   mine: Boolean,
 });
 const to = computed(() => caseDestination(props.c, props.mine));
+const consult = computed(() => props.c.type === "CONSULT");
+const ended = computed(() => ["SENTENCED", "CLOSED"].includes(props.c.status));
+/** 끝난 재판은 판사, 진행 중이면 원고와 피고, 상담은 내 변호사 */
+const cast = computed(() =>
+  consult.value ? ["P"] : ended.value ? ["J"] : ["P", "D"],
+);
+const meta = computed(() => {
+  const c = props.c;
+  if (consult.value) return "나만 보는 상담";
+  if (ended.value) return formatDate(c.sentencedAt || c.closedAt);
+  return c.voteCount ? `배심원 ${c.voteCount}명 참여` : "배심원을 기다려요";
+});
 </script>
 <template>
-  <RouterLink :to="to" class="case-card"
-    ><div class="case-card-top">
-      <span class="case-category">{{ c.category }}</span><StatusBadge
+  <RouterLink :to="to" class="case-card">
+    <div :class="['scene', { ended, consult }]" aria-hidden="true">
+      <CourtCharacter v-for="role in cast" :key="role" :role="role" />
+      <CategoryMark :name="c.category" />
+    </div>
+    <div class="labels">
+      <StatusBadge
         :status="c.status"
         summary
-        :consultation-only="c.type === 'CONSULT'"
-      />
+        :consultation-only="consult"
+      /><span>{{ c.category }}</span>
     </div>
-    <span class="case-number">{{ c.caseNo || `사건 ${c.caseId}` }}</span>
     <h3>{{ c.title }}</h3>
-    <p class="case-summary">{{ c.summary }}</p>
-    <div class="case-card-foot">
-      <span
-        ><AppIcon
-          :name="c.status === 'SENTENCED' ? 'document' : 'people'"
-          :size="14"
-        />{{
-          c.type === "CONSULT"
-            ? "비공개 상담"
-            : c.status === "CLOSED"
-              ? formatDate(c.closedAt)
-              : c.status === "SENTENCED"
-                ? formatDate(c.sentencedAt)
-                : `배심원 ${c.voteCount ?? 0}명`
-        }}</span
-      ><span class="case-card-action"
-        >{{
-          mine
-            ? caseAction(c)
-            : c.status === "SENTENCED"
-              ? "판결문 보기"
-              : c.status === "CLOSED"
-                ? "기록 보기"
-                : "방청하기"
-        }}<AppIcon name="arrow" :size="16"
-      /></span></div
-  ></RouterLink>
+    <div class="foot">
+      <span>{{ meta }}</span><span class="go"
+        >{{ mine ? caseAction(c) : ended ? "결과 보기" : "구경하기"
+        }}<AppIcon name="arrow" :size="18"
+      /></span>
+    </div>
+  </RouterLink>
 </template>
 <style scoped>
 .case-card {
-  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 25px 26px 20px;
-  background: linear-gradient(140deg, #fff 62%, #edf1ee);
-  border: 1px solid var(--line);
+  overflow: hidden;
   border-radius: var(--radius);
-  box-shadow: inset 0 1px 0 #fff;
-  min-height: 250px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
   transition:
-    transform 0.25s,
-    border-color 0.25s,
+    translate 0.25s var(--ease),
     box-shadow 0.25s;
 }
 .case-card:is(:hover, :focus-visible) {
-  transform: translateY(-4px);
-  border-color: var(--metal-line);
-  box-shadow: var(--shadow-lift);
+  translate: 0 -5px;
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 18px 34px #142c2320;
 }
-.case-card::before {
-  content: "";
+.scene {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  height: 148px;
+  padding: 0 9%;
+  overflow: hidden;
+  background: linear-gradient(#2f5c4a 78%, #1b3a2d 78%);
+}
+.scene .character {
+  width: 118px;
+  margin-bottom: -10px;
+}
+.scene.ended {
+  background: linear-gradient(#dfe8e2 78%, #c5d3ca 78%);
+}
+.scene.consult {
+  background: linear-gradient(#f3e8d0 78%, #e2cfa6 78%);
+}
+.scene .category-mark {
   position: absolute;
-  top: -1px;
-  left: 20px;
-  right: 20px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--green), #b9c8bf, #e5ebe7);
-  transform: scaleX(0.12);
-  transform-origin: left;
-  opacity: 0.65;
-  transition:
-    transform 0.5s var(--ease),
-    opacity 0.3s;
+  top: 34px;
+  left: 50%;
+  width: 54px;
+  translate: -50%;
+  rotate: -6deg;
+  transition: rotate 0.3s var(--ease);
 }
-.case-card:is(:hover, :focus-visible)::before {
-  transform: scaleX(1);
-  opacity: 1;
+.case-card:is(:hover, :focus-visible) .category-mark {
+  rotate: 8deg;
 }
-.case-card:active {
-  transform: translateY(-1px) scale(0.995);
+.scene:is(.ended, .consult) .category-mark {
+  left: 78%;
+  top: 46px;
+  --mark: #fff;
 }
-.case-card-top {
+/* 목록에 많이 놓이므로 가리킬 때만 움직입니다. */
+.case-card :deep(.character *) {
+  animation-play-state: paused;
+}
+.case-card:is(:hover, :focus-visible) :deep(.character *) {
+  animation-play-state: running;
+}
+.labels {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
-  gap: 12px;
-}
-.case-category {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--brown);
-  display: flex;
-  gap: 7px;
-  align-items: center;
-}
-.case-category::before {
-  content: "";
-  display: block;
-  width: 3px;
-  height: 11px;
-  background: linear-gradient(#748b7c, #c8d3cc, #355241);
-  border-radius: 2px;
-}
-.case-number {
+  gap: 10px;
+  padding: 18px 22px 0;
   color: var(--muted);
-  font-size: 0.65rem;
-  letter-spacing: 0.04em;
-  margin-bottom: 5px;
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 .case-card h3 {
-  font-size: 1.15rem;
-  font-family: var(--serif);
-  font-weight: 650;
-  line-height: 1.6;
+  min-height: 2.9em;
+  margin: 10px 22px 14px;
+  font-size: 1.2rem;
+  font-weight: 750;
+  line-height: 1.45;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.case-summary {
-  margin: 12px 0 24px;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.8;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.case-card-foot {
+.foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-top: 1px solid var(--line);
-  padding-top: 15px;
   margin-top: auto;
-  font-size: 0.71rem;
+  padding: 0 22px 20px;
   color: var(--muted);
+  font-size: 0.88rem;
 }
-.case-card-foot > span {
+.go {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.case-card-action {
   color: var(--brown);
-  font-weight: 550;
+  font-weight: 700;
 }
-.case-card-action svg {
-  transition: transform 0.2s;
+.go svg {
+  transition: translate 0.2s;
 }
-.case-card:is(:hover, :focus-visible) .case-card-action svg {
-  transform: translateX(3px);
-}
-@media (max-width: 640px) {
-  .case-card {
-    padding: 22px;
-    min-height: 240px;
-  }
-  .case-card-top {
-    margin-bottom: 20px;
-  }
+.case-card:is(:hover, :focus-visible) .go svg {
+  translate: 4px;
 }
 </style>

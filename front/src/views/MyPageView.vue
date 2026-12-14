@@ -122,14 +122,7 @@ onMounted(load);
       @retry="load"
     >
       <template v-if="page">
-        <PageHeading
-          eyebrow="MY ACCOUNT"
-          :title="`${page.member.nickname} 님의 기록`"
-          :description="`${page.member.email} · 가입 ${formatDate(page.member.createdAt)}`"
-          ><AppButton to="/my-cases" variant="secondary" icon="briefcase"
-            >내 사건 모두 보기</AppButton
-          ></PageHeading
-        >
+        <PageHeading :title="`${page.member.nickname} 님의 기록`" />
         <p v-if="page.member.bio" class="muted" style="margin-bottom: 24px">
           {{ page.member.bio }}
         </p>
@@ -333,9 +326,8 @@ onMounted(load);
   grid-template-columns: repeat(3, 1fr);
 }
 .num {
-  font-family: var(--serif);
   font-size: 1.8rem;
-  font-weight: 550;
+  font-weight: 800;
   color: var(--brown);
 }
 .chart {
@@ -349,7 +341,13 @@ onMounted(load);
 }
 @media (max-width: 640px) {
   .stats {
-    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .stats .card {
+    padding: 16px 6px;
+  }
+  .num {
+    font-size: 1.4rem;
   }
 }
 </style>

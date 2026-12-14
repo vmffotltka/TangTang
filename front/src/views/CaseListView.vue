@@ -6,9 +6,9 @@ const cases = useCasesStore();
 import { CATEGORIES } from "@/utils/format";
 import PageLayout from "@/layouts/PageLayout.vue";
 import PageHeading from "@/components/ui/PageHeading.vue";
-import AppButton from "@/components/ui/AppButton.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
+import CategoryMark from "@/components/CategoryMark.vue";
 import CaseCard from "@/components/CaseCard.vue";
 import Pagination from "@/components/Pagination.vue";
 const route = useRoute(),
@@ -61,62 +61,44 @@ onMounted(load);
 <template>
   <PageLayout
     ><PageHeading
-      title="최근 공개 재판"
-      description="진행 중인 재판부터 선고된 판결까지, 최근 사건을 살펴보세요."
-      ><AppButton to="/cases/new" icon="plus"
-        >새 재판 열기</AppButton
-      ></PageHeading
-    >
-    <div class="public-banner">
-      <AppIcon name="building" :size="27" />
-      <p>
-        누구나 방청할 수 있는 열린 법정입니다.<span
-          >변론과 판결을 읽고, 심리 중인 재판에 의견을 남길 수 있습니다.</span
+      title="재판 구경하기"
+      description="다른 사람들의 다툼, 배심원이 되어 지켜보세요." />
+    <div class="filters">
+      <div class="tabs">
+        <button
+          v-for="s in states"
+          :key="s.key"
+          :class="{ active: status === s.key }"
+          :aria-pressed="status === s.key"
+          @click="apply({ status: s.key || 'ALL' })"
         >
-      </p>
-    </div>
-    <div class="tabs">
-      <button
-        v-for="s in states"
-        :key="s.key"
-        :class="{ active: status === s.key }"
-        @click="apply({ status: s.key || 'ALL' })"
-      >
-        {{ s.label }}
-      </button>
-    </div>
-    <form class="search-toolbar" @submit.prevent="apply()">
-      <div class="search-input">
-        <AppIcon name="search" :size="18" /><input
-          v-model="query"
-          class="input"
-          aria-label="공개 재판 검색"
-          placeholder="어떤 이야기를 찾고 계신가요?"
-        />
+          {{ s.label }}
+        </button>
       </div>
-      <select
-        v-model="category"
-        class="select"
-        aria-label="사건 분야"
-        @change="apply()"
-      >
-        <option value="">모든 분야</option>
-        <option v-for="c in CATEGORIES" :key="c">{{ c }}</option></select
-      ><select
-        v-model="sort"
-        class="select"
-        aria-label="정렬"
-        @change="apply()"
-      >
+      <form class="search" role="search" @submit.prevent="apply()">
+        <input
+          v-model="query"
+          aria-label="공개 재판 검색"
+          placeholder="재판 검색"
+        /><button aria-label="검색">
+          <AppIcon name="search" :size="19" />
+        </button>
+      </form>
+      <select v-model="sort" class="select" aria-label="정렬" @change="apply()">
         <option value="latest">최신순</option>
-        <option value="popular">관심순</option></select
-      ><AppButton type="submit" variant="secondary">검색</AppButton>
-    </form>
-    <div class="result-heading">
-      <p>
-        공개 재판 <strong>{{ result?.total ?? "—" }}</strong>건
-      </p>
-      <span>양측의 이야기와 판단을 확인해보세요.</span>
+        <option value="popular">인기순</option>
+      </select>
+    </div>
+    <div class="topics" role="group" aria-label="사건 분야">
+      <button
+        v-for="c in ['', ...CATEGORIES]"
+        :key="c"
+        :class="['chip', { active: category === c }]"
+        :aria-pressed="category === c"
+        @click="apply({ category: c || undefined })"
+      >
+        <CategoryMark v-if="c" :name="c" />{{ c || "모든 분야" }}
+      </button>
     </div>
     <AsyncState
       :loading="loading"
@@ -144,80 +126,52 @@ onMounted(load);
   ></PageLayout>
 </template>
 <style scoped>
-.public-banner {
+.filters {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 22px 26px;
-  background: var(--metal-surface);
-  border: 1px solid var(--metal-line);
-  border-radius: 9px;
-  color: var(--brown);
-  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
-.public-banner p {
-  font-size: 0.88rem;
+.filters .tabs {
+  margin: 0 auto 0 0;
 }
-.public-banner span {
-  display: block;
-  font-size: 0.77rem;
-  margin-top: 3px;
-  color: var(--muted);
-}
-.search-toolbar {
-  display: flex;
-  gap: 10px;
-}
-.search-input {
-  position: relative;
-  flex: 1;
-}
-.search-input > svg {
-  position: absolute;
-  left: 14px;
-  top: 14px;
-  color: var(--muted);
-}
-.search-input .input {
-  padding-left: 42px;
-}
-.search-toolbar > .select {
-  width: 140px;
-}
-.result-heading {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 0.76rem;
-  margin: 28px 0 18px;
-}
-.result-heading strong {
-  color: var(--brown);
+.filters .select {
+  width: auto;
+  min-height: 46px;
+  padding-block: 8px;
   font-weight: 600;
 }
-.result-heading > span {
-  font-size: 0.71rem;
+.topics {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 30px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topics .chip {
+  flex: none;
+}
+.topics .category-mark {
+  width: 22px;
+  --mark: #dcbd82;
+  --mark-2: #b8965c;
 }
 @media (max-width: 640px) {
-  .search-toolbar {
-    flex-wrap: wrap;
+  .filters .tabs {
+    width: 100%;
   }
-  .search-input {
-    flex-basis: 100%;
-  }
-  .search-toolbar > .select {
+  .filters .tabs button {
     flex: 1;
-    width: 100px;
+    padding-inline: 8px;
   }
-  .result-heading > span {
-    display: none;
+  .search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
   }
-  .public-banner {
-    padding: 18px;
-    gap: 13px;
-  }
-  .public-banner p {
-    font-size: 0.82rem;
+  .topics {
+    margin-inline: -18px;
+    padding-inline: 18px;
   }
 }
 </style>

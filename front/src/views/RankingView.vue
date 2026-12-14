@@ -1,13 +1,13 @@
 <script setup>
 import PageLayout from "@/layouts/PageLayout.vue";
 import PageHeading from "@/components/ui/PageHeading.vue";
-import AppButton from "@/components/ui/AppButton.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 
 import { onMounted, ref } from "vue";
 import http from "@/api/http";
 import { percent, rulingLabel } from "@/utils/format";
 
+const tab = ref("cases");
 const cases = ref([]);
 const jurors = ref([]);
 const match = ref(null),
@@ -33,65 +33,71 @@ onMounted(load);
 </script>
 
 <template>
-  <PageLayout>
-    <PageHeading
-      eyebrow="COMMUNITY INSIGHTS"
-      title="함께 살펴본 사건들"
-      description="많은 관심을 받은 재판과 배심원의 참여 기록을 만나보세요."
-    />
+  <PageLayout narrow>
+    <PageHeading title="인기 재판" />
+    <div class="tabs">
+      <button
+        v-for="[key, label] in [
+          ['cases', '인기 재판'],
+          ['jurors', '배심원 순위'],
+          ['match', 'AI와 배심원'],
+        ]"
+        :key="key"
+        :class="{ active: tab === key }"
+        :aria-pressed="tab === key"
+        @click="tab = key"
+      >
+        {{ label }}
+      </button>
+    </div>
     <AsyncState :loading="loading" :error="error" retry @retry="load">
-      <div class="grid grid-2">
-        <section class="card">
-          <h2>인기 사건</h2>
-          <p class="muted small">방청객의 관심을 받은 사건을 모았습니다.</p>
-          <ol class="rank">
-            <li v-for="(c, i) in cases" :key="c.caseId" v-reveal="i">
-              <span class="no">{{ i + 1 }}</span>
-              <RouterLink
-                :to="
-                  c.status === 'SENTENCED'
-                    ? `/cases/${c.caseId}/verdict`
-                    : `/cases/${c.caseId}`
-                "
-                class="spacer"
+      <section v-if="tab === 'cases'" class="card">
+        <ol class="rank">
+          <li v-for="(c, i) in cases" :key="c.caseId" v-reveal="i">
+            <span class="no">{{ i + 1 }}</span>
+            <RouterLink
+              :to="
+                c.status === 'SENTENCED'
+                  ? `/cases/${c.caseId}/verdict`
+                  : `/cases/${c.caseId}`
+              "
+              class="spacer"
+            >
+              <b>{{ c.title }}</b><br /><span class="muted small"
+                >{{ c.category }} · 관심 {{ c.upCount
+                }}<template v-if="c.ruling">
+                  · {{ rulingLabel(c.ruling) }}</template
+                ></span
               >
-                <b>{{ c.title }}</b><br /><span class="muted small"
-                  >{{ c.category }} · 관심 {{ c.upCount
-                  }}<template v-if="c.ruling">
-                    · {{ rulingLabel(c.ruling) }}</template
-                  ></span
-                >
-              </RouterLink>
-            </li>
-            <li v-if="!cases.length" class="muted small">
-              아직 집계된 사건이 없습니다.
-            </li>
-          </ol>
-        </section>
-        <section class="card">
-          <h2>배심원 참여 점수</h2>
-          <p class="muted small">
-            배심원 다수 의견과 같은 표를 던지면 오르고, 다르면 내려갑니다.
-            의견이 팽팽했던 사건일수록 변동이 큽니다.
-          </p>
-          <ol class="rank">
-            <li v-for="(m, i) in jurors" :key="m.memberId" v-reveal="i">
-              <span class="no">{{ i + 1 }}</span><b class="spacer">{{
-                m.nickname
-              }}</b
-              ><span class="score">{{ m.elo }}</span>
-            </li>
-            <li v-if="!jurors.length" class="muted small">
-              아직 참여 기록이 없습니다.
-            </li>
-          </ol>
-        </section>
-      </div>
-      <section v-if="match" class="card section">
-        <h2>AI 판사와 배심원의 의견 일치율</h2>
-        <p class="muted small">
-          전체 {{ match.overall.total }}건 중 {{ match.overall.matched }}건 일치
-          ({{ percent(match.overall.matched, match.overall.total) }}%)
+            </RouterLink>
+          </li>
+          <li v-if="!cases.length" class="muted small">
+            아직 집계된 사건이 없습니다.
+          </li>
+        </ol>
+      </section>
+      <section v-else-if="tab === 'jurors'" class="card">
+        <p class="muted">다수 의견과 같은 표를 던지면 점수가 오릅니다.</p>
+        <ol class="rank">
+          <li v-for="(m, i) in jurors" :key="m.memberId" v-reveal="i">
+            <span class="no">{{ i + 1 }}</span><b class="spacer">{{
+              m.nickname
+            }}</b
+            ><span class="score">{{ m.elo }}</span>
+          </li>
+          <li v-if="!jurors.length" class="muted small">
+            아직 참여 기록이 없습니다.
+          </li>
+        </ol>
+      </section>
+      <section v-else-if="match" class="card">
+        <h2>
+          AI 판사와 배심원은
+          {{ percent(match.overall.matched, match.overall.total) }}% 같은 판단을
+          했어요
+        </h2>
+        <p class="muted">
+          재판 {{ match.overall.total }}건 중 {{ match.overall.matched }}건
         </p>
         <div class="bars">
           <div v-for="m in match.byCategory" :key="m.category" class="bar-row">
@@ -109,8 +115,8 @@ onMounted(load);
           </div>
         </div>
       </section>
-    </AsyncState></PageLayout
-  >
+    </AsyncState>
+  </PageLayout>
 </template>
 
 <style scoped>

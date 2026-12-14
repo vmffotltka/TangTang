@@ -1,23 +1,20 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import http from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
 import PageLayout from "@/layouts/PageLayout.vue";
 import AppButton from "@/components/ui/AppButton.vue";
-import AppIcon from "@/components/ui/AppIcon.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 import ReportDialog from "@/components/ReportDialog.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
-import TrialStepper from "@/components/TrialStepper.vue";
 import CaseNavigation from "@/components/CaseNavigation.vue";
 import CommentSection from "@/components/CommentSection.vue";
-import InviteLink from "@/components/InviteLink.vue";
 import { useCasesStore } from "@/stores/cases";
 const cases = useCasesStore();
 import CourtStage from "@/components/court/CourtStage.vue";
 import JuryVote from "@/components/court/JuryVote.vue";
-import { ROUND, SIDE, formatDate, rulingLabel } from "@/utils/format";
+import { ROUND, SIDE, personName, rulingLabel } from "@/utils/format";
 const route = useRoute(),
   router = useRouter(),
   auth = useAuthStore(),
@@ -37,19 +34,6 @@ const openedAt = Date.now();
 let timer,
   fetching = false;
 const c = computed(() => data.value?.case);
-const canEdit = computed(
-  () =>
-    (data.value?.mySide === "P" || auth.isAdmin) &&
-    ["FILED", "CONSULTING"].includes(c.value?.status) &&
-    !data.value?.statements?.some((s) => s.confirmed),
-);
-const showInvite = computed(
-  () =>
-    data.value?.mySide === "P" &&
-    ["FILED", "CONSULTING"].includes(c.value?.status) &&
-    !c.value?.defendantId &&
-    !!c.value?.inviteCode,
-);
 const isParty = computed(() => !!data.value?.mySide);
 const voteClosed = computed(
   () =>
@@ -92,15 +76,25 @@ const stalled = computed(
 );
 const partyName = (side) => {
   if (c.value.type === "PUBLIC") return side === "P" ? "입장 A" : "입장 B";
-  const name = (
-    (side === "P" ? c.value.plaintiffNickname : c.value.defendantNickname) || ""
-  ).replace(/^(원고|피고)-[0-9a-f]{8}$/, "비회원");
+  const name = personName(
+    side === "P" ? c.value.plaintiffNickname : c.value.defendantNickname,
+  );
   return (
     name || (statementOf(side)?.publicDefender ? "AI 대리 진술" : "응답 대기")
   );
 };
-const goJury = () =>
+/** 법정 아래에는 한 번에 하나만 보여줍니다. 배심원을 받는 중이면 배심원석부터 엽니다. */
+const picked = ref("");
+const tab = computed(
+  () => picked.value || (c.value.status === "DELIBERATING" ? "jury" : "record"),
+);
+async function goJury() {
+  picked.value = "jury";
+  await nextTick();
   document.getElementById("jury")?.scrollIntoView({ block: "center" });
+}
+/** 진술서 줄 앞의 [주장1] 같은 기록용 표시는 화면에서 뺍니다. */
+const plain = (line) => line.replace(/^\[[^\]]{1,6}\d*\]\s*/, "");
 const statementOf = (side) =>
   data.value?.statements?.find((s) => s.side === side);
 async function load() {
@@ -213,7 +207,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <PageLayout wide
+  <PageLayout
     ><AsyncState
       :loading="loading"
       :error="!data ? error : ''"
@@ -222,62 +216,12 @@ onBeforeUnmount(() => {
       ><template v-if="c">
         <CaseNavigation v-if="isParty" :id="id" :status="c.status" />
         <header class="trial-head enter">
-          <div class="trial-title">
-            <div class="trial-meta">
-              <StatusBadge :status="c.status" /><span>{{ c.caseNo }}</span
-              ><span>{{ c.category }}</span
-              ><span v-if="c.relation">{{ c.relation }} 사이</span>
-            </div>
-            <h1>{{ c.title }}</h1>
-            <p class="pre">{{ c.summary }}</p>
-            <small>{{
-              c.caseNo?.startsWith("예시")
-                ? "화면 미리보기용 가상 사건 · 변론과 판단은 예시입니다."
-                : c.type === "PUBLIC"
-                  ? "뉴스를 바탕으로 구성한 모의재판"
-                  : "당사자가 접수한 모의재판"
-            }}</small>
-          </div>
-          <div class="trial-tools">
-            <AppButton
-              v-if="canEdit"
-              :to="`/cases/${id}/edit`"
-              variant="secondary"
-              size="sm"
-              >사건 수정</AppButton
-            ><AppButton
-              v-if="isParty && ['FILED', 'CONSULTING'].includes(c.status)"
-              :to="`/cases/${id}/consult`"
-              size="sm"
-              >상담실로</AppButton
-            ><AppButton
-              v-if="data.verdicts?.length"
-              :to="`/cases/${id}/verdict`"
-              size="sm"
-              icon="document"
-              >판결문 보기</AppButton
-            ><AppButton
-              v-if="auth.loggedIn && !isParty"
-              variant="ghost"
-              size="sm"
-              @click="reportOpen = true"
-              >신고</AppButton
-            >
-          </div>
-          <div class="trial-steps"><TrialStepper :status="c.status" /></div>
+          <h1>{{ c.title }}</h1>
+          <StatusBadge :status="c.status" />
+          <span v-if="c.caseNo?.startsWith('예시')" class="badge"
+            >예시 재판</span
+          >
         </header>
-        <section
-          v-if="showInvite"
-          v-reveal
-          class="card"
-          style="margin-bottom: 24px"
-        >
-          <h2>상대방 초대</h2>
-          <p class="muted" style="margin: 10px 0">
-            초대 링크를 전달하면 상대방도 자신의 AI 변호사와 준비할 수 있습니다.
-          </p>
-          <InviteLink :code="c.inviteCode" />
-        </section>
         <p v-if="notice" class="info-box" role="status">{{ notice }}</p>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <CourtStage
@@ -310,6 +254,11 @@ onBeforeUnmount(() => {
               @click="goJury"
               >배심원석으로 가기</AppButton
             ><AppButton
+              v-else-if="isParty && ['FILED', 'CONSULTING'].includes(c.status)"
+              :to="`/cases/${id}/room`"
+              trailing="arrow"
+              >준비하러 가기</AppButton
+            ><AppButton
               v-else-if="data.verdicts?.length"
               :to="`/cases/${id}/verdict`"
               trailing="arrow"
@@ -317,20 +266,17 @@ onBeforeUnmount(() => {
             ></template
           ></CourtStage
         >
-        <section
+        <details
           v-if="isParty && c.status === 'ARGUING' && c.currentRound < 3"
-          class="whisper"
+          class="fold whisper"
         >
-          <div>
-            <h2>변호사에게 귓속말</h2>
-            <p>
-              {{
-                instructionUsed
-                  ? "보충 의견을 전달했습니다. 다음 변론에 반영됩니다."
-                  : "다음 변론에서 꼭 짚어줬으면 하는 점을 한 번 전할 수 있어요."
-              }}
-            </p>
-          </div>
+          <summary>
+            {{
+              instructionUsed
+                ? "변호사가 귓속말을 들었어요. 다음 변론에 반영합니다."
+                : "변호사에게 귓속말하기"
+            }}
+          </summary>
           <form v-if="!instructionUsed" @submit.prevent="instruct">
             <textarea
               v-model="instruction"
@@ -347,190 +293,143 @@ onBeforeUnmount(() => {
               >의견 전달</AppButton
             >
           </form>
-        </section>
-        <JuryVote
-          class="trial-jury"
-          :trial="data"
-          :closed="!!voteClosed"
-          :logged-in="auth.loggedIn"
-          :busy="busy"
-          :now="clock"
-          @submit="submitVote"
-          @login="login"
-        />
-        <div class="court-grid">
-          <div class="court-records">
-            <section class="record-section">
-              <header v-reveal class="record-section-head">
-                <span>01</span>
-                <div>
-                  <h2>양측의 진술</h2>
-                  <p>각자가 확인하고 제출한 입장입니다.</p>
-                </div>
-              </header>
-              <div class="statement-columns">
-                <article
-                  v-for="side in ['P', 'D']"
-                  :key="side"
-                  v-reveal="{ from: side === 'P' ? 'left' : 'right', index: 1 }"
-                  :class="['side-record', `side-${side}`]"
+        </details>
+
+        <div class="tabs court-tabs">
+          <button
+            v-for="[key, label] in [
+              ['jury', '배심원석'],
+              ['record', '재판 기록'],
+              ['talk', '방청석'],
+            ]"
+            :key="key"
+            :class="{ active: tab === key }"
+            :aria-pressed="tab === key"
+            @click="picked = key"
+          >
+            {{ label }}
+          </button>
+        </div>
+
+        <div v-show="tab === 'jury'">
+          <JuryVote
+            :trial="data"
+            :closed="!!voteClosed"
+            :logged-in="auth.loggedIn"
+            :busy="busy"
+            :now="clock"
+            @submit="submitVote"
+            @login="login"
+          />
+          <section v-if="votes.length" class="opinions">
+            <h2>배심원 의견 {{ votes.length }}</h2>
+            <article v-for="v in votes" :key="v.voteId" class="jury-opinion">
+              <p>{{ v.opinion }}</p>
+              <div>
+                <span>{{ v.nickname }}</span><span
+                  v-if="v.choice"
+                  class="badge outline"
+                  >{{ rulingLabel(v.choice) }}</span
                 >
-                  <div class="side-record-heading">
-                    <span class="side-initial">{{
-                      SIDE[side].slice(0, 1)
-                    }}</span>
-                    <div>
-                      <h3>{{ SIDE[side] }} 측</h3>
-                      <p>
-                        {{
-                          c.type === "PUBLIC"
-                            ? side === "P"
-                              ? "입장 A"
-                              : "입장 B"
-                            : (side === "P"
-                                ? c.plaintiffNickname
-                                : c.defendantNickname) || "응답 대기"
-                        }}
-                      </p>
-                    </div>
-                    <span
-                      v-if="statementOf(side)?.publicDefender"
-                      class="badge outline"
-                      >AI 대리 진술</span
-                    >
-                  </div>
-                  <ol
-                    v-if="statementOf(side)?.confirmed"
-                    class="statement-lines"
+              </div>
+              <div class="opinion-reactions">
+                <button
+                  :disabled="busy || auth.member?.memberId === v.memberId"
+                  @click="likeVote(v, true)"
+                >
+                  공감 {{ v.likeCount || 0 }}</button
+                ><button
+                  :disabled="busy || auth.member?.memberId === v.memberId"
+                  @click="likeVote(v, false)"
+                >
+                  다른 생각 {{ v.dislikeCount || 0 }}
+                </button>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <div v-if="tab === 'record'" class="records">
+          <p class="case-summary pre">{{ c.summary }}</p>
+          <details class="fold" open>
+            <summary><h2>양측의 진술</h2></summary>
+            <div class="sides">
+              <article v-for="side in ['P', 'D']" :key="side">
+                <h3 :class="`side-tag ${side}`">
+                  {{ SIDE[side] }} · {{ partyName(side) }}
+                </h3>
+                <ol v-if="statementOf(side)?.confirmed" class="statement-lines">
+                  <li v-for="(line, i) in statementOf(side).lines" :key="i">
+                    {{ plain(line) }}
+                  </li>
+                </ol>
+                <p v-else class="muted">진술서를 준비하고 있어요.</p>
+              </article>
+            </div>
+          </details>
+          <template v-for="round in rounds" :key="round.round">
+            <details v-if="round.P || round.D" class="fold">
+              <summary>
+                <h2>{{ round.round }}라운드 · {{ round.name }}</h2>
+              </summary>
+              <div class="sides">
+                <article v-for="side in ['P', 'D']" :key="side">
+                  <h3 :class="`side-tag ${side}`">
+                    {{ SIDE[side] }} 측 AI 변호사
+                  </h3>
+                  <template v-if="round[side]"
+                    ><ul>
+                      <li
+                        v-for="(line, i) in (round[side].summary || '')
+                          .split('\n')
+                          .filter(Boolean)"
+                        :key="i"
+                      >
+                        {{ line }}
+                      </li>
+                    </ul>
+                    <details class="full">
+                      <summary>전문 읽기</summary>
+                      <p class="pre">{{ round[side].content }}</p>
+                    </details></template
                   >
-                    <li v-for="(line, i) in statementOf(side).lines" :key="i">
-                      {{ line }}
-                    </li>
-                  </ol>
-                  <p v-else class="record-pending">
-                    진술서를 준비하고 있습니다.
-                  </p>
+                  <p v-else class="muted">변론을 준비하고 있어요.</p>
                 </article>
               </div>
-            </section>
-            <section class="record-section">
-              <header v-reveal class="record-section-head">
-                <span>02</span>
-                <div>
-                  <h2>변론 기록</h2>
-                  <p>양측 AI 변호사의 주장과 반박을 차례로 살펴보세요.</p>
-                </div>
-                <span class="round-count">{{ c.currentRound || 0 }} / 3</span>
-              </header>
-              <article
-                v-for="round in rounds"
-                :key="round.round"
-                v-reveal
-                :class="['argument-round', { pending: !(round.P || round.D) }]"
-              >
-                <header>
-                  <span>{{ String(round.round).padStart(2, "0") }}</span>
-                  <h3>{{ round.name }}</h3>
-                  <span v-if="!(round.P || round.D)" class="badge outline"
-                    >진행 전</span
-                  >
-                </header>
-                <div v-if="round.P || round.D" class="statement-columns">
-                  <div
-                    v-for="side in ['P', 'D']"
-                    :key="side"
-                    class="argument-body"
-                  >
-                    <h4>{{ SIDE[side] }} 측 AI 변호사</h4>
-                    <template v-if="round[side]"
-                      ><ul>
-                        <li
-                          v-for="(line, i) in (round[side].summary || '')
-                            .split('\n')
-                            .filter(Boolean)"
-                          :key="i"
-                        >
-                          {{ line }}
-                        </li>
-                      </ul>
-                      <details>
-                        <summary>변론 전문 읽기</summary>
-                        <p class="pre">{{ round[side].content }}</p>
-                      </details>
-                      <span v-if="round[side].instruction" class="badge outline"
-                        >보충 의견 반영</span
-                      ></template
-                    >
-                    <p v-else class="record-pending">
-                      변론을 준비하고 있습니다.
-                    </p>
-                  </div>
-                </div>
-                <p v-else class="record-pending">
-                  앞선 절차가 완료되면 변론이 기록됩니다.
-                </p>
-              </article>
-            </section>
-            <div class="record-reactions">
-              <span>이 사건에 관심이 있나요?</span
-              ><AppButton
-                variant="secondary"
-                size="sm"
-                :disabled="busy"
-                :aria-pressed="data.myReaction === true"
-                @click="react(true)"
-                >관심 있어요 {{ c.upCount || 0 }}</AppButton
-              ><AppButton
-                variant="ghost"
-                size="sm"
-                :disabled="busy"
-                :aria-pressed="data.myReaction === false"
-                @click="react(false)"
-                >관심 없어요 {{ c.downCount || 0 }}</AppButton
-              >
-            </div>
-          </div>
-          <aside class="court-aside">
-            <section v-reveal class="opinions-panel">
-              <h3>
-                배심원 의견 <span>{{ votes.length }}</span>
-              </h3>
-              <p v-if="!votes.length" class="muted small">
-                아직 등록된 의견이 없습니다.
-              </p>
-              <article v-for="v in votes" :key="v.voteId" class="jury-opinion">
-                <p>{{ v.opinion }}</p>
-                <div>
-                  <span>{{ v.nickname }}</span><span
-                    v-if="v.choice"
-                    class="badge outline"
-                    >{{ rulingLabel(v.choice) }}</span
-                  >
-                </div>
-                <div class="opinion-reactions">
-                  <button
-                    :disabled="busy || auth.member?.memberId === v.memberId"
-                    @click="likeVote(v, true)"
-                  >
-                    공감 {{ v.likeCount || 0 }}</button
-                  ><button
-                    :disabled="busy || auth.member?.memberId === v.memberId"
-                    @click="likeVote(v, false)"
-                  >
-                    다른 생각 {{ v.dislikeCount || 0 }}
-                  </button>
-                </div>
-              </article>
-            </section>
-          </aside>
+            </details>
+          </template>
         </div>
-        <section class="card section">
+
+        <div v-if="tab === 'talk'" class="card">
+          <div class="reactions">
+            <AppButton
+              variant="secondary"
+              size="sm"
+              :disabled="busy"
+              :aria-pressed="data.myReaction === true"
+              @click="react(true)"
+              >흥미로워요 {{ c.upCount || 0 }}</AppButton
+            ><AppButton
+              variant="secondary"
+              size="sm"
+              :disabled="busy"
+              :aria-pressed="data.myReaction === false"
+              @click="react(false)"
+              >별로예요 {{ c.downCount || 0 }}</AppButton
+            ><AppButton
+              v-if="auth.loggedIn && !isParty"
+              variant="ghost"
+              size="sm"
+              @click="reportOpen = true"
+              >신고</AppButton
+            >
+          </div>
           <CommentSection
             target-type="CASE"
             :target-id="id"
             title="방청석 이야기"
           />
-        </section>
+        </div>
         <ReportDialog
           v-model="reportOpen"
           target-type="CASE"
@@ -541,297 +440,140 @@ onBeforeUnmount(() => {
 </template>
 <style scoped>
 .trial-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 24px;
-  align-items: start;
-  margin-bottom: 20px;
-}
-.trial-meta {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
-  color: var(--muted);
-  font-size: 0.9rem;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 18px;
 }
 .trial-head h1 {
-  font-size: clamp(1.6rem, 3.2vw, 2.15rem);
-  font-weight: 750;
-  letter-spacing: -0.04em;
-  line-height: 1.35;
-  margin: 10px 0 6px;
+  margin-right: 4px;
+  font-size: clamp(1.4rem, 2.6vw, 1.95rem);
 }
-.trial-title > p {
-  color: var(--ink-2);
-  max-width: 820px;
-}
-.trial-title > small {
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-.trial-tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.trial-steps {
-  grid-column: 1 / -1;
-  padding-top: 18px;
-}
-.trial-jury,
-.whisper {
-  margin: 22px 0;
+.info-box,
+.error {
+  margin-bottom: 14px;
 }
 .whisper {
-  display: grid;
-  grid-template-columns: 1fr 1.3fr;
-  gap: 24px;
-  align-items: center;
-  padding: 22px 32px;
+  margin-top: 14px;
   background: var(--gold-soft);
-  border-radius: var(--radius);
-}
-.whisper h2 {
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-.whisper p {
-  color: var(--ink-2);
-  font-size: 0.95rem;
+  box-shadow: none;
 }
 .whisper form {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 10px;
-  align-items: center;
+  align-items: end;
+  gap: 12px;
 }
-.court-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 310px;
-  gap: 28px;
-  align-items: start;
+.whisper .textarea {
+  min-height: 60px;
 }
-.court-records {
-  min-width: 0;
+.court-tabs {
+  margin: 28px auto 20px;
 }
-.record-section {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  margin-bottom: 24px;
-  padding: 28px;
+.opinions {
+  margin-top: 26px;
 }
-.record-section-head {
-  display: flex;
-  align-items: center;
-  gap: 17px;
-  margin-bottom: 24px;
-}
-.record-section-head > span:first-child {
-  color: var(--muted);
-  font-family: var(--serif);
-  font-size: 1.4rem;
-}
-.record-section-head h2 {
-  font-size: 1.3rem;
-  font-weight: 700;
-  font-family: var(--serif);
-}
-.record-section-head p {
-  font-size: 0.92rem;
-  color: var(--muted);
-  margin-top: 5px;
-}
-.round-count {
-  margin-left: auto;
-  font-size: 0.7rem;
-  color: var(--muted);
-}
-.statement-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 26px;
-}
-.side-record-heading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid var(--line);
-}
-.side-initial {
-  background: var(--metal-surface);
-  color: var(--green);
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  font-family: var(--serif);
-}
-.side-D .side-initial {
-  background: var(--metal-surface);
-  color: var(--ink-2);
-}
-.side-record-heading h3 {
-  font-size: 1rem;
-  font-weight: 700;
-}
-.side-record-heading p {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-top: 2px;
-}
-.side-record-heading .badge {
-  font-size: 0.78rem;
-  margin-left: auto;
-}
-.statement-lines {
-  padding-left: 18px;
-  font-size: 1rem;
-  line-height: 1.9;
-}
-.statement-lines li + li {
-  margin-top: 8px;
-}
-.record-pending {
-  font-size: 0.95rem;
-  color: var(--muted);
-  padding: 20px 0;
-}
-.argument-round {
-  padding: 24px 0;
-  border-top: 1px solid var(--line);
-}
-.argument-round > header {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  margin-bottom: 18px;
-}
-.argument-round > header > span:first-child {
-  color: var(--green);
-  font-size: 0.75rem;
-}
-.argument-round > header h3 {
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-.argument-round > header .badge {
-  margin-left: auto;
-}
-.argument-round.pending {
-  padding-bottom: 4px;
-}
-.argument-round.pending h3 {
-  color: var(--muted);
-}
-.argument-body h4 {
-  font-size: 0.95rem;
-  font-weight: 650;
-  color: var(--green);
-}
-.argument-body ul {
-  padding-left: 17px;
-  font-size: 1rem;
-  line-height: 1.9;
-}
-.argument-body details {
-  font-size: 0.95rem;
-  line-height: 1.9;
-  color: var(--ink-2);
-}
-.argument-body summary {
-  cursor: pointer;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-.record-reactions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.record-reactions > span {
-  margin-right: auto;
-}
-.opinions-panel {
-  padding: 26px 5px;
-}
-.opinions-panel h3 {
-  font-size: 0.9rem;
-  margin-bottom: 20px;
-}
-.opinions-panel h3 span {
-  color: var(--muted);
-  font-size: 0.72rem;
-  margin-left: 5px;
+.opinions h2 {
+  margin-bottom: 14px;
+  font-size: 1.2rem;
 }
 .jury-opinion {
-  padding: 17px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.8rem;
+  padding: 18px 22px;
+  border-radius: 20px 20px 20px 5px;
+  background: #fff;
+}
+.jury-opinion + .jury-opinion {
+  margin-top: 10px;
 }
 .jury-opinion > div {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 10px;
-  font-size: 0.68rem;
+  margin-top: 6px;
   color: var(--muted);
-  margin-top: 9px;
-}
-.opinion-reactions {
-  justify-content: flex-start !important;
+  font-size: 0.88rem;
 }
 .opinion-reactions button {
-  font-size: 0.66rem;
-  color: var(--muted);
+  padding: 4px 0;
   border: 0;
   background: none;
-  padding: 4px 0;
+  font-weight: 600;
 }
-.opinion-reactions button:disabled {
-  opacity: 0.5;
+.records {
+  display: grid;
+  gap: 12px;
 }
-@media (max-width: 1000px) {
-  .court-grid {
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 20px;
-  }
-  .record-section {
-    padding: 22px;
-  }
-  .statement-columns {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
+.case-summary {
+  margin-bottom: 8px;
+  color: var(--ink-2);
+  font-size: 1.05rem;
+  text-align: center;
+}
+.fold h2 {
+  font-size: 1.1rem;
+}
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.sides > article {
+  padding: 20px 22px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.side-tag {
+  display: inline-block;
+  padding: 3px 13px;
+  border-radius: 999px;
+  background: var(--brown);
+  color: #fff;
+  font-size: 0.9rem;
+}
+.side-tag.D {
+  background: #6c7a75;
+}
+.sides :is(ol, ul) {
+  margin: 14px 0 0;
+  padding-left: 20px;
+}
+.sides li + li {
+  margin-top: 6px;
+}
+.full {
+  margin-top: 12px;
+  color: var(--ink-2);
+}
+.full summary {
+  color: var(--brown);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+.reactions [aria-pressed="true"] {
+  background: var(--tint);
+}
+.reactions .ghost {
+  margin-left: auto;
+  color: var(--muted);
 }
 @media (max-width: 760px) {
-  .trial-head,
-  .whisper {
+  .sides,
+  .whisper form {
     grid-template-columns: 1fr;
   }
-  .trial-tools {
-    justify-content: flex-start;
-  }
-  .whisper {
-    gap: 12px;
-    padding: 20px 18px;
-  }
-  .court-grid {
-    grid-template-columns: 1fr;
-  }
-  .court-aside {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-  .record-reactions > span {
+  .court-tabs {
     width: 100%;
-    margin-bottom: 4px;
+  }
+  .court-tabs button {
+    flex: 1;
+    padding-inline: 6px;
   }
 }
 </style>

@@ -23,6 +23,11 @@ export const CATEGORIES = [
   "이웃",
 ];
 
+/** 비회원에게 서버가 붙이는 "원고-1a2b3c4d" 같은 이름은 사람이 읽기 좋게 바꿉니다. */
+export function personName(nickname) {
+  return (nickname || "").replace(/^(원고|피고)-[0-9a-f]{8}$/, "익명의 $1");
+}
+
 export function statusLabel(s) {
   return STATUS[s]?.label || s;
 }

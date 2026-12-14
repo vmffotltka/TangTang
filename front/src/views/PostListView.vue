@@ -1,6 +1,7 @@
 <script setup>
 import PageLayout from "@/layouts/PageLayout.vue";
 import PageHeading from "@/components/ui/PageHeading.vue";
+import AppIcon from "@/components/ui/AppIcon.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 
@@ -51,23 +52,24 @@ function go(patch) {
 
 <template>
   <PageLayout narrow>
-    <PageHeading eyebrow="COMMUNITY" :title="k.title" :description="k.desc"
+    <PageHeading :title="k.title"
       ><AppButton v-if="canWrite" :to="`${k.path}/new`" icon="plus">{{
         kind === "qna" ? "질문하기" : "글쓰기"
       }}</AppButton></PageHeading
     >
     <form
       v-if="k.searchable"
-      class="row"
-      style="margin-bottom: 12px"
+      class="search post-search"
+      role="search"
       @submit.prevent="go({ q: q || undefined })"
     >
       <input
         v-model="q"
-        class="input spacer"
-        placeholder="제목 · 내용 검색"
+        placeholder="글 검색"
         aria-label="게시글 검색"
-      /><button class="btn">검색</button>
+      /><button aria-label="검색">
+        <AppIcon name="search" :size="19" />
+      </button>
     </form>
     <div v-if="kind === 'qna'" class="row" style="margin-bottom: 12px">
       <button
@@ -127,6 +129,10 @@ function go(patch) {
 </template>
 
 <style scoped>
+.post-search {
+  width: 100%;
+  margin-bottom: 16px;
+}
 .narrow-list {
   max-width: 880px;
 }

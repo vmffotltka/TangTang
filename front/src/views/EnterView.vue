@@ -4,8 +4,8 @@ import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { caseDestination } from "@/api/cases";
 import PageLayout from "@/layouts/PageLayout.vue";
-import PageHeading from "@/components/ui/PageHeading.vue";
 import AppButton from "@/components/ui/AppButton.vue";
+import AskScene from "@/components/court/AskScene.vue";
 import PinField from "@/components/PinField.vue";
 const router = useRouter(),
   route = useRoute(),
@@ -47,13 +47,35 @@ async function enter() {
 }
 </script>
 <template>
-  <PageLayout narrow>
-    <div class="entry-page">
-      <PageHeading
-        title="재판·상담 이어가기"
-        description="본인의 입장번호 10자리와 비밀번호 4자리로 이어서 진행하세요."
-      />
-      <form v-reveal="1" class="card entry-form" @submit.prevent="enter">
+  <PageLayout>
+    <AskScene
+      title="어느 재판으로 들어갈까요?"
+      hint="입장번호와 비밀번호를 알려주세요."
+    >
+      <div v-if="auth.entries.length" class="remembered">
+        <button
+          v-for="entry in auth.entries"
+          :key="entry.entryNumber"
+          type="button"
+          :class="{ active: entryNumber === entry.entryNumber }"
+          @click="
+            entryNumber = entry.entryNumber;
+            pin = '';
+          "
+        >
+          <small
+            >최근 ·
+            {{
+              entry.type === "CONSULT"
+                ? "상담"
+                : entry.side === "P"
+                  ? "원고"
+                  : "피고"
+            }}</small
+          >{{ entry.entryNumber.replace(/(\d{5})(\d{5})/, "$1 $2") }}
+        </button>
+      </div>
+      <form class="entry-form" @submit.prevent="enter">
         <label class="field"
           ><span>입장번호</span
           ><input
@@ -79,89 +101,62 @@ async function enter() {
           trailing="arrow"
           >입장하기</AppButton
         >
-        <p class="small muted">
-          재판이나 상담을 시작할 때 발급받은 본인의 번호를 입력하세요.
-        </p>
       </form>
-      <div v-if="auth.entries.length" class="remembered">
-        <h2>이 기기에 저장된 입장번호</h2>
-        <button
-          v-for="entry in auth.entries"
-          :key="entry.entryNumber"
-          type="button"
-          @click="
-            entryNumber = entry.entryNumber;
-            pin = '';
-          "
-        >
-          <span>{{
-            entry.entryNumber.replace(/(\d{5})(\d{5})/, "$1 $2")
-          }}</span><span class="muted">{{
-            entry.type === "CONSULT"
-              ? "상담"
-              : entry.side === "P"
-                ? "원고"
-                : "피고"
-          }}</span>
-        </button>
-        <p class="small muted">비밀번호는 저장하지 않습니다.</p>
-      </div>
-      <div class="entry-links">
-        <RouterLink to="/cases/new">새 재판 열기</RouterLink
-        ><RouterLink to="/login">기존 회원·관리자 로그인</RouterLink>
-      </div>
-    </div>
+    </AskScene>
+    <p class="entry-links">
+      <RouterLink to="/cases/new">새 재판 열기</RouterLink
+      ><RouterLink to="/login">회원 로그인</RouterLink>
+    </p>
   </PageLayout>
 </template>
 <style scoped>
-.entry-page {
-  max-width: 510px;
-  margin: 15px auto;
-}
 .entry-form {
   display: grid;
-  gap: 24px;
-  padding: 32px;
+  gap: 22px;
 }
 .entry-number {
+  font-size: 1.2rem;
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
 }
 .entry-number::placeholder {
+  font-size: 1rem;
   letter-spacing: 0;
+}
+.remembered {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.remembered button {
+  padding: 10px 18px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--surface);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.remembered button:hover,
+.remembered button.active {
+  border-color: var(--brown);
+}
+.remembered small {
+  display: block;
+  color: var(--muted);
+  font-weight: 600;
 }
 .entry-links {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-top: 26px;
-  font-size: 0.78rem;
+  justify-content: center;
+  gap: 26px;
+  margin-top: 22px;
   color: var(--ink-2);
+  font-weight: 600;
 }
-.remembered {
-  margin-top: 30px;
-}
-.remembered h2 {
-  font-size: 0.88rem;
-  margin-bottom: 12px;
-}
-.remembered button {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  padding: 14px 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  font-variant-numeric: tabular-nums;
-}
-.remembered p {
-  margin-top: 12px;
-}
-@media (max-width: 640px) {
-  .entry-form {
-    padding: 24px;
-  }
+.entry-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 </style>

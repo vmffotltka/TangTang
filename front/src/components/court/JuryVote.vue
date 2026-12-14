@@ -184,7 +184,7 @@ fieldset {
   padding-bottom: 16px;
   border: 2px solid var(--line);
   border-radius: 12px;
-  background: var(--metal-surface);
+  background: var(--surface);
   cursor: pointer;
   text-align: center;
   transition:

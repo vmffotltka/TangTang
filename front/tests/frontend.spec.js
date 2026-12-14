@@ -96,77 +96,20 @@ test("empty and failure states are distinct and retry recovers", async ({
   await page.getByRole("button", { name: "다시 시도", exact: true }).click();
   await expect(page.locator("#public-cases .case-card")).toHaveCount(3);
 });
-test("scale: opposite lean, fixed pedestal, level pans and reduced motion", async ({
+test("home scene takes turns speaking and stays still with reduced motion", async ({
   page,
 }) => {
   await installApi(page);
   await page.goto("/");
-  await settle(page);
-  const sample = async (time) =>
-    page.evaluate(async (t) => {
-      for (const el of document.querySelectorAll(".scale-assembly,.scale-pan"))
-        for (const a of el.getAnimations()) {
-          a.pause();
-          a.currentTime = t;
-        }
-      await new Promise(requestAnimationFrame);
-      await new Promise(requestAnimationFrame);
-      const matrix = (selector) => {
-        const m = new DOMMatrix(
-          getComputedStyle(document.querySelector(selector)).transform,
-        );
-        return (Math.atan2(m.b, m.a) * 180) / Math.PI;
-      };
-      const stand = document
-        .querySelector(".scale-stand")
-        .getBoundingClientRect();
-      return {
-        beam: matrix(".scale-assembly"),
-        left: matrix(".scale-left"),
-        right: matrix(".scale-right"),
-        stand: [stand.x, stand.y, stand.width, stand.height],
-      };
-    }, time);
-  const stand = await page.locator(".scale-stand").boundingBox();
-  const clip = {
-    x: Math.round(stand.x + stand.width * 0.49),
-    y: Math.round(stand.y + stand.height * 0.4),
-    width: Math.round(stand.width * 0.02),
-    height: Math.round(stand.height * 0.44),
-  };
-  const a = await sample(2000);
-  const columnA = await page.screenshot({
-    clip,
-    path: test.info().outputPath("column-a.png"),
-  });
-  const b = await sample(6000);
-  const columnB = await page.screenshot({
-    clip,
-    path: test.info().outputPath("column-b.png"),
-  });
-  // Sample inside the solid column, excluding transparent edges after responsive scaling.
-  // Guard against filtered animated layers erasing part of the fixed column.
-  expect(columnB.equals(columnA)).toBeTruthy();
-  expect(a.beam).toBeGreaterThan(2.9);
-  expect(b.beam).toBeLessThan(-2.9);
-  expect(a.stand).toEqual(b.stand);
-  expect(Math.abs(a.beam + a.left)).toBeLessThan(0.001);
-  expect(Math.abs(a.beam + a.right)).toBeLessThan(0.001);
-  await page
-    .locator(".hero-object")
-    .screenshot({ path: `${shotDir}/scales-left.png` });
-  await sample(2000);
-  await page
-    .locator(".hero-object")
-    .screenshot({ path: `${shotDir}/scales-right.png` });
-  await expect(page.getByRole("button", { name: "모션 일시정지" })).toHaveCount(
-    0,
-  );
+  const scene = page.locator(".hero-court");
+  await expect(scene).toHaveAttribute("data-who", "P");
+  await expect(scene).toHaveAttribute("data-who", "D");
+  await expect(scene).toHaveAttribute("data-who", "J");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".scale-assembly")).toHaveCSS(
-    "animation-name",
-    "none",
-  );
+  await page.reload();
+  await expect(scene).toHaveAttribute("data-who", "P");
+  await page.waitForTimeout(3600);
+  await expect(scene).toHaveAttribute("data-who", "P");
 });
 test("invite joins without email and accepted invite links to number entry", async ({
   page,
@@ -196,10 +139,17 @@ test("create case leads to room with actual invite URL and resume navigation", a
 }) => {
   const state = await installApi(page);
   await page.goto("/cases/new");
-  await page.getByLabel("사건 제목").fill("테스트 · 새 사건 접수");
+  await page.getByRole("button", { name: "생활", exact: true }).click();
+  await expect(page.getByRole("button", { name: "다음" })).toBeDisabled();
   await page
     .getByLabel("무슨 일이 있었나요?")
     .fill("함께 구매한 물건을 어떻게 나눌지 의견이 다릅니다.");
+  await page.getByRole("button", { name: "다음" }).click();
+  await page.getByLabel("사건 제목").fill("테스트 · 새 사건 접수");
+  await page.getByRole("button", { name: "이전" }).click();
+  await expect(page.getByLabel("무슨 일이 있었나요?")).toHaveValue(/함께 구매/);
+  await page.getByRole("button", { name: "다음" }).click();
+  await page.getByRole("button", { name: "다음" }).click();
   await page.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
   await page.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
   await page.getByRole("button", { name: "사건 접수하기" }).click();
@@ -322,18 +272,35 @@ test("courtroom plays the record scene by scene and keeps the private lean local
   await stage.getByRole("button", { name: "보던 곳부터 이어 보기" }).click();
   await expect(stage.locator(".dialogue")).toBeVisible();
 });
-test("verdict is announced before the sidebar repeats it, and can be skipped", async ({
+test("verdict is announced before the document opens, and can be skipped", async ({
   page,
 }) => {
   await installApi(page);
   await page.goto("/cases/301/verdict");
   const reveal = page.getByRole("region", { name: "선고" });
-  await expect(page.locator(".verdict-summary h2")).toBeHidden();
+  await expect(page.locator("#judgment")).toBeHidden();
   await reveal.getByRole("button", { name: "바로 결과 보기" }).click();
   await expect(reveal.locator(".result strong")).toBeVisible();
-  await expect(page.locator(".verdict-summary h2")).toBeVisible();
+  await expect(page.locator("#judgment")).toBeVisible();
   await reveal.getByRole("button", { name: "판결 이유 읽기" }).click();
   await expect(page.locator("#judgment")).toBeInViewport();
+});
+test("court shows one panel at a time below the stage", async ({ page }) => {
+  await installApi(page);
+  await page.goto("/cases/101");
+  await expect(page.locator("#jury")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "양측의 진술" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "재판 기록", exact: true }).click();
+  await expect(page.locator("#jury")).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "양측의 진술" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "방청석", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "방청석 이야기" }),
+  ).toBeVisible();
 });
 test("mobile menu, all principal screens and no horizontal overflow", async ({
   page,

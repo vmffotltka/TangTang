@@ -214,16 +214,16 @@ onMounted(load);
   font-size: 1.15rem;
 }
 .comments > header > span {
-  font-size: 0.77rem;
+  font-size: 0.92rem;
   color: var(--muted);
 }
 .comment-composer {
-  border: 1px solid var(--line);
-  border-radius: 5px;
+  border: 2px solid var(--line-strong);
+  border-radius: 18px;
   overflow: hidden;
 }
 .comment-composer:focus-within {
-  border-color: var(--metal-line);
+  border-color: var(--brown);
 }
 .comment-composer textarea {
   border: 0;
@@ -234,22 +234,21 @@ onMounted(load);
   padding: 16px;
   background: transparent;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 1.02rem;
 }
 .comment-composer footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 10px 14px;
-  background: var(--paper);
-  font-size: 0.66rem;
+  font-size: 0.85rem;
   color: var(--muted);
 }
 .comment-login {
   padding: 21px;
-  background: var(--paper);
-  border-radius: 4px;
-  font-size: 0.8rem;
+  background: var(--surface);
+  border-radius: 14px;
+  font-size: 0.98rem;
   color: var(--muted);
 }
 .comment-login a {
@@ -263,7 +262,7 @@ onMounted(load);
   list-style: none;
 }
 .comment-list > li {
-  padding: 22px 0;
+  padding: 18px 0;
   border-bottom: 1px solid var(--line);
 }
 .comment-list > li:last-child {
@@ -273,37 +272,37 @@ onMounted(load);
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.77rem;
+  font-size: 0.92rem;
 }
 .comment-avatar {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--metal-surface);
+  background: var(--surface);
   color: var(--muted);
-  font-size: 0.65rem;
+  font-size: 0.85rem;
 }
 .comment-list time {
-  font-size: 0.66rem;
+  font-size: 0.85rem;
   color: var(--muted);
   margin-left: auto;
 }
 .comment-list .btn {
-  padding: 4px 5px;
-  font-size: 0.67rem;
+  padding: 4px 8px;
+  font-size: 0.85rem;
   min-height: 26px;
 }
 .comment-list li > p {
-  padding-left: 38px;
-  font-size: 0.83rem;
+  padding-left: 42px;
+  font-size: 1.02rem;
   line-height: 1.8;
-  margin-top: 11px;
+  margin-top: 4px;
 }
 .comment-empty {
   text-align: center;
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   color: var(--muted);
 }
 </style>

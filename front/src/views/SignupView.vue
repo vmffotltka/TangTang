@@ -42,8 +42,8 @@ async function submit() {
 </script>
 <template>
   <AuthLayout
-    title="당신의 이야기를 시작하세요"
-    description="사건을 준비하고, 공개된 재판에 참여할 수 있습니다."
+    title="함께할 이름을 알려주세요"
+    description="가입하면 배심원 점수가 쌓여요."
     ><form @submit.prevent="submit">
       <label class="field"
         ><span>이메일</span
@@ -93,7 +93,6 @@ async function submit() {
           maxlength="60"
           placeholder="나를 소개하는 짧은 문장"
       /></label>
-      <p class="small muted">소개를 제외한 항목은 필수입니다.</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <AppButton
         type="submit"

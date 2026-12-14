@@ -93,7 +93,7 @@ onBeforeUnmount(() => clearTimeout(timer));
         바로 결과 보기
       </button>
       <template v-else
-        ><AppButton variant="metal" trailing="down" @click="emit('read')"
+        ><AppButton variant="gold" trailing="down" @click="emit('read')"
           >판결 이유 읽기</AppButton
         ><button v-if="!reduced" class="text-button" @click="play">
           선고 다시 보기

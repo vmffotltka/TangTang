@@ -28,14 +28,11 @@ onMounted(load);
 <template>
   <section class="legal-references">
     <header>
-      <h3>관련 법령</h3>
+      <p class="muted small">국가법령정보센터에서 찾은 조문입니다.</p>
       <AppButton variant="ghost" size="sm" :loading="loading" @click="load"
         >다시 찾기</AppButton
       >
     </header>
-    <p class="muted small">
-      사건 내용과 확인한 사실에 관련된 국가법령정보센터 조문입니다.
-    </p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <LawList v-else-if="items.length" :laws="items" compact />
     <p v-else class="muted small">
@@ -51,17 +48,11 @@ onMounted(load);
 .legal-references {
   display: grid;
   gap: 14px;
-  padding: 22px 0;
-  border-top: 1px solid var(--line);
 }
 header {
   display: flex;
   gap: 12px;
   justify-content: space-between;
   align-items: center;
-}
-h3 {
-  font-size: 1.08rem;
-  font-weight: 700;
 }
 </style>

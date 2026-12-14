@@ -12,12 +12,15 @@ test("real API: email-free creation, separate invite identity, fresh-browser ree
 }) => {
   await page.goto("/cases/new");
   await expect(page.getByLabel("이메일")).toHaveCount(0);
-  await page
-    .getByLabel("사건 제목")
-    .fill("브라우저 검증 · 공동 구매 물품의 정산");
+  await page.getByRole("button", { name: "생활", exact: true }).click();
   await page
     .getByLabel("무슨 일이 있었나요?")
     .fill("로컬 검증용 가상 사건입니다. 공동 구매한 물품을 정산하려고 합니다.");
+  await page.getByRole("button", { name: "다음" }).click();
+  await page
+    .getByLabel("사건 제목")
+    .fill("브라우저 검증 · 공동 구매 물품의 정산");
+  await page.getByRole("button", { name: "다음" }).click();
   await page.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
   await page.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
   await page.getByRole("button", { name: "사건 접수하기" }).click();
@@ -79,7 +82,7 @@ test("real API: email-free creation, separate invite identity, fresh-browser ree
   await fresh.close();
 });
 
-test("real API: sample courtroom and responsive metallic hero", async ({
+test("real API: sample courtroom and responsive hero scene", async ({
   page,
 }) => {
   const errors = [];
@@ -89,14 +92,13 @@ test("real API: sample courtroom and responsive metallic hero", async ({
   await page.goto("/");
   await expect(page.locator("#public-cases .case-card")).toHaveCount(3);
   await settle(page);
-  await expect(page.locator(".hero-object")).toHaveCSS("width", /\d/);
-  const desktop = await page.locator(".hero-object").boundingBox();
-  expect(desktop.width).toBeGreaterThan(590);
+  await expect(page.locator(".hero-court")).toBeVisible();
   await page.screenshot({
-    path: "../docs/upgrade/screenshots/home-metal-desktop.png",
+    path: "../docs/upgrade/screenshots/home-live-desktop.png",
     fullPage: true,
   });
   await page.locator("#public-cases .case-card").first().click();
+  await page.getByRole("button", { name: "재판 기록", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "양측의 진술" }),
   ).toBeVisible();
@@ -119,12 +121,12 @@ test("real API: sample courtroom and responsive metallic hero", async ({
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBeTruthy();
-    const scale = await page.locator(".hero-object").boundingBox();
-    expect(scale.x).toBeGreaterThanOrEqual(0);
-    expect(scale.x + scale.width).toBeLessThanOrEqual(width);
+    const scene = await page.locator(".hero-court").boundingBox();
+    expect(scene.x).toBeGreaterThanOrEqual(0);
+    expect(scene.x + scene.width).toBeLessThanOrEqual(width);
     await settle(page);
     await page.screenshot({
-      path: `../docs/upgrade/screenshots/home-metal-${width}.png`,
+      path: `../docs/upgrade/screenshots/home-live-${width}.png`,
       fullPage: true,
     });
   }

@@ -1,33 +1,76 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
-import PinField from "@/components/PinField.vue";
-const props = defineProps({ consultationOnly: Boolean });
 import { useCasesStore } from "@/stores/cases";
-const cases = useCasesStore(),
-  route = useRoute();
-const editId = computed(() => route.params.id || null);
-const initializing = ref(!!editId.value);
-const auth = useAuthStore();
-const pin = ref(""),
-  confirmation = ref("");
 import { CATEGORIES } from "@/utils/format";
 import PageLayout from "@/layouts/PageLayout.vue";
-import PageHeading from "@/components/ui/PageHeading.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
-const router = useRouter(),
-  form = ref({ title: "", category: "생활", summary: "", relation: "" }),
+import PinField from "@/components/PinField.vue";
+import CategoryMark from "@/components/CategoryMark.vue";
+import AskScene from "@/components/court/AskScene.vue";
+const props = defineProps({ consultationOnly: Boolean });
+const cases = useCasesStore(),
+  auth = useAuthStore(),
+  route = useRoute(),
+  router = useRouter();
+const editId = computed(() => route.params.id || null);
+const initializing = ref(!!editId.value),
   busy = ref(false),
   error = ref("");
-const valid = computed(
-  () =>
-    form.value.title.trim() &&
-    form.value.summary.trim() &&
-    !initializing.value &&
-    (editId.value ||
-      (/^[0-9]{4}$/.test(pin.value) && pin.value === confirmation.value)),
+const form = ref({ title: "", category: "", summary: "", relation: "" }),
+  pin = ref(""),
+  confirmation = ref("");
+
+/** 한 화면에 질문 하나. 수정할 때는 모든 항목을 한 번에 보여줍니다. */
+const step = ref(1),
+  STEPS = 4,
+  formEl = ref(null);
+const titleLabel = computed(() =>
+    props.consultationOnly ? "상담 제목" : "사건 제목",
+  ),
+  summaryLabel = computed(() =>
+    props.consultationOnly ? "어떤 도움이 필요한가요?" : "무슨 일이 있었나요?",
+  );
+const question = computed(() => {
+  if (editId.value)
+    return {
+      title: "어디를 고칠까요?",
+      hint: "진술서를 내기 전까지 고칠 수 있어요.",
+    };
+  return [
+    {
+      title: props.consultationOnly
+        ? "어떤 일로 오셨어요?"
+        : "무엇 때문에 다퉜나요?",
+    },
+    { title: summaryLabel.value, hint: "실명 대신 별명으로 적어주세요." },
+    {
+      title: props.consultationOnly
+        ? "상담 이름을 지어주세요"
+        : "사건 이름을 지어주세요",
+      hint: "나중에 다시 찾을 때 쓰여요.",
+    },
+    {
+      title: "비밀번호 4자리를 정해주세요",
+      hint: "다음에 이어서 들어올 때 필요해요.",
+    },
+  ][step.value - 1];
+});
+const shows = (n) => !!editId.value || step.value === n;
+const done = computed(() => [
+  !!form.value.category,
+  !!form.value.summary.trim(),
+  !!form.value.title.trim(),
+  !!editId.value ||
+    (/^[0-9]{4}$/.test(pin.value) && pin.value === confirmation.value),
+]);
+const last = computed(() => !!editId.value || step.value === STEPS);
+const ready = computed(() =>
+  last.value
+    ? !initializing.value && done.value.every(Boolean)
+    : done.value[step.value - 1],
 );
 onMounted(async () => {
   if (!editId.value) return;
@@ -45,8 +88,22 @@ onMounted(async () => {
     initializing.value = false;
   }
 });
+async function move(n) {
+  step.value = n;
+  error.value = "";
+  await nextTick();
+  formEl.value?.querySelector("textarea, input")?.focus();
+}
+function choose(category) {
+  form.value.category = category;
+  if (!editId.value) move(2);
+}
+function next() {
+  if (busy.value || !ready.value) return;
+  if (last.value) submit();
+  else move(step.value + 1);
+}
 async function submit() {
-  if (busy.value || !valid.value) return;
   busy.value = true;
   error.value = "";
   try {
@@ -79,330 +136,211 @@ async function submit() {
 }
 </script>
 <template>
-  <PageLayout
-    ><RouterLink to="/my-cases" class="back-link"
-      ><AppIcon name="back" :size="16" />내 사건</RouterLink
-    ><PageHeading
-      :title="
-        editId
-          ? '사건 정보 수정'
-          : consultationOnly
-            ? 'AI 변호사와 상담하기'
-            : '새 재판 열기'
-      "
-      :description="
-        editId
-          ? '진술서 확정 전까지 수정할 수 있습니다. 사건번호와 초대 링크는 유지됩니다.'
-          : consultationOnly
-            ? '재판 없이, 나와 AI 변호사만의 비공개 상담을 시작하세요.'
-            : '이메일 없이 사건을 접수하고, 담당 AI 변호사와 준비하세요.'
-      "
-    />
-    <div class="intake-layout">
-      <form v-reveal="1" class="card intake-form" @submit.prevent="submit">
-        <div class="form-section-heading">
-          <span>01</span>
-          <h2>{{ consultationOnly ? "상담할 내용" : "사건의 시작" }}</h2>
-          <span class="badge outline">필수 정보</span>
-        </div>
-        <label class="field"
-          ><span>{{ consultationOnly ? "상담 제목" : "사건 제목" }}</span
-          ><input
-            v-model="form.title"
-            :aria-label="consultationOnly ? '상담 제목' : '사건 제목'"
-            class="input"
-            maxlength="40"
-            placeholder="예: 함께 산 가전제품, 이사할 때는 어떻게 나눌까요?"
-            required
-          />
-          <div class="field-help">
-            <span>이야기의 핵심이 드러나도록 짧게 적어주세요.</span
-            ><span>{{ form.title.length }} / 40</span>
-          </div></label
+  <PageLayout>
+    <AskScene
+      :role="consultationOnly ? 'P' : 'J'"
+      :title="question.title"
+      :hint="question.hint"
+      :step="step"
+      :steps="editId ? 0 : STEPS"
+    >
+      <form ref="formEl" class="intake" @submit.prevent="next">
+        <div
+          v-if="shows(1)"
+          class="categories"
+          role="group"
+          :aria-label="consultationOnly ? '상담 분야' : '사건 분야'"
         >
-        <fieldset class="category-field">
-          <legend>{{ consultationOnly ? "상담 분야" : "사건 분야" }}</legend>
-          <div class="row">
-            <button
-              v-for="c in CATEGORIES"
-              :key="c"
-              type="button"
-              :class="['chip', { active: form.category === c }]"
-              :aria-pressed="form.category === c"
-              @click="form.category = c"
-            >
-              {{ c }}
-            </button>
-          </div>
-        </fieldset>
-        <label class="field"
-          ><span>{{
-            consultationOnly ? "어떤 도움이 필요한가요?" : "무슨 일이 있었나요?"
-          }}</span
+          <button
+            v-for="c in CATEGORIES"
+            :key="c"
+            type="button"
+            :class="{ active: form.category === c }"
+            :aria-pressed="form.category === c"
+            @click="choose(c)"
+          >
+            <CategoryMark :name="c" />{{ c }}
+          </button>
+        </div>
+        <label v-if="shows(2)" class="field"
+          ><span :class="{ 'sr-only': !editId }">{{ summaryLabel }}</span
           ><textarea
             v-model="form.summary"
-            :aria-label="
-              consultationOnly
-                ? '어떤 도움이 필요한가요?'
-                : '무슨 일이 있었나요?'
-            "
+            :aria-label="summaryLabel"
             class="textarea"
             rows="5"
             maxlength="200"
-            placeholder="누구와 어떤 일로 의견이 달라졌는지 들려주세요."
+            :placeholder="
+              consultationOnly
+                ? '예) 중고로 산 노트북이 하루 만에 고장 났는데 환불받을 수 있을까요?'
+                : '예) 룸메이트가 제 우산을 빌려 가더니 세 달째 돌려주지 않아요.'
+            "
             required
-          />
-          <div class="field-help">
-            <span>실명이나 연락처 대신 별칭을 사용해주세요.</span
-            ><span>{{ form.summary.length }} / 200</span>
-          </div></label
+          /><span class="count">{{ form.summary.length }} / 200</span></label
         >
-        <label v-if="!consultationOnly" class="field"
-          ><span>상대와의 관계 <small>선택</small></span
-          ><input
-            v-model="form.relation"
-            class="input"
-            maxlength="20"
-            placeholder="예: 룸메이트, 직장 동료"
-        /></label>
-        <div v-if="!editId" class="stack">
+        <template v-if="shows(3)"
+          ><label class="field"
+            ><span>{{ titleLabel }}</span
+            ><input
+              v-model="form.title"
+              :aria-label="titleLabel"
+              class="input"
+              maxlength="40"
+              :placeholder="
+                consultationOnly
+                  ? '예) 고장 난 중고 노트북 환불'
+                  : '예) 돌아오지 않는 우산'
+              "
+              required /></label
+          ><label v-if="!consultationOnly" class="field"
+            ><span>상대와의 관계 (선택)</span
+            ><input
+              v-model="form.relation"
+              class="input"
+              maxlength="20"
+              placeholder="예) 룸메이트" /></label
+        ></template>
+        <div v-if="!editId && step === 4" class="pins">
           <PinField v-model="pin" />
           <PinField v-model="confirmation" label="비밀번호 확인" />
-          <p
-            v-if="confirmation.length === 4 && pin !== confirmation"
-            class="error"
-          >
-            비밀번호가 일치하지 않습니다.
-          </p>
-          <p class="small muted">
-            접수 후 나만의 입장번호가 발급됩니다. 번호와 비밀번호를 따로
-            보관해주세요.
-          </p>
         </div>
+        <p
+          v-if="confirmation.length === 4 && pin !== confirmation"
+          class="error"
+        >
+          비밀번호가 일치하지 않습니다.
+        </p>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
-        <div class="form-footer">
-          <span
-            ><AppIcon :name="consultationOnly ? 'lock' : 'info'" :size="15" />{{
-              consultationOnly
-                ? "상담 내용은 공개되지 않습니다."
-                : "접수 후 상대방을 초대할 수 있습니다."
-            }}</span
+        <div v-if="editId || step > 1" class="moves">
+          <AppButton
+            v-if="editId"
+            :to="`/cases/${editId}/room`"
+            variant="ghost"
+            size="lg"
+            >취소</AppButton
+          ><AppButton
+            v-else
+            variant="ghost"
+            size="lg"
+            icon="back"
+            @click="move(step - 1)"
+            >이전</AppButton
           ><AppButton
             type="submit"
-            :loading="busy"
-            :disabled="!valid"
-            trailing="arrow"
             size="lg"
+            :loading="busy"
+            :disabled="!ready"
+            trailing="arrow"
             >{{
               editId
                 ? "수정 내용 저장"
-                : consultationOnly
-                  ? "비공개 상담 시작하기"
-                  : "사건 접수하기"
+                : !last
+                  ? "다음"
+                  : consultationOnly
+                    ? "비공개 상담 시작하기"
+                    : "사건 접수하기"
             }}</AppButton
           >
         </div>
       </form>
-      <aside class="intake-guide">
-        <span class="guide-symbol"><AppIcon name="scale" :size="34" /></span>
-        <h3>
-          {{
-            consultationOnly
-              ? "필요할 때, 상담만 편하게"
-              : "재판은 이렇게 진행됩니다"
-          }}
-        </h3>
-        <ol v-if="consultationOnly">
-          <li>
-            <span>1</span>
-            <div>
-              <b>상황과 질문을 남기세요</b>
-              <p>확인할 쟁점과 준비할 자료를 함께 정리합니다.</p>
-            </div>
-          </li>
-          <li>
-            <span>2</span>
-            <div>
-              <b>내 번호로 다시 이어가세요</b>
-              <p>입장번호와 비밀번호 4자리로 대화를 다시 열 수 있습니다.</p>
-            </div>
-          </li>
-          <li>
-            <span>3</span>
-            <div>
-              <b>원할 때 상담을 마치세요</b>
-              <p>상담이 끝나도 대화 기록은 남습니다.</p>
-            </div>
-          </li>
-        </ol>
-        <ol v-else>
-          <li>
-            <span>1</span>
-            <div>
-              <b>사건 접수와 초대</b>
-              <p>재판방을 만들고 상대방에게 링크를 보내세요.</p>
-            </div>
-          </li>
-          <li>
-            <span>2</span>
-            <div>
-              <b>각자의 변호사와 준비</b>
-              <p>상황을 설명하고 진술서를 확인합니다.</p>
-            </div>
-          </li>
-          <li>
-            <span>3</span>
-            <div>
-              <b>변론과 AI 판결</b>
-              <p>양측의 입장을 듣고 판단을 확인합니다.</p>
-            </div>
-          </li>
-        </ol>
-        <div class="guide-note">
-          <AppIcon name="lock" :size="17" />
-          <p>개인 상담은 본인과 담당 AI 변호사의 공간입니다.</p>
-        </div>
-      </aside>
-    </div></PageLayout
-  >
+    </AskScene>
+    <p v-if="!editId" class="assure">
+      <AppIcon name="lock" :size="17" />{{
+        consultationOnly
+          ? "나와 AI 변호사만 보는 상담이에요."
+          : "변호사와 나눈 이야기는 상대에게 보이지 않아요."
+      }}
+    </p>
+  </PageLayout>
 </template>
 <style scoped>
-.intake-layout {
+.intake {
   display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 38px;
-  align-items: start;
+  gap: 24px;
 }
-.intake-form {
+.categories {
   display: grid;
-  gap: 29px;
-  padding: 34px;
-}
-.form-section-heading {
-  display: flex;
-  align-items: center;
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--line);
 }
-.form-section-heading > span:first-child {
-  font-family: var(--serif);
+.categories button {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px 6px 14px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: var(--surface);
+  font-size: 1.05rem;
+  font-weight: 700;
+  transition:
+    background 0.2s,
+    translate 0.2s var(--ease);
+}
+.categories .category-mark {
+  width: 50px;
+  --mark: #e0c48d;
+  --mark-2: #b8965c;
+}
+.categories button:hover {
+  background: var(--tint);
+  translate: 0 -3px;
+}
+.categories button.active {
+  border-color: var(--brown);
+  background: var(--tint);
+}
+.intake .textarea {
   font-size: 1.1rem;
-  color: var(--gold);
 }
-.form-section-heading h2 {
-  font-size: 1.15rem;
-  flex: 1;
+.count {
+  margin: 6px 0 0 !important;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.85rem !important;
+  font-weight: 500 !important;
 }
-.category-field {
-  padding: 0;
-  margin: 0;
-  border: 0;
-}
-.category-field legend {
-  font-size: 0.88rem;
-  font-weight: 600;
-  margin-bottom: 12px;
-}
-.form-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.pins {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 18px;
-  border-top: 1px solid var(--line);
-  padding-top: 22px;
 }
-.form-footer > span {
+.moves {
   display: flex;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 12px;
+}
+.moves .btn.primary {
+  min-width: 190px;
+}
+.assure {
+  display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
   color: var(--muted);
-  font-size: 0.73rem;
-}
-.intake-guide {
-  padding: 25px 0;
-}
-.guide-symbol {
-  color: #96a48c;
-}
-.intake-guide h3 {
-  font-family: var(--serif);
-  font-size: 1.12rem;
-  margin-top: 17px;
-}
-.intake-guide ol {
-  list-style: none;
-  display: grid;
-  gap: 25px;
-  padding: 0;
-  margin: 28px 0;
-}
-.intake-guide li {
-  display: flex;
-  gap: 14px;
-}
-.intake-guide li > span {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: none;
-  border: 1px solid #cdd6c4;
-  border-radius: 50%;
-  font-size: 0.7rem;
-  color: #859378;
-}
-.intake-guide b {
-  font-size: 0.83rem;
-  font-weight: 550;
-}
-.intake-guide p {
-  font-size: 0.78rem;
-  color: var(--muted);
-  line-height: 1.8;
-  margin-top: 5px;
-}
-.guide-note {
-  display: flex;
-  gap: 9px;
-  border-top: 1px solid var(--line);
-  padding-top: 20px;
-  color: var(--muted);
-}
-.guide-note p {
-  margin: 0;
-}
-.guide-note svg {
-  margin-top: 3px;
-}
-@media (max-width: 850px) {
-  .intake-layout {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .intake-guide ol {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .intake-guide > h3,
-  .guide-symbol,
-  .guide-note {
-    display: none;
-  }
+  font-size: 0.92rem;
 }
 @media (max-width: 640px) {
-  .intake-form {
-    padding: 22px;
-    gap: 25px;
+  .categories {
+    grid-template-columns: repeat(2, 1fr);
   }
-  .form-footer {
-    flex-direction: column;
+  .categories button {
+    grid-template-columns: 40px auto;
+    justify-content: center;
+    align-items: center;
+    padding: 14px 6px;
   }
-  .form-footer .btn {
-    width: 100%;
+  .categories .category-mark {
+    width: 38px;
   }
-  .intake-guide ol {
-    grid-template-columns: 1fr;
-    gap: 18px;
+  .moves .btn {
+    padding-inline: 14px;
+  }
+  .moves .btn.primary {
+    flex: 1;
+    min-width: 0;
   }
 }
 </style>

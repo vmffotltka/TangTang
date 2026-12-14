@@ -32,8 +32,8 @@ async function submit() {
 </script>
 <template>
   <AuthLayout
-    title="다시 오신 것을 환영합니다"
-    description="내 사건을 확인하고, 준비하던 이야기를 이어가세요."
+    title="다시 만나서 반가워요"
+    description="회원이라면 이메일로 들어오세요."
     ><form @submit.prevent="submit">
       <label class="field"
         ><span>이메일</span
@@ -69,22 +69,6 @@ async function submit() {
       <RouterLink :to="{ name: 'signup', query: route.query }"
         >회원가입</RouterLink
       >
-    </p>
-    <p class="account-help">
-      계정 이용에 도움이 필요하면 <RouterLink to="/qna">문의하기</RouterLink>를
-      이용해주세요.
     </p></AuthLayout
   >
 </template>
-<style scoped>
-.account-help {
-  font-size: 0.72rem;
-  color: var(--muted);
-  text-align: center;
-  margin-top: 17px;
-}
-.account-help a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-</style>

@@ -6,15 +6,18 @@ test.skip(
 
 async function start(page, consultation = false) {
   await page.goto(consultation ? "/consultations/new" : "/cases/new");
-  await page
-    .getByLabel(consultation ? "상담 제목" : "사건 제목", { exact: true })
-    .fill("기능 검증용 · 비공개 기록");
+  await page.getByRole("button", { name: "생활", exact: true }).click();
   await page
     .getByLabel(
       consultation ? "어떤 도움이 필요한가요?" : "무슨 일이 있었나요?",
       { exact: true },
     )
     .fill("자동화 검증용 가상 기록입니다. 실제 사용자의 사건과 관계없습니다.");
+  await page.getByRole("button", { name: "다음" }).click();
+  await page
+    .getByLabel(consultation ? "상담 제목" : "사건 제목", { exact: true })
+    .fill("기능 검증용 · 비공개 기록");
+  await page.getByRole("button", { name: "다음" }).click();
   await page.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
   await page.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
   await page

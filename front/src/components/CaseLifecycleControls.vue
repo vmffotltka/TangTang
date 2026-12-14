@@ -5,7 +5,11 @@ import { useAuthStore } from "@/stores/auth";
 import http from "@/api/http";
 import AppButton from "./ui/AppButton.vue";
 import AppDialog from "./ui/AppDialog.vue";
-const props = defineProps({ id: [String, Number] });
+const props = defineProps({
+  id: [String, Number],
+  /** 대기실 밖에서는 삭제 · 종료 버튼을 숨기고, 받은 종료 요청만 알립니다. */
+  quiet: Boolean,
+});
 const emit = defineEmits(["changed"]);
 const auth = useAuthStore(),
   router = useRouter();
@@ -168,7 +172,7 @@ onBeforeUnmount(() => clearInterval(timer));
         </template>
       </div>
     </div>
-    <div v-else class="management-actions">
+    <div v-else-if="!quiet" class="management-actions">
       <AppButton
         v-if="state?.canDelete"
         variant="ghost"
@@ -219,33 +223,25 @@ onBeforeUnmount(() => clearInterval(timer));
   </section>
 </template>
 <style scoped>
-.case-management {
-  margin: -8px 0 24px;
+.case-management:has(.closure-pending, .management-message, .error) {
+  width: 100%;
 }
 .management-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+  gap: 6px;
+}
+.management-actions .ghost {
+  color: var(--muted);
 }
 .closure-pending,
 .management-message {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  border: 1px solid var(--metal-line);
-  border-radius: 8px;
-  padding: 18px 22px;
-  background: var(--metal-grain), var(--metal-surface);
-  font-size: 0.85rem;
-}
-.closure-pending .row {
-  flex: none;
-}
-@media (max-width: 640px) {
-  .closure-pending {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+  gap: 14px 20px;
+  flex-wrap: wrap;
+  padding: 16px 22px;
+  border-radius: var(--radius);
+  background: var(--gold-soft);
 }
 </style>

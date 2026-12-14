@@ -295,7 +295,7 @@ defineExpose({ enter });
           }}
         </p>
         <div class="cover-actions">
-          <AppButton variant="metal" icon="play" @click="enter(false)"
+          <AppButton variant="gold" icon="play" @click="enter(false)"
             >재판 입장하기</AppButton
           ><button
             v-if="saved && saved !== 'open'"
@@ -465,8 +465,7 @@ defineExpose({ enter });
 }
 .column {
   width: 5.2%;
-  background: linear-gradient(90deg, #3c6652, #6b917d 38%, #325a47);
-  box-shadow: 0 0 22px #0003;
+  background: #2e5a48;
 }
 .column:nth-child(2) {
   margin-right: 33%;
@@ -518,6 +517,9 @@ defineExpose({ enter });
 .seat.on {
   scale: 1.06;
 }
+.idle .bench b {
+  visibility: hidden;
+}
 .seat > .character {
   margin-bottom: -1px;
 }
@@ -537,7 +539,7 @@ defineExpose({ enter });
 .podium {
   position: relative;
   border-radius: 5px 5px 0 0;
-  background: var(--metal-dark);
+  background: var(--brown);
   border-top: 5px solid var(--gold);
   text-align: center;
   line-height: 1.35;
@@ -748,9 +750,9 @@ defineExpose({ enter });
 }
 .lean-picks button {
   min-height: 46px;
-  border: 1.5px solid var(--metal-line);
+  border: 1.5px solid var(--line-strong);
   border-radius: 9px;
-  background: var(--metal-surface);
+  background: var(--surface);
   color: var(--ink);
   font-weight: 700;
   transition: transform 0.15s var(--ease);
@@ -813,7 +815,7 @@ defineExpose({ enter });
 .controls .play {
   width: 46px;
   height: 46px;
-  background: var(--metal-silver);
+  background: var(--tint);
   color: var(--ink);
 }
 .controls .play:hover:not(:disabled) {

@@ -48,11 +48,7 @@ async function copy() {
       </p>
       <strong>{{ number }}</strong>
       <p class="muted small">
-        이 번호와 설정한 비밀번호 4자리로 다시 입장할 수 있습니다.<template
-          v-if="!isConsultation"
-        >
-          상대방에게는 초대 링크만 전달하세요.</template
-        >
+        비밀번호와 함께 쓰면 다시 들어올 수 있어요. 나만 알고 있어야 해요.
       </p>
       <p v-if="message" class="small" role="status">{{ message }}</p>
     </div>
@@ -67,20 +63,18 @@ async function copy() {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 24px 28px;
+  padding: 18px 24px;
   margin-bottom: 28px;
-  border: 1px solid var(--metal-line);
-  background: var(--metal-grain), var(--metal-surface);
-  box-shadow: var(--metal-inset);
-  border-radius: 9px;
+  background: var(--gold-soft);
+  border-radius: var(--radius);
 }
 .access-receipt strong {
   display: block;
-  font-size: 1.8rem;
-  letter-spacing: 0.09em;
+  font-size: 1.45rem;
+  letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
-  font-weight: 550;
-  margin: 5px 0;
+  font-weight: 800;
+  line-height: 1.4;
   user-select: all;
 }
 .access-receipt .btn {
@@ -90,8 +84,8 @@ async function copy() {
   .access-receipt {
     align-items: flex-start;
     flex-direction: column;
-    padding: 22px;
-    gap: 15px;
+    padding: 18px 20px;
+    gap: 12px;
   }
 }
 </style>
