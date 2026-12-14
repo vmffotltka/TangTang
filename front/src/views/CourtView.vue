@@ -92,8 +92,9 @@ const stalled = computed(
 );
 const partyName = (side) => {
   if (c.value.type === "PUBLIC") return side === "P" ? "입장 A" : "입장 B";
-  const name =
-    side === "P" ? c.value.plaintiffNickname : c.value.defendantNickname;
+  const name = (
+    (side === "P" ? c.value.plaintiffNickname : c.value.defendantNickname) || ""
+  ).replace(/^(원고|피고)-[0-9a-f]{8}$/, "비회원");
   return (
     name || (statementOf(side)?.publicDefender ? "AI 대리 진술" : "응답 대기")
   );

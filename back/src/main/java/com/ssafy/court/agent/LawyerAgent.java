@@ -16,6 +16,7 @@ import com.ssafy.court.ai.AiException;
 import com.ssafy.court.ai.AiGateway;
 import com.ssafy.court.common.JsonUtil;
 import com.ssafy.court.common.TextSafety;
+import com.ssafy.court.domain.Argument;
 import com.ssafy.court.domain.StatementItem;
 import com.ssafy.court.domain.TrialCase;
 import com.ssafy.court.legal.LegalCitations;
@@ -31,6 +32,8 @@ import lombok.extern.slf4j.Slf4j;
  * 변론 변호사 에이전트 (F09, F10, F11).
  * 양측은 같은 모델 · 같은 프롬프트 템플릿 · 같은 토큰 한도를 씁니다 (NF01). 국선변호인은 지시 한 줄만 다릅니다.
  * 라운드마다 Tool(getStatement, getArguments, searchPrecedents, searchLaws)로 기록을 읽고 변론을 씁니다.
+ * 작은 모델은 변론 기록을 도구로만 읽으면 상대 변론을 베껴 상대 편을 드는 일이 있어(실측 30건 중 6건),
+ * 누구의 글인지 표시한 자료를 직접 건네고, 다 쓴 변론이 어느 편인지 한 번 더 확인합니다.
  * 변론 속 법령 인용은 이번 변론에서 searchLaws 가 돌려준 조문만 남깁니다 (LegalCitations).
  */
 @Slf4j
@@ -64,21 +67,56 @@ public class LawyerAgent {
 		// searchLaws 가 이번 변론 중에 돌려준 조문 - 본문 속 법령 인용은 이 목록에 있는 것만 남깁니다.
 		Set<String> lawRefs = ConcurrentHashMap.newKeySet();
 		context.put(ToolContexts.LAW_REFS, lawRefs);
-		for (int attempt = 0; attempt < 2; attempt++) { // NF05: 유해 표현이 나오면 한 번 재생성
+		String request = brief(c, side, round);
+		for (int attempt = 0; attempt < 3; attempt++) { // 유해 표현(NF05)이 나오거나 상대 편을 들면 다시 씁니다
 			try {
 				String answer = ai.call("LAWYER", c.getCaseId(), client -> client.prompt().system(system)
-						.user("사건 " + c.getCaseNo() + " 「" + c.getTitle() + "」의 " + round + "라운드 변론을 작성하세요.")
+						.user(request)
 						.toolCallbacks(ToolCallbacks.from(lawyerTools)).toolContext(context)
 						.options(AiGateway.options(temperature, maxTokens)).call().content());
 				Draft draft = verifyLaws(parse(answer), lawRefs);
-				if (!TextSafety.isToxic(draft.content())) return draft;
-				log.warn("[변론] 유해 표현 감지 - 재생성 ({}번째)", attempt + 1);
+				if (TextSafety.isToxic(draft.content())) {
+					log.warn("[변론] 유해 표현 감지 - 재생성 ({}번째)", attempt + 1);
+				} else if (arguesForOpponent(c, side, draft)) {
+					log.warn("[변론] 사건 {} {}라운드 {} 측이 상대 편을 들어 재생성 ({}번째)", c.getCaseNo(), round, side, attempt + 1);
+				} else {
+					return draft;
+				}
 			} catch (AiException e) {
 				log.info("[변론] 규칙 기반 변론으로 대체: {}", e.getMessage());
 				break;
 			}
 		}
 		return fallback(c, side, round, instruction, publicDefender);
+	}
+
+	/** 이번 라운드에 필요한 자료를 누구의 글인지 표시해 한 번에 건넵니다. */
+	private String brief(TrialCase c, String side, int round) {
+		String me = TrialRecordService.sideLabel(side);
+		String other = TrialRecordService.sideLabel(TrialRecordService.opposite(side));
+		StringBuilder sb = new StringBuilder("사건: 「").append(c.getTitle()).append("」\n\n[의뢰인 ").append(me).append("의 진술서 - 당신의 근거]\n")
+				.append(String.join("\n", recordService.statementLines(c.getCaseId(), side)));
+		for (Argument a : recordService.arguments(c.getCaseId())) {
+			if (a.getRound() >= round - 1) {
+				sb.append(a.getSide().equals(side) ? "\n\n[당신(" + me + " 측)이 " : "\n\n[상대(" + other + " 측) 변호사가 ").append(a.getRound())
+						.append(a.getSide().equals(side) ? "라운드에 한 변론 - 같은 말을 되풀이하지 마세요]\n" : "라운드에 한 변론 - 반박할 대상입니다. 따라 쓰지 마세요]\n")
+						.append(a.getContent());
+			}
+		}
+		return sb.append("\n\n위 자료로 ").append(me).append(" 측 ").append(round).append("라운드 변론을 쓰세요. 본문의 마지막 문장은 ").append(me)
+				.append("에게 유리한 판단을 정중히 요청하는 문장이어야 합니다.").toString();
+	}
+
+	/** 다 쓴 변론이 상대에게 유리한 결론을 요구하는지 확인합니다. 확인 호출이 실패하면 변론을 그대로 씁니다. */
+	private boolean arguesForOpponent(TrialCase c, String side, Draft d) {
+		try {
+			String answer = ai.call("LAWYER_CHECK", c.getCaseId(), client -> client.prompt()
+					.system("변론문을 읽고, 글쓴이가 누구 편에서 누구에게 유리한 결론을 요구하는지 판단합니다. 원고 편이면 P, 피고 편이면 D 한 글자만 출력합니다.")
+					.user(d.content() + "\n\n요약:\n" + d.summary()).options(AiGateway.options(0.0, 3)).call().content());
+			return answer.strip().toUpperCase().startsWith(TrialRecordService.opposite(side));
+		} catch (AiException e) {
+			return false;
+		}
 	}
 
 	private Draft parse(String answer) {

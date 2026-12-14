@@ -5,6 +5,7 @@ export function toLines(text, limit = 56) {
   const lines = [];
   for (const paragraph of String(text || "").split("\n")) {
     const sentences = paragraph
+      .replace(/\s*\[(?:사실|주장|증거)\s*\d*\]\s*/g, " ")
       .replace(/^\s*(?:[-•·*]|\d{1,2}[.)](?=\s))\s*/, "")
       .split(/(?<=[.!?])\s+/)
       .filter((s) => s.trim());
@@ -52,10 +53,15 @@ export function buildScript(trial, { lean = false } = {}) {
       chapter: "open",
     });
   for (const s of statements.filter(Boolean))
-    speak(`s${s.side}`, s.side, (s.lines || []).slice(0, 3), {
-      chapter: "open",
-      label: "진술",
-    });
+    speak(
+      `s${s.side}`,
+      s.side,
+      (s.lines || []).slice(0, 3).flatMap((line) => toLines(line)),
+      {
+        chapter: "open",
+        label: "진술",
+      },
+    );
 
   for (const round of [1, 2, 3]) {
     const of = (side) =>
