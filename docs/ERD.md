@@ -124,6 +124,7 @@ erDiagram
     tinyint is_public_defender
     tinyint confirmed
     datetime confirmed_at
+    tinyint open_to_jury
     varchar instruction
     tinyint instruction_used
   }

@@ -14,7 +14,7 @@
 | 형식 | 요청 · 응답 모두 JSON (`Content-Type: application/json`). 상담만 SSE(`text/event-stream`), 판례집은 PDF |
 | 인증 | `Authorization: Bearer <JWT>`. 로그인 응답의 `accessToken`. 유효 12시간, 로그아웃 · 탈퇴하면 즉시 무효 |
 | 오류 응답 | `{ "status": 409, "message": "변론이 시작된 사건은 취하할 수 없습니다." }` |
-| 상태 코드 | 200 성공, 201 생성, 400 입력 오류, 401 로그인 필요, 403 권한 없음, 404 없음, 409 상태 충돌(중복 · 진행 단계 위반), 500 서버 오류 |
+| 상태 코드 | 200 성공, 201 생성, 400 입력 오류, 401 로그인 필요, 403 권한 없음, 404 없음, 409 상태 충돌(중복 · 진행 단계 위반), 429 로그인 시도 초과, 500 서버 오류 |
 | 페이지 | 목록 API 는 `page`(1부터) · `size` 를 받고 `{ items, page, size, total }` 을 돌려줍니다 |
 
 인증 열: **X** 누구나 · **선택** 로그인하면 내 정보(내 투표 등)가 함께 옴 · **O** 회원 · **관리자** 관리자만
@@ -28,9 +28,8 @@
 | 메서드 | 경로 | 인증 | 요청 | 설명 | 요구사항 |
 |---|---|---|---|---|---|
 | POST | `/api/members` | X | `email`\*, `password`\*(8자+), `nickname`\*(2~12자), `bio`(선택, 60자) | 회원가입. 201 + 회원 정보 | F1305 / F01 |
-| POST | `/api/auth/login` | X | `email`\*, `password`\* | 로그인. `{ accessToken, member }` | F1309 / F02 |
+| POST | `/api/auth/login` | X | `email`\*, `password`\* | 로그인. `{ accessToken, member }`. 같은 이메일로 5번 틀리면 5분 동안 429 | F1309 / F02 |
 | POST | `/api/auth/logout` | O | - | 로그아웃. 토큰을 만료 시각까지 블랙리스트에 둠 | F1309 / F02 |
-| POST | `/api/auth/password-reset` | X | `email`\*, `nickname`\* | 이메일 + 닉네임이 맞으면 임시 비밀번호 발급 | F02 |
 | GET | `/api/members/me` | O | - | 마이페이지: 회원 정보, 내 사건, 재판 전적, 배심원 적중률, Elo 변화 | F1306 / F01, F03 |
 | PUT | `/api/members/me` | O | `nickname`, `bio`, `currentPassword`, `newPassword` | 정보 수정. 수정 가능: 닉네임 · 한 줄 소개 · 비밀번호(현재 비밀번호 확인). 수정 불가: 이메일 · 가입일 · 논리력 | F1307 / F01 |
 | DELETE | `/api/members/me` | O | `password`\* | 탈퇴 (비활성화). 아래 "탈퇴 정책" 참고 | F1308 / F01 |
@@ -67,7 +66,7 @@
 | GET | `/api/cases/{id}/statement` | O (당사자) | - | 내 진술서 | F08 |
 | POST | `/api/cases/{id}/statement` | O (당사자) | - | 상담 내용으로 AI 진술서 초안 생성 (사실 · 주장 · 증거) | F1314 / F08 |
 | PUT | `/api/cases/{id}/statement` | O (당사자) | `items[]` (`itemType`, `content`) | 진술서 항목 수정 | F1303 / F08 |
-| POST | `/api/cases/{id}/statement/confirm` | O (당사자) | - | 진술서 확정. 양측 확정 시 변론 시작 | F08 |
+| POST | `/api/cases/{id}/statement/confirm` | O (당사자) | `openToJury`(기본 false) | 진술서 확정과 배심원 공개 동의. 양측 확정 시 변론 시작 | F08 |
 | GET | `/api/cases/{id}/arguments` | X | - | 라운드별 변론 (3줄 요약 + 전문) | F09 |
 | POST | `/api/cases/{id}/arguments/instruction` | O (당사자) | `instruction`\*(200자) | 내 AI 변호사에게 보충 지시 (1회) | F11 |
 | POST | `/api/cases/{id}/arguments/next` | O (당사자) | - | 다음 라운드를 기다리지 않고 바로 진행 | F09 |
@@ -77,6 +76,7 @@
 | 메서드 | 경로 | 인증 | 요청 | 설명 | 요구사항 |
 |---|---|---|---|---|---|
 | POST | `/api/cases/{id}/votes` | O (당사자 제외) | `choice`\*(P / D / SETTLE), `opinion`\*(100자) | 블라인드 투표 + 한 줄 의견 | F12 |
+| PUT | `/api/cases/{id}/jury` | O (당사자) | `open`\* | 배심원 공개 동의 변경. 변론이 끝날 때 양측이 모두 동의했으면 공개하고 투표를 열며, 아니면 바로 판결. 공개된 재판에서 `false` 는 즉시 비공개로 전환 | F12 |
 | GET | `/api/cases/{id}/votes` | 선택 | - | 한 줄 의견 (선고 전에는 내 표 외의 선택을 가림, Wilson 순) | F12 |
 | POST | `/api/votes/{voteId}/like` | O | `up` | 한 줄 의견 추천 | F21 |
 | GET | `/api/cases/{id}/verdict` | X | - | 판결문(주문 · 이유 · 형량), 배심원 결과, 인용 판례 · 공공 통계, 근거 법령(`citedLaws[]`: `ref`, `title`, `excerpt`, `url`), Planner 단계 | F1314 / F13, F14 |
@@ -116,6 +116,7 @@
 | GET | `/api/admin/reports` | 관리자 | - | 신고 목록 | F26 |
 | PUT | `/api/admin/reports/{id}` | 관리자 | `status`\*(BLINDED / REJECTED) | 신고 처리 (가리기 / 기각) | F26 |
 | POST | `/api/admin/cases/{id}/close-vote` | 관리자 | `minutes` | 시연용: 투표 마감을 앞당김 | F24 |
+| POST | `/api/admin/members/temporary-password` | 관리자 | `email`\* | 본인을 확인한 회원에게 줄 임시 비밀번호 발급 (관리자 계정은 불가) | F02 |
 | GET | `/api/admin/batch/jobs` | 관리자 | - | Job 6종과 마지막 실행 결과 | F905 |
 | POST | `/api/admin/batch/{job}/run` | 관리자 | `date`(선택, 기준일) | Job 즉시 실행 | F905 |
 | GET | `/api/admin/batch/output` | 관리자 | - | 배치 결과 파일 목록 (PDF · CSV) | F904 |
