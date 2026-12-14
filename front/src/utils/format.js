@@ -60,6 +60,7 @@ export function remaining(v) {
   if (diff <= 0) return "마감";
   const h = Math.floor(diff / 3600);
   const m = Math.floor((diff % 3600) / 60);
+  if (h >= 48) return `${Math.floor(h / 24)}일 남음`;
   return h > 0 ? `${h}시간 ${m}분 남음` : `${m}분 남음`;
 }
 

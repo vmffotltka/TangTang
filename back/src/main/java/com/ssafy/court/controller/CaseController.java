@@ -180,8 +180,9 @@ public class CaseController {
 		if (!c.isParty(me.memberId()) && !me.isAdmin()) throw ApiException.forbidden("사건 당사자만 진행할 수 있습니다.");
 		if (!"ARGUING".equals(c.getStatus())) throw ApiException.conflict("변론 공방 중인 사건이 아닙니다.");
 		if (debateService.isRunning(id)) return Map.of("ok", true, "round", c.getCurrentRound(), "preparing", true);
+		int round = Math.min(3, debateService.upcomingRound(c));
 		debateService.advanceAsync(id);
-		return Map.of("ok", true, "round", c.getCurrentRound() + 1);
+		return Map.of("ok", true, "round", round);
 	}
 
 	// ------------------------------------------------------------ 투표 (F12, F21)

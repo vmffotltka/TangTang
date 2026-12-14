@@ -291,6 +291,50 @@ test("juror can submit a choice and read it without exposing other choices early
   await expect(page.getByText("제출한 의견", { exact: true })).toBeVisible();
   expect(state.myVote.choice).toBe("SETTLE");
 });
+test("courtroom plays the record scene by scene and keeps the private lean local", async ({
+  page,
+}) => {
+  await authenticate(page);
+  const state = await installApi(page);
+  await page.goto("/cases/101");
+  const stage = page.getByRole("region", { name: "법정" });
+  await stage.getByRole("button", { name: "재판 입장하기" }).click();
+  await stage.getByRole("button", { name: "멈추기" }).click();
+  await expect(stage.locator(".bubble header b")).toHaveText("AI 판사");
+  await stage.getByRole("button", { name: "모두진술", exact: true }).click();
+  await stage.getByRole("button", { name: "멈추기" }).click();
+  await expect(stage.locator(".round-title")).toContainText("모두진술");
+  const speakers = new Set();
+  for (let i = 0; i < 20; i++) {
+    if (await stage.locator(".lean-picks").count()) break;
+    speakers.add(await stage.locator(".bubble header b").textContent());
+    await page.keyboard.press("ArrowRight");
+  }
+  expect([...speakers]).toEqual(
+    expect.arrayContaining(["원고 측 AI 변호사", "피고 측 AI 변호사"]),
+  );
+  await stage.getByRole("button", { name: "피고 쪽" }).click();
+  await expect(stage.locator(".my-balance")).toContainText("피고");
+  expect(
+    state.requests.some((r) => r.method !== "GET" && r.path.includes("/101")),
+  ).toBeFalsy();
+  await page.reload();
+  await stage.getByRole("button", { name: "보던 곳부터 이어 보기" }).click();
+  await expect(stage.locator(".dialogue")).toBeVisible();
+});
+test("verdict is announced before the sidebar repeats it, and can be skipped", async ({
+  page,
+}) => {
+  await installApi(page);
+  await page.goto("/cases/301/verdict");
+  const reveal = page.getByRole("region", { name: "선고" });
+  await expect(page.locator(".verdict-summary h2")).toBeHidden();
+  await reveal.getByRole("button", { name: "바로 결과 보기" }).click();
+  await expect(reveal.locator(".result strong")).toBeVisible();
+  await expect(page.locator(".verdict-summary h2")).toBeVisible();
+  await reveal.getByRole("button", { name: "판결 이유 읽기" }).click();
+  await expect(page.locator("#judgment")).toBeInViewport();
+});
 test("mobile menu, all principal screens and no horizontal overflow", async ({
   page,
 }) => {
@@ -345,6 +389,7 @@ test("mobile menu, all principal screens and no horizontal overflow", async ({
 test("every route renders without runtime exceptions or unhandled API contracts", async ({
   page,
 }) => {
+  test.slow(); // 화면을 모두 여는 테스트라 느린 PC 에서는 기본 30초를 넘습니다
   await authenticate(page);
   await installApi(page);
   const errors = [],

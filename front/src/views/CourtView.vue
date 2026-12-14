@@ -15,7 +15,8 @@ import CommentSection from "@/components/CommentSection.vue";
 import InviteLink from "@/components/InviteLink.vue";
 import { useCasesStore } from "@/stores/cases";
 const cases = useCasesStore();
-import CaseVersus from "@/components/CaseVersus.vue";
+import CourtStage from "@/components/court/CourtStage.vue";
+import JuryVote from "@/components/court/JuryVote.vue";
 import { ROUND, SIDE, formatDate, rulingLabel } from "@/utils/format";
 const route = useRoute(),
   router = useRouter(),
@@ -28,9 +29,11 @@ const data = ref(null),
   notice = ref(""),
   busy = ref(false),
   reportOpen = ref(false);
-const vote = ref({ choice: "", opinion: "" }),
+const requestedRound = ref(0),
+  requestedAt = ref(0),
   instruction = ref(""),
   clock = ref(Date.now());
+const openedAt = Date.now();
 let timer,
   fetching = false;
 const c = computed(() => data.value?.case);
@@ -68,6 +71,35 @@ const rounds = computed(() =>
     D: data.value?.arguments?.find((a) => a.round === round && a.side === "D"),
   })),
 );
+/** 다음 변론을 요청하면 서버가 시작하기 전이라도 바로 '준비 중'으로 보여줍니다. */
+const stageTrial = computed(() => ({
+  ...data.value,
+  case: {
+    ...c.value,
+    currentRound: Math.max(c.value.currentRound || 0, requestedRound.value),
+  },
+}));
+const roundReady = computed(() => {
+  const round = stageTrial.value.case.currentRound;
+  return (
+    !!round && !!rounds.value[round - 1]?.P && !!rounds.value[round - 1]?.D
+  );
+});
+/** 오래 멈춰 있으면(서버 재시작 등) 다시 요청할 수 있게 합니다. */
+const stalled = computed(
+  () =>
+    !roundReady.value && clock.value - (requestedAt.value || openedAt) > 60000,
+);
+const partyName = (side) => {
+  if (c.value.type === "PUBLIC") return side === "P" ? "입장 A" : "입장 B";
+  const name =
+    side === "P" ? c.value.plaintiffNickname : c.value.defendantNickname;
+  return (
+    name || (statementOf(side)?.publicDefender ? "AI 대리 진술" : "응답 대기")
+  );
+};
+const goJury = () =>
+  document.getElementById("jury")?.scrollIntoView({ block: "center" });
 const statementOf = (side) =>
   data.value?.statements?.find((s) => s.side === side);
 async function load() {
@@ -113,16 +145,17 @@ async function act(fn, message) {
     busy.value = false;
   }
 }
-const submitVote = () =>
+const submitVote = (vote) =>
   act(
-    () => http.post(`/cases/${id}/votes`, vote.value),
+    () => http.post(`/cases/${id}/votes`, vote),
     "의견을 제출했습니다. 배심원의 선택은 선고 후 공개됩니다.",
   );
 const nextRound = () =>
-  act(
-    () => http.post(`/cases/${id}/arguments/next`),
-    "다음 변론을 준비합니다. 준비되면 기록이 갱신됩니다.",
-  );
+  act(async () => {
+    const res = await http.post(`/cases/${id}/arguments/next`);
+    requestedRound.value = res?.round || 0;
+    requestedAt.value = Date.now();
+  }, "");
 const instruct = () =>
   act(async () => {
     await http.post(`/cases/${id}/arguments/instruction`, {
@@ -149,19 +182,34 @@ async function likeVote(v, up) {
     "배심원 의견에 반응을 남겼습니다.",
   );
 }
+/** 변론이나 판결이 만들어지는 동안은 자주, 그 밖에는 느긋하게 확인합니다. */
+function schedule() {
+  const live =
+    c.value?.status === "JUDGING" ||
+    (c.value?.status === "ARGUING" && !roundReady.value);
+  timer = setTimeout(
+    async () => {
+      clock.value = Date.now();
+      if (
+        !document.hidden &&
+        !busy.value &&
+        !["SENTENCED", "CLOSED"].includes(c.value?.status)
+      )
+        await load();
+      if (!gone) schedule();
+    },
+    live ? 3000 : 10000,
+  );
+}
+let gone = false;
 onMounted(async () => {
   await load();
-  timer = setInterval(() => {
-    clock.value = Date.now();
-    if (
-      !document.hidden &&
-      !busy.value &&
-      !["SENTENCED", "CLOSED"].includes(c.value?.status)
-    )
-      load();
-  }, 10000);
+  if (!gone) schedule();
 });
-onBeforeUnmount(() => clearInterval(timer));
+onBeforeUnmount(() => {
+  gone = true;
+  clearTimeout(timer);
+});
 </script>
 <template>
   <PageLayout wide
@@ -172,64 +220,41 @@ onBeforeUnmount(() => clearInterval(timer));
       @retry="retry"
       ><template v-if="c">
         <CaseNavigation v-if="isParty" :id="id" :status="c.status" />
-        <header class="court-intro enter">
-          <div class="court-meta">
-            <span class="eyebrow">THE COURTROOM</span
-            ><StatusBadge :status="c.status" /><span class="court-case-no">{{
-              c.caseNo
-            }}</span>
+        <header class="trial-head enter">
+          <div class="trial-title">
+            <div class="trial-meta">
+              <StatusBadge :status="c.status" /><span>{{ c.caseNo }}</span
+              ><span>{{ c.category }}</span
+              ><span v-if="c.relation">{{ c.relation }} 사이</span>
+            </div>
+            <h1>{{ c.title }}</h1>
+            <p class="pre">{{ c.summary }}</p>
+            <small>{{
+              c.caseNo?.startsWith("예시")
+                ? "화면 미리보기용 가상 사건 · 변론과 판단은 예시입니다."
+                : c.type === "PUBLIC"
+                  ? "뉴스를 바탕으로 구성한 모의재판"
+                  : "당사자가 접수한 모의재판"
+            }}</small>
           </div>
-          <h1>{{ c.title }}</h1>
-          <p class="court-summary pre">{{ c.summary }}</p>
-          <p v-if="c.relation" class="court-caption">
-            당사자 관계 · {{ c.relation }}
-          </p>
-          <div class="court-caption">
-            <span>{{ c.category }} · 접수 {{ formatDate(c.createdAt) }}</span
-            ><span v-if="c.caseNo?.startsWith('예시')"
-              >화면 미리보기용 가상 사건 · 변론과 판단은 예시입니다.</span
-            ><span v-else-if="c.type === 'PUBLIC'"
-              >뉴스를 바탕으로 구성한 모의재판</span
-            ><span v-else>당사자가 접수한 모의재판</span>
-          </div>
-          <CaseVersus
-            :plaintiff="c.type === 'PUBLIC' ? '입장 A' : c.plaintiffNickname"
-            :defendant="
-              c.type === 'PUBLIC'
-                ? '입장 B'
-                : c.defendantNickname ||
-                  (statementOf('D')?.publicDefender
-                    ? 'AI 대리 진술'
-                    : '응답 대기')
-            "
-          />
-          <div class="court-stepper"><TrialStepper :status="c.status" /></div>
-        </header>
-        <div v-reveal="1" class="court-toolbar">
-          <span
-            ><AppIcon name="eye" :size="16" />{{
-              isParty ? "내 사건의 재판 기록" : "재판을 방청하고 있습니다"
-            }}</span
-          >
-          <div class="row">
+          <div class="trial-tools">
             <AppButton
               v-if="canEdit"
               :to="`/cases/${id}/edit`"
               variant="secondary"
               size="sm"
               >사건 수정</AppButton
-            >
-            <AppButton
-              v-if="data.verdicts?.length"
-              :to="`/cases/${id}/verdict`"
-              size="sm"
-              icon="document"
-              >판결문 보기</AppButton
             ><AppButton
               v-if="isParty && ['FILED', 'CONSULTING'].includes(c.status)"
               :to="`/cases/${id}/consult`"
               size="sm"
               >상담실로</AppButton
+            ><AppButton
+              v-if="data.verdicts?.length"
+              :to="`/cases/${id}/verdict`"
+              size="sm"
+              icon="document"
+              >판결문 보기</AppButton
             ><AppButton
               v-if="auth.loggedIn && !isParty"
               variant="ghost"
@@ -238,7 +263,8 @@ onBeforeUnmount(() => clearInterval(timer));
               >신고</AppButton
             >
           </div>
-        </div>
+          <div class="trial-steps"><TrialStepper :status="c.status" /></div>
+        </header>
         <section
           v-if="showInvite"
           v-reveal
@@ -253,6 +279,84 @@ onBeforeUnmount(() => clearInterval(timer));
         </section>
         <p v-if="notice" class="info-box" role="status">{{ notice }}</p>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <CourtStage
+          :trial="stageTrial"
+          :plaintiff="partyName('P')"
+          :defendant="partyName('D')"
+          :lean="!isParty"
+          ><template #now
+            ><AppButton
+              v-if="isParty && c.status === 'ARGUING' && roundReady"
+              :loading="busy"
+              trailing="arrow"
+              @click="nextRound"
+              >다음 변론 진행</AppButton
+            ><AppButton
+              v-else-if="isParty && c.status === 'ARGUING' && stalled"
+              variant="secondary"
+              :loading="busy"
+              icon="refresh"
+              @click="nextRound"
+              >다시 요청하기</AppButton
+            ><AppButton
+              v-else-if="
+                c.status === 'DELIBERATING' &&
+                !isParty &&
+                !data.myVote &&
+                !voteClosed
+              "
+              trailing="arrow"
+              @click="goJury"
+              >배심원석으로 가기</AppButton
+            ><AppButton
+              v-else-if="data.verdicts?.length"
+              :to="`/cases/${id}/verdict`"
+              trailing="arrow"
+              >판결 보러 가기</AppButton
+            ></template
+          ></CourtStage
+        >
+        <section
+          v-if="isParty && c.status === 'ARGUING' && c.currentRound < 3"
+          class="whisper"
+        >
+          <div>
+            <h2>변호사에게 귓속말</h2>
+            <p>
+              {{
+                instructionUsed
+                  ? "보충 의견을 전달했습니다. 다음 변론에 반영됩니다."
+                  : "다음 변론에서 꼭 짚어줬으면 하는 점을 한 번 전할 수 있어요."
+              }}
+            </p>
+          </div>
+          <form v-if="!instructionUsed" @submit.prevent="instruct">
+            <textarea
+              v-model="instruction"
+              class="textarea"
+              maxlength="200"
+              rows="2"
+              aria-label="담당 변호사에게 보충 의견 전달"
+              :disabled="busy"
+              placeholder="예: 미리 여러 번 부탁했다는 점을 강조해 주세요."
+            /><AppButton
+              type="submit"
+              variant="secondary"
+              :disabled="busy || !instruction.trim()"
+              >의견 전달</AppButton
+            >
+          </form>
+        </section>
+        <JuryVote
+          class="trial-jury"
+          :trial="data"
+          :closed="!!voteClosed"
+          :logged-in="auth.loggedIn"
+          :busy="busy"
+          :now="clock"
+          @submit="submitVote"
+          @login="login"
+        />
         <div class="court-grid">
           <div class="court-records">
             <section class="record-section">
@@ -365,41 +469,6 @@ onBeforeUnmount(() => clearInterval(timer));
                   앞선 절차가 완료되면 변론이 기록됩니다.
                 </p>
               </article>
-              <div
-                v-if="isParty && c.status === 'ARGUING'"
-                class="party-actions"
-              >
-                <label class="field"
-                  ><span>담당 변호사에게 보충 의견 전달</span
-                  ><textarea
-                    v-model="instruction"
-                    class="textarea"
-                    maxlength="200"
-                    rows="2"
-                    :disabled="instructionUsed || busy"
-                    :placeholder="
-                      instructionUsed
-                        ? '이 사건의 보충 의견을 이미 전달했습니다.'
-                        : '추가로 강조하고 싶은 내용을 적어주세요. (사건당 1회)'
-                    "
-                  />
-                </label>
-                <div class="between">
-                  <AppButton
-                    variant="secondary"
-                    size="sm"
-                    :disabled="busy || instructionUsed || !instruction.trim()"
-                    @click="instruct"
-                    >의견 전달</AppButton
-                  ><AppButton
-                    size="sm"
-                    :loading="busy"
-                    trailing="arrow"
-                    @click="nextRound"
-                    >다음 변론 진행</AppButton
-                  >
-                </div>
-              </div>
             </section>
             <div class="record-reactions">
               <span>이 사건에 관심이 있나요?</span
@@ -421,93 +490,6 @@ onBeforeUnmount(() => clearInterval(timer));
             </div>
           </div>
           <aside class="court-aside">
-            <section v-reveal="1" class="jury-card">
-              <p class="eyebrow">YOUR PERSPECTIVE</p>
-              <h2>배심원의 판단</h2>
-              <p class="jury-description">
-                양측의 이야기를 읽고<br />당신의 생각을 남겨주세요.
-              </p>
-              <p v-if="c.status === 'DELIBERATING'" class="vote-deadline">
-                마감 {{ formatDate(c.voteDeadline, true) }}
-              </p>
-              <div v-if="data.myVote" class="my-vote">
-                <AppIcon name="check" :size="22" /><span>제출한 의견</span
-                ><strong>{{ rulingLabel(data.myVote.choice) }}</strong>
-                <p>{{ data.myVote.opinion }}</p>
-              </div>
-              <form
-                v-else-if="data.canVote && !voteClosed"
-                class="vote-form"
-                @submit.prevent="submitVote"
-              >
-                <fieldset>
-                  <legend class="sr-only">배심원 판단 선택</legend>
-                  <label
-                    v-for="(label, key) in {
-                      P: '원고 승',
-                      D: '피고 승',
-                      SETTLE: '화해 권고',
-                    }"
-                    :key="key"
-                    :class="['vote-choice', { selected: vote.choice === key }]"
-                    ><input
-                      v-model="vote.choice"
-                      type="radio"
-                      name="verdict-choice"
-                      :value="key"
-                      required /><span>{{ label }}</span
-                    ><AppIcon
-                      v-if="vote.choice === key"
-                      name="check"
-                      :size="16"
-                  /></label>
-                </fieldset>
-                <label class="field"
-                  ><span>판단 이유</span
-                  ><textarea
-                    v-model="vote.opinion"
-                    class="textarea"
-                    rows="3"
-                    maxlength="100"
-                    placeholder="그렇게 생각한 이유를 남겨주세요."
-                    required
-                  /></label
-                ><AppButton
-                  type="submit"
-                  class="block"
-                  :disabled="!vote.choice || !vote.opinion.trim()"
-                  :loading="busy"
-                  >배심원 의견 제출</AppButton
-                >
-                <p class="jury-footnote">
-                  다른 배심원의 선택은 선고 후 공개됩니다.
-                </p>
-              </form>
-              <div v-else class="jury-wait">
-                <AppIcon name="clock" :size="21" />
-                <p>
-                  {{
-                    c.status === "SENTENCED"
-                      ? "배심원 투표가 종료되었습니다."
-                      : voteClosed
-                        ? "의견 수렴을 마치고 판결을 기다립니다."
-                        : isParty
-                          ? "당사자는 배심원 투표에 참여할 수 없습니다."
-                          : "변론이 끝나면 배심원 투표가 열립니다."
-                  }}
-                </p>
-                <AppButton
-                  v-if="
-                    c.status === 'DELIBERATING' && !auth.loggedIn && !voteClosed
-                  "
-                  class="block"
-                  variant="secondary"
-                  size="sm"
-                  @click="login"
-                  >로그인하고 참여하기</AppButton
-                >
-              </div>
-            </section>
             <section v-reveal class="opinions-panel">
               <h3>
                 배심원 의견 <span>{{ votes.length }}</span>
@@ -557,71 +539,72 @@ onBeforeUnmount(() => clearInterval(timer));
   ></PageLayout>
 </template>
 <style scoped>
-.court-intro {
-  background:
-    linear-gradient(90deg, #20342bf2, #20342bd9),
-    url("/images/courtroom-hero.png") center 45% / cover;
-  color: #fafbf5;
-  border-radius: 7px;
-  padding: 32px 40px;
+.trial-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 24px;
+  align-items: start;
+  margin-bottom: 20px;
 }
-.court-meta {
+.trial-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
-}
-.court-meta .eyebrow {
-  color: #c7cbb5;
-}
-.court-case-no {
-  margin-left: auto;
-  color: #c2c9b9;
-  font-size: 0.72rem;
-}
-.court-intro h1 {
-  font-family: var(--serif);
-  font-size: 2rem;
-  font-weight: 700;
-  margin: 27px 0 17px;
-  letter-spacing: -0.04em;
-}
-.court-summary {
-  font-size: 1.05rem;
-  color: #e0e4d8;
-  max-width: 800px;
-  line-height: 1.85;
-}
-.court-caption {
-  display: flex;
-  gap: 20px;
-  font-size: 0.7rem;
-  color: #b8c1b0;
-  margin-top: 24px;
-}
-.court-stepper {
-  margin-top: 26px;
-  padding: 24px 18px 0;
-  border-top: 1px solid #ffffff26;
-}
-.court-stepper :deep(.label) {
-  color: #c5cdbd;
-}
-.court-stepper :deep(.now .label) {
-  color: white;
-}
-.court-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 4px;
+  gap: 6px 14px;
   color: var(--muted);
   font-size: 0.9rem;
 }
-.court-toolbar > span {
+.trial-head h1 {
+  font-size: clamp(1.6rem, 3.2vw, 2.15rem);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.35;
+  margin: 10px 0 6px;
+}
+.trial-title > p {
+  color: var(--ink-2);
+  max-width: 820px;
+}
+.trial-title > small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.trial-tools {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.trial-steps {
+  grid-column: 1 / -1;
+  padding-top: 18px;
+}
+.trial-jury,
+.whisper {
+  margin: 22px 0;
+}
+.whisper {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 24px;
   align-items: center;
-  gap: 9px;
+  padding: 22px 32px;
+  background: var(--gold-soft);
+  border-radius: var(--radius);
+}
+.whisper h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.whisper p {
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+.whisper form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
 }
 .court-grid {
   display: grid;
@@ -764,13 +747,6 @@ onBeforeUnmount(() => clearInterval(timer));
   color: var(--muted);
   margin-bottom: 8px;
 }
-.party-actions {
-  background: var(--paper);
-  border-radius: 4px;
-  padding: 20px;
-  display: grid;
-  gap: 14px;
-}
 .record-reactions {
   display: flex;
   align-items: center;
@@ -781,88 +757,6 @@ onBeforeUnmount(() => clearInterval(timer));
 }
 .record-reactions > span {
   margin-right: auto;
-}
-.jury-card {
-  background: var(--metal-surface);
-  border: 1px solid var(--metal-line);
-  border-radius: 6px;
-  padding: 27px 24px;
-}
-.jury-card .eyebrow {
-  font-size: 0.58rem;
-  color: var(--muted);
-}
-.jury-card h2 {
-  font-family: var(--serif);
-  font-size: 1.35rem;
-  margin: 13px 0;
-}
-.jury-description {
-  font-size: 0.8rem;
-  color: var(--muted);
-  line-height: 1.8;
-}
-.vote-deadline {
-  font-size: 0.68rem;
-  color: var(--muted);
-  margin-top: 15px;
-}
-.vote-form {
-  margin-top: 23px;
-  display: grid;
-  gap: 15px;
-}
-.vote-form fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
-.vote-choice {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: #ffffffa8;
-  border: 1px solid var(--metal-line);
-  border-radius: 4px;
-  padding: 12px;
-  font-size: 0.84rem;
-  cursor: pointer;
-}
-.vote-choice.selected {
-  background: #fff;
-  border-color: var(--green);
-}
-.vote-choice svg {
-  margin-left: auto;
-}
-.vote-choice input {
-  accent-color: var(--green);
-}
-.jury-footnote {
-  font-size: 0.65rem;
-  color: var(--muted);
-  text-align: center;
-}
-.jury-wait {
-  display: grid;
-  gap: 13px;
-  padding-top: 26px;
-  margin-top: 24px;
-  border-top: 1px solid var(--metal-line);
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-.my-vote {
-  display: grid;
-  gap: 8px;
-  padding: 23px 0 0;
-  font-size: 0.78rem;
-}
-.my-vote strong {
-  font-size: 1.3rem;
-  font-family: var(--serif);
 }
 .opinions-panel {
   padding: 26px 5px;
@@ -916,37 +810,19 @@ onBeforeUnmount(() => clearInterval(timer));
   }
 }
 @media (max-width: 760px) {
-  .court-grid {
+  .trial-head,
+  .whisper {
     grid-template-columns: 1fr;
   }
-  .court-intro {
-    padding: 25px 21px;
+  .trial-tools {
+    justify-content: flex-start;
   }
-  .court-intro h1 {
-    font-size: 1.55rem;
+  .whisper {
+    gap: 12px;
+    padding: 20px 18px;
   }
-  .court-meta {
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .court-meta .eyebrow {
-    width: 100%;
-  }
-  .court-case-no {
-    margin-left: 0;
-  }
-  .court-caption {
-    flex-direction: column;
-    gap: 5px;
-  }
-  .court-stepper {
-    padding-inline: 0;
-  }
-  .court-toolbar {
-    align-items: flex-start;
-  }
-  .court-toolbar > span {
-    padding-top: 8px;
+  .court-grid {
+    grid-template-columns: 1fr;
   }
   .court-aside {
     display: grid;

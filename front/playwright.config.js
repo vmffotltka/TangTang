@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: previewUrl,
-    channel: process.env.CI ? undefined : "chrome",
+    channel: process.env.CI ? undefined : process.env.PW_CHANNEL || "chrome",
     headless: true,
     viewport: { width: 1440, height: 1000 },
     launchOptions: { args: ["--disable-gpu"] },

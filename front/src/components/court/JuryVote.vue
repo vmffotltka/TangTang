@@ -1,0 +1,344 @@
+<script setup>
+import { computed, ref } from "vue";
+import AppButton from "@/components/ui/AppButton.vue";
+import AppIcon from "@/components/ui/AppIcon.vue";
+import CourtCharacter from "./CourtCharacter.vue";
+import { remaining, rulingLabel } from "@/utils/format";
+
+/** 배심원석 - 세 장의 카드 중 하나를 고르고 이유를 적어 제출합니다. */
+const props = defineProps({
+  trial: { type: Object, required: true },
+  closed: Boolean,
+  loggedIn: Boolean,
+  busy: Boolean,
+  now: Number,
+});
+const emit = defineEmits(["submit", "login"]);
+const choice = ref(""),
+  opinion = ref("");
+const CHOICES = {
+  P: { label: "원고 승", hint: "원고의 말이 맞아요" },
+  SETTLE: { label: "화해 권고", hint: "서로 한 발씩 양보해요" },
+  D: { label: "피고 승", hint: "피고의 말이 맞아요" },
+};
+const c = computed(() => props.trial.case);
+const open = computed(() => c.value.status === "DELIBERATING" && !props.closed);
+const left = computed(() => props.now && remaining(c.value.voteDeadline));
+const waiting = computed(() => {
+  if (c.value.status === "SENTENCED") return "배심원 투표가 종료되었습니다.";
+  if (c.value.status === "CLOSED") return "판결 없이 종료된 재판입니다.";
+  if (props.closed || c.value.status === "JUDGING")
+    return "의견 수렴을 마치고 판결을 기다립니다.";
+  if (props.trial.mySide) return "당사자는 배심원 투표에 참여할 수 없습니다.";
+  if (c.value.status !== "DELIBERATING")
+    return "변론이 끝나면 배심원 투표가 열립니다.";
+  return props.loggedIn
+    ? "이 재판의 배심원 투표에는 참여할 수 없습니다."
+    : "로그인하면 배심원으로 참여할 수 있습니다.";
+});
+</script>
+
+<template>
+  <section id="jury" class="jury">
+    <header>
+      <div>
+        <h2>배심원의 판단</h2>
+        <p v-if="trial.canVote && open && !trial.myVote">
+          당신이라면 누구의 손을 들어주시겠어요?
+        </p>
+      </div>
+      <span v-if="open" class="deadline"
+        ><AppIcon name="clock" :size="16" />{{ left }}</span
+      >
+    </header>
+    <div v-if="trial.myVote" class="my-vote">
+      <div class="stamp">
+        <span aria-hidden="true">탕!</span
+        ><strong>{{ rulingLabel(trial.myVote.choice) }}</strong>
+      </div>
+      <div>
+        <span class="small muted">제출한 의견</span>
+        <p>{{ trial.myVote.opinion }}</p>
+        <p class="small muted">다른 배심원의 선택은 선고 후 공개됩니다.</p>
+      </div>
+    </div>
+    <form
+      v-else-if="trial.canVote && open"
+      @submit.prevent="emit('submit', { choice, opinion })"
+    >
+      <fieldset>
+        <legend class="sr-only">배심원 판단 선택</legend>
+        <label
+          v-for="(item, key) in CHOICES"
+          :key="key"
+          :class="['choice', { selected: choice === key }]"
+          ><input
+            v-model="choice"
+            class="pick"
+            type="radio"
+            name="verdict-choice"
+            :value="key"
+            required /><span
+            :class="['portrait', `portrait-${key}`]"
+            aria-hidden="true"
+            ><CourtCharacter
+              v-for="side in key === 'SETTLE' ? ['P', 'D'] : [key]"
+              :key="side"
+              :role="side"
+              :pose="choice === key ? 'win' : 'idle'" /></span
+          ><strong>{{ item.label }}</strong
+          ><small aria-hidden="true">{{ item.hint }}</small
+          ><AppIcon
+            v-if="choice === key"
+            class="picked"
+            name="check"
+            :size="18"
+        /></label>
+      </fieldset>
+      <Transition name="open">
+        <div v-if="choice" class="reason">
+          <label class="field"
+            ><span>판단 이유</span
+            ><textarea
+              v-model="opinion"
+              class="textarea"
+              rows="2"
+              maxlength="100"
+              placeholder="한 줄이면 충분해요. 그렇게 생각한 이유를 남겨주세요."
+              required
+            /></label
+          ><AppButton type="submit" :disabled="!opinion.trim()" :loading="busy"
+            >배심원 의견 제출</AppButton
+          >
+        </div>
+      </Transition>
+      <p class="small muted">
+        다른 배심원의 선택은 선고 후 공개됩니다. 한 번 제출하면 바꿀 수
+        없습니다.
+      </p>
+    </form>
+    <div v-else class="waiting">
+      <p>{{ waiting }}</p>
+      <AppButton
+        v-if="open && !loggedIn && !trial.mySide"
+        variant="secondary"
+        size="sm"
+        @click="emit('login')"
+        >로그인하고 참여하기</AppButton
+      >
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.jury {
+  scroll-margin-top: 90px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+header p {
+  color: var(--muted);
+}
+.deadline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  background: var(--gold-soft);
+  color: #6d5a33;
+  border-radius: 99px;
+  padding: 5px 14px;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.choice {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  padding-bottom: 16px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--metal-surface);
+  cursor: pointer;
+  text-align: center;
+  transition:
+    transform 0.2s var(--ease),
+    border-color 0.2s;
+}
+.choice:hover {
+  transform: translateY(-4px);
+}
+/* 카드 전체가 라디오 버튼입니다. */
+.pick {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice:focus-within {
+  border-color: var(--green);
+}
+.choice.selected {
+  border-color: var(--brown);
+  background: var(--seal-soft);
+}
+.portrait {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: 100%;
+  height: 132px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  background: linear-gradient(#315b4917, #315b4930);
+}
+.portrait .character {
+  width: 126px;
+  flex: none;
+}
+.portrait-SETTLE .character {
+  width: 104px;
+  margin-inline: -10px;
+}
+.choice strong {
+  font-size: 1.14rem;
+}
+.choice small {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.picked {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brown);
+  color: #fff;
+}
+.reason {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: end;
+}
+.open-enter-active {
+  transition:
+    opacity 0.25s,
+    transform 0.25s var(--ease);
+}
+.open-enter-from {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+.my-vote {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-top: 18px;
+}
+.stamp {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 118px;
+  height: 118px;
+  border: 4px double var(--brown);
+  border-radius: 50%;
+  color: var(--brown);
+  text-align: center;
+  rotate: -9deg;
+  line-height: 1.25;
+  animation: stamp 0.45s var(--ease) both;
+}
+.stamp span {
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.waiting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--muted);
+}
+@keyframes stamp {
+  from {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+@media (max-width: 640px) {
+  .jury {
+    padding: 22px 18px;
+  }
+  fieldset {
+    gap: 8px;
+  }
+  .portrait {
+    height: 92px;
+    margin-bottom: 9px;
+  }
+  .portrait .character {
+    width: 90px;
+  }
+  .portrait-SETTLE .character {
+    width: 70px;
+  }
+  .choice strong {
+    font-size: 1rem;
+  }
+  .choice small {
+    display: none;
+  }
+  .reason {
+    grid-template-columns: 1fr;
+  }
+  .my-vote {
+    gap: 18px;
+  }
+  .stamp {
+    width: 96px;
+    height: 96px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: none;
+  }
+}
+</style>

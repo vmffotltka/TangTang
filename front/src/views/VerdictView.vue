@@ -3,7 +3,7 @@ import PageLayout from "@/layouts/PageLayout.vue";
 import PageHeading from "@/components/ui/PageHeading.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
-import GavelMark from "@/components/GavelMark.vue";
+import VerdictReveal from "@/components/court/VerdictReveal.vue";
 import AppDialog from "@/components/ui/AppDialog.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 import { computed, onMounted, ref } from "vue";
@@ -24,6 +24,7 @@ const id = route.params.id;
 const data = ref(null);
 const mySide = ref(null);
 const tab = ref(0);
+const revealed = ref(false); // 선고 장면이 끝나기 전에는 옆에서 결론을 먼저 보여주지 않습니다
 const error = ref("");
 const appealReason = ref("");
 const appealMsg = ref("");
@@ -68,6 +69,8 @@ async function load() {
     loading.value = false;
   }
 }
+const readJudgment = () =>
+  document.getElementById("judgment")?.scrollIntoView({ block: "start" });
 async function appeal() {
   if (busy.value || !appealReason.value.trim()) return;
   busy.value = true;
@@ -170,8 +173,13 @@ onMounted(load);
             {{ item.instance }}심 판결
           </button>
         </div>
+        <VerdictReveal
+          :verdict="v"
+          @read="readJudgment"
+          @revealed="revealed = true"
+        />
         <div class="verdict-layout">
-          <article v-reveal class="judgment-document">
+          <article id="judgment" v-reveal class="judgment-document">
             <header class="judgment-heading">
               <h2>판결문</h2>
               <span
@@ -248,9 +256,11 @@ onMounted(load);
             </footer>
           </article>
           <aside class="verdict-aside">
-            <section v-reveal="1" class="verdict-summary">
+            <section
+              v-reveal="1"
+              :class="['verdict-summary', { hushed: !revealed }]"
+            >
               <p class="eyebrow">JUDGMENT</p>
-              <span class="verdict-gavel"><GavelMark strike /></span>
               <p class="small">AI 판사의 판단</p>
               <h2>{{ rulingLabel(v.ruling) }}</h2>
               <span class="summary-divider" />
@@ -468,14 +478,8 @@ onMounted(load);
   font-size: 0.62rem;
   margin-bottom: 24px;
 }
-.verdict-gavel {
-  display: block;
-  width: 42px;
-  height: 42px;
-  margin: auto auto 20px;
-  --gavel-light: #f2f6f3;
-  --gavel-mid: #b8c8be;
-  --gavel-dark: #718a7c;
+.verdict-summary.hushed > :not(.eyebrow) {
+  visibility: hidden;
 }
 .verdict-summary .small {
   color: #c2ceb6;

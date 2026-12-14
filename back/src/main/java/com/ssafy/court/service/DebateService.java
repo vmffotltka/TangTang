@@ -78,14 +78,22 @@ public class DebateService {
 		}
 	}
 
+	/** 지금 진행하면 만들 라운드. 양측 변론이 다 있어야 다음으로 가고, 하나라도 비었으면(생성 중 서버가 꺼진 경우) 같은 라운드를 마저 채웁니다. */
+	public int upcomingRound(TrialCase c) {
+		return c.getCurrentRound() > 0 && finishedSides(c).size() < 2 ? c.getCurrentRound() : c.getCurrentRound() + 1;
+	}
+
+	private Set<String> finishedSides(TrialCase c) {
+		return argumentDao.findByCase(c.getCaseId()).stream().filter(a -> a.getRound() == c.getCurrentRound())
+				.map(Argument::getSide).collect(Collectors.toSet());
+	}
+
 	private boolean advanceOnce(long caseId) {
 		TrialCase c = caseDao.findById(caseId);
 		if (c == null || !"ARGUING".equals(c.getStatus())) return false;
-		Set<String> done = argumentDao.findByCase(caseId).stream().filter(a -> a.getRound() == c.getCurrentRound())
-				.map(Argument::getSide).collect(Collectors.toSet());
-		// 양측 변론이 다 있어야 다음 라운드로 갑니다. 하나라도 비었으면(생성 중 서버가 꺼진 경우) 같은 라운드의 빈 쪽부터 채웁니다.
-		boolean resume = c.getCurrentRound() > 0 && done.size() < 2;
-		int round = resume ? c.getCurrentRound() : c.getCurrentRound() + 1;
+		Set<String> done = finishedSides(c);
+		int round = upcomingRound(c);
+		boolean resume = round == c.getCurrentRound();
 		if (round > 3) { // 최종변론까지 끝났는데 심리로 못 넘어간 사건 (마지막 저장 직후 서버가 꺼진 경우)
 			openDeliberation(c);
 			return true;
