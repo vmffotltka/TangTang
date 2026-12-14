@@ -1,13 +1,13 @@
 package com.ssafy.court.service;
 
-import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.court.agent.JudgeAgent;
@@ -30,7 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * AI 판결 (F13) · 선고 (F14) · 항소 (F17).
- * 판결 확정 Job 이 투표 마감 사건마다 judge() 를 부릅니다. 실패하면 "휴정"으로 두고 다음 실행에서 재시도합니다 (NF08).
+ * 판결 확정 Job 이 투표 마감 사건마다 judge() 를 부르고, 배심원이 없는 비공개 사건은 변론이 끝나는 대로 판결합니다. 실패하면 "휴정"으로 두고 다음 실행에서 재시도합니다 (NF08).
  */
 @Slf4j
 @Service
@@ -46,9 +46,18 @@ public class VerdictService {
 	private final TrialRecordService recordService;
 	private final com.ssafy.court.dao.AppealDao appealDao;
 	private final TransactionTemplate transactions;
+	private final JuryConsentService juryConsent;
 
-	@Value("${court.trial.vote-hours:24}")
-	private int voteHours;
+	/** 비공개 사건은 배심원을 기다리지 않고 바로 판결합니다. 실패하면 휴정으로 두고 판결 확정 Job 이 다시 시도합니다. */
+	@Async
+	@TransactionalEventListener(fallbackExecution = true)
+	public void judgeNow(JuryConsentService.JudgeNow event) {
+		try {
+			judge(event.caseId());
+		} catch (RuntimeException e) {
+			log.warn("[판결] 사건 {} 바로 판결하지 못함 - 판결 확정 Job 이 이어받습니다: {}", event.caseId(), e.getMessage());
+		}
+	}
 
 	/** 판결 → 배심원 집계와 비교 → 선고. 반환: 저장한 판결문 */
 	public Verdict judge(long caseId) {
@@ -143,7 +152,7 @@ public class VerdictService {
 		return m;
 	}
 
-	/** 항소 (F17, 심화) - 패소한 쪽이 1회. 투표를 다시 열어 배심원을 늘리고, 2심 판사 프롬프트에 1심 판결문을 더합니다. */
+	/** 항소 (F17, 심화) - 패소한 쪽이 1회. 공개 사건은 투표를 다시 열어 배심원을 늘리고 비공개 사건은 바로 다시 판결합니다. 2심 판사 프롬프트에 1심 판결문을 더합니다. */
 	@Transactional
 	public void appeal(long caseId, AuthMember me, String reason) {
 		TrialCase c = recordService.requireCase(caseId);
@@ -153,6 +162,6 @@ public class VerdictService {
 		if (appealDao.findByCase(caseId) != null) throw ApiException.conflict("항소는 한 번만 할 수 있습니다.");
 		if ("SETTLE".equals(first.getRuling()) || side.equals(first.getRuling())) throw ApiException.forbidden("패소한 쪽만 항소할 수 있습니다.");
 		appealDao.insert(caseId, me.memberId(), TextSafety.mask(reason.strip()));
-		caseDao.startDeliberation(caseId, LocalDateTime.now().plusHours(voteHours));
+		juryConsent.openDeliberation(caseId);
 	}
 }

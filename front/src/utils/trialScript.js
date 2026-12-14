@@ -124,13 +124,16 @@ function closing(trial) {
       return c.currentRound >= 3
         ? {
             who: "J",
-            text: "변론이 모두 끝났습니다. 배심원 심리를 준비합니다.",
+            text: "변론이 모두 끝났습니다. 잠시만 기다려주세요.",
           }
         : { who: "J", text: `다음은 ${ROUND[c.currentRound + 1]}입니다.` };
     case "DELIBERATING":
       return {
         who: "J",
-        text: "이것으로 변론을 마칩니다. 이제 배심원 여러분의 차례입니다.",
+        text:
+          c.type === "PUBLIC"
+            ? "이것으로 변론을 마칩니다. 이제 배심원 여러분의 차례입니다."
+            : "이것으로 변론을 마칩니다. 곧 판결하겠습니다.",
       };
     case "SENTENCED":
       return { who: "J", text: "판결이 선고되었습니다.", gavel: true };

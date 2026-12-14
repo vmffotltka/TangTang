@@ -27,6 +27,7 @@ import com.ssafy.court.domain.TrialCase;
 import com.ssafy.court.service.CaseService;
 import com.ssafy.court.service.ConsultService;
 import com.ssafy.court.service.DebateService;
+import com.ssafy.court.service.JuryConsentService;
 import com.ssafy.court.service.StatementService;
 import com.ssafy.court.service.TrialRecordService;
 import com.ssafy.court.service.VerdictService;
@@ -53,6 +54,12 @@ public class CaseController {
 	public record ItemsRequest(List<StatementItem> items) {
 	}
 
+	public record JuryRequest(boolean open) {
+	}
+
+	public record ConfirmRequest(boolean openToJury) {
+	}
+
 	public record InstructionRequest(@NotBlank @Size(max = 200, message = "보충 지시는 200자 이내입니다.") String instruction) {
 	}
 
@@ -70,6 +77,7 @@ public class CaseController {
 	private final StatementService statementService;
 	private final DebateService debateService;
 	private final VoteService voteService;
+	private final JuryConsentService juryConsent;
 	private final VerdictService verdictService;
 	private final TrialRecordService recordService;
 
@@ -152,9 +160,10 @@ public class CaseController {
 		return statementService.update(id, me, req.items());
 	}
 
+	/** 본문이 없으면 비공개로 봅니다 - 공개는 직접 고른 경우에만 동의로 칩니다. */
 	@PostMapping("/api/cases/{id}/statement/confirm")
-	public Map<String, Object> confirmStatement(@PathVariable long id, @Login AuthMember me) {
-		return statementService.confirm(id, me);
+	public Map<String, Object> confirmStatement(@PathVariable long id, @Login AuthMember me, @RequestBody(required = false) ConfirmRequest req) {
+		return statementService.confirm(id, me, req != null && req.openToJury());
 	}
 
 	// ------------------------------------------------------------ 변론 (F09, F11)
@@ -186,6 +195,12 @@ public class CaseController {
 	}
 
 	// ------------------------------------------------------------ 투표 (F12, F21)
+	/** 배심원 공개 동의를 바꿉니다 - 당사자만. 양쪽 모두 동의하면 변론 뒤 공개됩니다. */
+	@PutMapping("/api/cases/{id}/jury")
+	public Map<String, Object> changeJury(@PathVariable long id, @Login AuthMember me, @RequestBody JuryRequest req) {
+		return juryConsent.change(id, me, req.open());
+	}
+
 	@PostMapping("/api/cases/{id}/votes")
 	@ResponseStatus(HttpStatus.CREATED)
 	public JuryVote vote(@PathVariable long id, @Login AuthMember me, @Valid @RequestBody VoteRequest req) {

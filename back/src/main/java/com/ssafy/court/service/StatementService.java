@@ -104,15 +104,18 @@ public class StatementService {
 		return recordService.statementWithItems(caseId, side);
 	}
 
-	/** 확정 - 양측 진술서가 모두 확정되면 변론 공방을 시작합니다. */
+	/** 확정하면서 배심원 공개에 동의하는지도 함께 저장합니다. 양측 진술서가 모두 확정되면 변론 공방을 시작합니다. */
 	@Transactional
-	public Map<String, Object> confirm(long caseId, AuthMember me) {
+	public Map<String, Object> confirm(long caseId, AuthMember me, boolean openToJury) {
 		TrialCase c = recordService.lockPreparingCase(caseId);
 		requireTrial(c);
 		String side = requireSide(c, me);
 		Statement s = statementDao.find(caseId, side);
 		if (s == null || statementDao.findItems(s.getStatementId()).isEmpty()) throw ApiException.badRequest("진술서를 먼저 만들어 주세요.");
-		if (!s.isConfirmed()) statementDao.confirm(s.getStatementId());
+		if (!s.isConfirmed()) {
+			statementDao.confirm(s.getStatementId());
+			statementDao.updateOpenToJury(caseId, side, openToJury);
+		}
 		boolean started = startDebateIfReady(c);
 		return Map.of("confirmed", true, "debateStarted", started);
 	}

@@ -42,6 +42,9 @@ public interface StatementDao {
 	@Update("UPDATE statement SET confirmed = 1, confirmed_at = NOW() WHERE statement_id = #{id}")
 	int confirm(long id);
 
+	@Update("UPDATE statement SET open_to_jury = #{open} WHERE case_id = #{caseId} AND side = #{side}")
+	int updateOpenToJury(@Param("caseId") long caseId, @Param("side") String side, @Param("open") boolean open);
+
 	@Update("UPDATE statement SET is_public_defender = 1 WHERE statement_id = #{id}")
 	int markPublicDefender(long id);
 

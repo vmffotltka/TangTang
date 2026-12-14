@@ -18,7 +18,8 @@ const router = useRouter(),
   error = ref(""),
   saved = ref(""),
   busy = ref(false),
-  confirmOpen = ref(false);
+  confirmOpen = ref(false),
+  openToJury = ref(null);
 let savedTimer;
 const TYPES = { FACT: "사실", CLAIM: "주장", EVIDENCE: "참고 자료" };
 const editable = computed(
@@ -86,7 +87,9 @@ async function confirmStatement() {
   error.value = "";
   try {
     await persist();
-    const result = await http.post(`/cases/${id}/statement/confirm`);
+    const result = await http.post(`/cases/${id}/statement/confirm`, {
+      openToJury: openToJury.value === true,
+    });
     confirmOpen.value = false;
     router.push(result.debateStarted ? `/cases/${id}` : `/cases/${id}/room`);
   } catch (e) {
@@ -215,13 +218,39 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
         </div>
         <AppDialog
           v-model="confirmOpen"
-          title="진술서를 제출할까요?"
+          title="누가 판단하면 좋을까요?"
           confirm-label="확인하고 제출"
           :busy="busy"
+          :disabled="openToJury === null"
           @confirm="confirmStatement"
-          ><p>
-            제출한 내용은 재판 기록으로 사용되며 이후 수정할 수 없습니다. 사실과
-            입장이 정확하게 정리되었는지 확인해주세요.
+          ><fieldset class="jury-choice">
+            <legend class="sr-only">재판 공개 여부</legend>
+            <label
+              v-for="[open, label, hint] in [
+                [
+                  true,
+                  '배심원도 부르기',
+                  '상대도 동의하면 변론 뒤에 모두가 보고 투표해요.',
+                ],
+                [false, '우리끼리만', 'AI 판사가 바로 판결해요.'],
+              ]"
+              :key="label"
+              :class="{ selected: openToJury === open }"
+              ><input
+                v-model="openToJury"
+                type="radio"
+                name="open-to-jury"
+                :value="open"
+                :aria-label="label"
+              /><span
+                ><b>{{ label }}</b
+                ><small>{{ hint }}</small></span
+              ></label
+            >
+          </fieldset>
+          <p class="small muted">
+            공개되면 별명과 진술서, 변론, 판결이 보여요. 상담 대화는 보이지
+            않아요. 제출한 진술서는 고칠 수 없어요.
           </p></AppDialog
         ></template
       ></AsyncState
@@ -299,6 +328,44 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 .add-items {
   margin-top: 16px;
+}
+.jury-choice {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.jury-choice label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.jury-choice label:focus-within,
+.jury-choice .selected {
+  border-color: var(--brown);
+}
+.jury-choice .selected {
+  background: var(--tint);
+}
+.jury-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brown);
+}
+.jury-choice :is(b, small) {
+  display: block;
+}
+.jury-choice b {
+  font-size: 1.08rem;
+}
+.jury-choice small {
+  color: var(--muted);
 }
 .statement-actions {
   display: flex;

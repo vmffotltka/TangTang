@@ -105,6 +105,13 @@ public interface CaseDao {
 	@Update("UPDATE trial_case SET status = 'DELIBERATING', vote_deadline = #{deadline} WHERE case_id = #{id} AND status NOT IN ('CLOSED', 'DELETED')")
 	int startDeliberation(@Param("id") long id, @Param("deadline") LocalDateTime deadline);
 
+	/** 양측이 동의한 당사자 사건을 공개합니다. 쓰임이 끝난 초대 코드는 함께 지웁니다. */
+	@Update("UPDATE trial_case SET type = 'PUBLIC', invite_code = NULL WHERE case_id = #{id} AND type = 'PRIVATE' AND status NOT IN ('CLOSED', 'DELETED')")
+	int publish(long id);
+
+	@Update("UPDATE trial_case SET type = 'PRIVATE' WHERE case_id = #{id} AND type = 'PUBLIC' AND plaintiff_id IS NOT NULL")
+	int unpublish(long id);
+
 	@Update("UPDATE trial_case SET vote_deadline = #{deadline} WHERE case_id = #{id} AND status NOT IN ('CLOSED', 'DELETED')")
 	int updateVoteDeadline(@Param("id") long id, @Param("deadline") LocalDateTime deadline);
 
@@ -191,6 +198,6 @@ public interface CaseDao {
 	@Update("UPDATE trial_case SET closure_request_id = NULL, closure_requested_by = NULL, closure_requested_at = NULL WHERE case_id = #{id} AND closure_request_id = #{requestId}")
 	int clearClosure(@Param("id") long id, @Param("requestId") String requestId);
 
-	@Update("UPDATE trial_case SET status = 'CLOSED', closed_at = NOW(), invite_code = NULL, closure_request_id = NULL, closure_requested_by = NULL, closure_requested_at = NULL WHERE case_id = #{id} AND closure_request_id = #{requestId} AND status NOT IN ('SENTENCED', 'CLOSED', 'DELETED')")
+	@Update("UPDATE trial_case SET status = 'CLOSED', type = 'PRIVATE', closed_at = NOW(), invite_code = NULL, closure_request_id = NULL, closure_requested_by = NULL, closure_requested_at = NULL WHERE case_id = #{id} AND closure_request_id = #{requestId} AND status NOT IN ('SENTENCED', 'CLOSED', 'DELETED')")
 	int closeByAgreement(@Param("id") long id, @Param("requestId") String requestId);
 }

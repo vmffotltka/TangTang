@@ -85,7 +85,7 @@ onBeforeUnmount(() => clearTimeout(timer));
             <JuryBar :p="jury.P || 0" :d="jury.D || 0" :s="jury.SETTLE || 0" />
           </div>
         </template>
-        <p v-else>이 재판에는 배심원 의견이 없었습니다.</p>
+        <p v-else>배심원 없이 진행한 재판이에요.</p>
       </div>
     </div>
     <div class="reveal-actions">

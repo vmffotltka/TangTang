@@ -60,6 +60,12 @@ export async function installApi(page, overrides = {}) {
     failList: false,
     accepted: false,
     confirmed: false,
+    jury: {
+      published: false,
+      mine: false,
+      opponentAgreed: true,
+      canChange: true,
+    },
     debateStarted: true,
     myVote: null,
     consult401: false,
@@ -297,6 +303,7 @@ export async function installApi(page, overrides = {}) {
           return json({
             case: c,
             mySide: id === 201 ? "P" : null,
+            jury: id === 201 ? state.jury : undefined,
             statements: [
               {
                 side: "P",
@@ -366,6 +373,7 @@ export async function installApi(page, overrides = {}) {
         }
         if (action === "/statement/confirm") {
           state.confirmed = true;
+          state.jury.mine = body.openToJury;
           if (state.debateStarted) c.status = "ARGUING";
           return json({ debateStarted: state.debateStarted });
         }
@@ -381,6 +389,13 @@ export async function installApi(page, overrides = {}) {
                 }
               : { items: state.items, confirmed: state.confirmed },
           );
+        }
+        if (action === "/jury") {
+          state.jury.mine = body.open;
+          // 투표가 열린 뒤 거두면 서버는 다시 바꿀 수 없는 비공개로 답합니다.
+          if (state.jury.published && !body.open)
+            Object.assign(state.jury, { published: false, canChange: false });
+          return json(state.jury);
         }
         if (action === "/votes") {
           if (method === "POST") {

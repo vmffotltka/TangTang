@@ -21,7 +21,8 @@ const meta = computed(() => {
   const c = props.c;
   if (consult.value) return "나만 보는 상담";
   if (ended.value) return formatDate(c.sentencedAt || c.closedAt);
-  return c.voteCount ? `배심원 ${c.voteCount}명 참여` : "배심원을 기다려요";
+  if (c.voteCount) return `배심원 ${c.voteCount}명 참여`;
+  return c.type === "PRIVATE" ? "우리끼리 보는 재판" : "배심원을 기다려요";
 });
 </script>
 <template>

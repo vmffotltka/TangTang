@@ -70,7 +70,7 @@ public class TrialRecordService {
 		m.put("summary", c.getSummary());
 		if (c.getRelation() != null) m.put("relation", c.getRelation());
 		m.put("status", c.getStatus());
-		m.put("type", c.isPublicCase() ? "공개 사건(오늘의 사건)" : "당사자 사건");
+		m.put("type", c.isNewsCase() ? "공개 사건(오늘의 사건)" : "당사자 사건");
 		return m;
 	}
 

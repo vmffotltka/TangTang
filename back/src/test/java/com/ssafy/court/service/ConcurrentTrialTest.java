@@ -31,6 +31,7 @@ class ConcurrentTrialTest {
 	private final LawyerAgent lawyer = mock(LawyerAgent.class);
 	private final List<Argument> saved = new ArrayList<>();
 	private final TransactionTemplate tx = new TransactionTemplate(new NoDbTransactions());
+	private final JuryConsentService juryConsent = mock(JuryConsentService.class);
 	private DebateService debate;
 	private TrialCase trial;
 
@@ -47,7 +48,7 @@ class ConcurrentTrialTest {
 		when(arguments.findByCase(1L)).thenAnswer(i -> List.copyOf(saved));
 		when(arguments.upsert(any())).thenAnswer(i -> saved.add(i.getArgument(0)) ? 1 : 0);
 		when(lawyer.argue(any(), any(), anyInt(), any(), anyBoolean())).thenReturn(new LawyerAgent.Draft("변론", "요약", true));
-		debate = new DebateService(cases, mock(StatementDao.class), arguments, lawyer, tx);
+		debate = new DebateService(cases, mock(StatementDao.class), arguments, lawyer, tx, juryConsent);
 	}
 
 	@Test
@@ -82,7 +83,7 @@ class ConcurrentTrialTest {
 		assertTrue(debate.advance(1L));
 		assertTrue(debate.advance(1L));
 		assertEquals(List.of("1P", "1D", "2P", "2D", "3P", "3D"), rounds());
-		verify(cases, times(1)).startDeliberation(eq(1L), any());
+		verify(juryConsent, times(1)).openDeliberation(1L);
 	}
 
 	@Test

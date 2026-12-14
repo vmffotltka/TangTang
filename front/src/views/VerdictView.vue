@@ -9,6 +9,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import http from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
+import JuryConsent from "@/components/court/JuryConsent.vue";
 import LawList from "@/components/LawList.vue";
 import { useCasesStore } from "@/stores/cases";
 import { downloadVerdictCard, shareVerdictLink } from "@/utils/shareCard";
@@ -20,7 +21,8 @@ const route = useRoute();
 const auth = useAuthStore();
 const id = route.params.id;
 const data = ref(null);
-const mySide = ref(null);
+const mySide = ref(null),
+  jury = ref(null);
 const tab = ref(0);
 const revealed = ref(false); // 선고 장면이 끝나야 판결문이 열립니다
 const error = ref("");
@@ -60,7 +62,11 @@ async function load() {
   error.value = "";
   try {
     data.value = await http.get(`/cases/${id}/verdict`);
-    if (auth.loggedIn) mySide.value = (await cases.fetchCase(id)).mySide;
+    if (auth.loggedIn) {
+      const detail = await cases.fetchCase(id);
+      mySide.value = detail.mySide;
+      jury.value = detail.jury;
+    }
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -75,7 +81,10 @@ async function appeal() {
   error.value = "";
   try {
     await http.post(`/cases/${id}/appeal`, { reason: appealReason.value });
-    appealMsg.value = "항소가 접수되었습니다. 배심원 투표가 다시 열립니다.";
+    appealMsg.value =
+      c.value.type === "PUBLIC"
+        ? "항소가 접수되었습니다. 배심원 투표가 다시 열립니다."
+        : "항소가 접수되었습니다. AI 판사가 다시 판단합니다.";
     await load();
   } catch (e) {
     error.value = e.message;
@@ -285,6 +294,13 @@ onMounted(load);
               >
             </div>
           </details>
+          <JuryConsent
+            v-if="jury?.published"
+            :id="id"
+            :jury="jury"
+            :status="c.status"
+            @changed="load"
+          />
           <section class="card">
             <CommentSection
               target-type="CASE"
@@ -300,8 +316,12 @@ onMounted(load);
           :busy="busy"
           @confirm="appeal"
           ><p>
-            항소는 사건당 한 차례 가능합니다. 접수되면 배심원 투표가 다시 열리고
-            2심 판단을 받습니다.
+            항소는 사건당 한 차례 가능합니다.
+            {{
+              c.type === "PUBLIC"
+                ? "접수되면 배심원 투표가 다시 열리고 2심 판단을 받습니다."
+                : "접수되면 AI 판사가 다시 판단합니다."
+            }}
           </p></AppDialog
         >
       </template></AsyncState

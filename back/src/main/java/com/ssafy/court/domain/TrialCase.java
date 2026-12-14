@@ -59,6 +59,11 @@ public class TrialCase {
 		return "PUBLIC".equals(type);
 	}
 
+	/** 뉴스로 만든 "오늘의 사건" - 당사자 회원이 없습니다. 공개에 동의한 당사자 사건과 구분합니다. */
+	public boolean isNewsCase() {
+		return isPublicCase() && plaintiffId == null;
+	}
+
 	public boolean isConsultationOnly() {
 		return "CONSULT".equals(type);
 	}

@@ -153,6 +153,7 @@ public class CaseService {
 		if (mySide != null) {
 			Statement mine = statementDao.find(caseId, mySide);
 			d.put("myInstructionUsed", mine != null && (mine.isInstructionUsed() || mine.getInstruction() != null));
+			d.put("jury", JuryConsentService.view(c, mySide, statementDao.findByCase(caseId)));
 		}
 		return d;
 	}

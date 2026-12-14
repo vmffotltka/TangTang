@@ -15,6 +15,8 @@ public class Statement {
 	private boolean publicDefender;
 	private boolean confirmed;
 	private LocalDateTime confirmedAt;
+	/** 공개하고 배심원을 받는 데 동의 */
+	private boolean openToJury;
 	private String instruction;
 	private boolean instructionUsed;
 	private List<StatementItem> items = new ArrayList<>();

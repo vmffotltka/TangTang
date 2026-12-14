@@ -14,6 +14,7 @@ import { useCasesStore } from "@/stores/cases";
 const cases = useCasesStore();
 import CourtStage from "@/components/court/CourtStage.vue";
 import JuryVote from "@/components/court/JuryVote.vue";
+import JuryConsent from "@/components/court/JuryConsent.vue";
 import { ROUND, SIDE, personName, rulingLabel } from "@/utils/format";
 const route = useRoute(),
   router = useRouter(),
@@ -32,7 +33,8 @@ const requestedRound = ref(0),
   clock = ref(Date.now());
 const openedAt = Date.now();
 let timer,
-  fetching = false;
+  fetching = false,
+  entered = false;
 const c = computed(() => data.value?.case);
 const isParty = computed(() => !!data.value?.mySide);
 const voteClosed = computed(
@@ -75,7 +77,8 @@ const stalled = computed(
     !roundReady.value && clock.value - (requestedAt.value || openedAt) > 60000,
 );
 const partyName = (side) => {
-  if (c.value.type === "PUBLIC") return side === "P" ? "입장 A" : "입장 B";
+  if (c.value.type === "PUBLIC" && !c.value.plaintiffNickname)
+    return side === "P" ? "입장 A" : "입장 B";
   const name = personName(
     side === "P" ? c.value.plaintiffNickname : c.value.defendantNickname,
   );
@@ -111,14 +114,24 @@ async function load() {
       return;
     }
     votes.value = opinions;
-    if (detail.case.status === "SENTENCED" && route.query.stay !== "1")
+    // 법정에 있는 동안 선고되면 보던 장면을 끊지 않고 판결 버튼으로 안내합니다.
+    if (
+      !entered &&
+      detail.case.status === "SENTENCED" &&
+      route.query.stay !== "1"
+    )
       router.replace(`/cases/${id}/verdict`);
+    entered = true;
   } catch (e) {
     error.value = e.message;
   } finally {
     loading.value = false;
     fetching = false;
   }
+}
+async function juryChanged(jury) {
+  data.value.jury = jury;
+  await load();
 }
 async function retry() {
   error.value = "";
@@ -312,7 +325,15 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-show="tab === 'jury'">
+          <JuryConsent
+            v-if="data.jury && c.status !== 'CLOSED'"
+            :id="id"
+            :jury="data.jury"
+            :status="c.status"
+            @changed="juryChanged"
+          />
           <JuryVote
+            v-if="!data.jury || data.jury.published || votes.length"
             :trial="data"
             :closed="!!voteClosed"
             :logged-in="auth.loggedIn"
@@ -470,6 +491,9 @@ onBeforeUnmount(() => {
 }
 .court-tabs {
   margin: 28px auto 20px;
+}
+.consent + .jury {
+  margin-top: 14px;
 }
 .opinions {
   margin-top: 26px;

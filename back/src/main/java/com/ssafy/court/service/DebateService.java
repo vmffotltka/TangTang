@@ -1,11 +1,9 @@
 package com.ssafy.court.service;
 
-import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
  * 변론 공방 (F09) - 양측 AI 변호사가 모두진술 → 반박 → 최종변론 3라운드를 주고받습니다.
  * 라운드 1은 진술서가 모두 확정되면 바로(비동기, NF07), 2 · 3 라운드는 당사자의 [다음 라운드] 요청이나
  * 국선변호인 배정 Job(10분마다)이 라운드 간격이 지난 사건을 진행합니다. 그 사이에 보충 지시(F11)를 받습니다.
- * 3라운드가 끝나면 배심원 심리(DELIBERATING)로 넘어갑니다.
+ * 3라운드가 끝나면 배심원 심리(DELIBERATING)로, 공개에 동의하지 않은 사건은 바로 판결로 넘어갑니다 (JuryConsentService).
  */
 @Slf4j
 @Service
@@ -39,11 +37,9 @@ public class DebateService {
 	private final ArgumentDao argumentDao;
 	private final LawyerAgent lawyerAgent;
 	private final TransactionTemplate transactions;
+	private final JuryConsentService juryConsent;
 	/** 지금 이 서버가 변론을 만들고 있는 사건 - 버튼을 연달아 누르거나 배치와 겹쳐도 한 번만 진행합니다. */
 	private final Set<Long> running = ConcurrentHashMap.newKeySet();
-
-	@Value("${court.trial.vote-hours:24}")
-	private int voteHours;
 
 	@Async
 	public void startAsync(long caseId) {
@@ -133,8 +129,8 @@ public class DebateService {
 	}
 
 	private void openDeliberation(TrialCase c) {
-		caseDao.startDeliberation(c.getCaseId(), LocalDateTime.now().plusHours(voteHours));
-		log.info("[변론] 사건 {} 변론 종결 → 배심원 심리", c.getCaseNo());
+		juryConsent.openDeliberation(c.getCaseId());
+		log.info("[변론] 사건 {} 변론 종결", c.getCaseNo());
 	}
 
 	/** 보충 지시 (F11) - 라운드 사이에 당사자가 1회 */

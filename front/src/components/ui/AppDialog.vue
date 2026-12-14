@@ -6,6 +6,8 @@ const props = defineProps({
   title: String,
   confirmLabel: { type: String, default: "확인" },
   busy: Boolean,
+  /** 꼭 골라야 하는 항목이 남았을 때 확인을 막습니다. */
+  disabled: Boolean,
 });
 const emit = defineEmits(["update:modelValue", "confirm"]);
 const dialog = ref(null);
@@ -36,9 +38,12 @@ onBeforeUnmount(() => dialog.value?.close());
     <div class="row dialog-actions">
       <AppButton variant="secondary" :disabled="busy" @click="close"
         >취소</AppButton
-      ><AppButton :loading="busy" @click="$emit('confirm')">{{
-        confirmLabel
-      }}</AppButton>
+      ><AppButton
+        :loading="busy"
+        :disabled="disabled"
+        @click="$emit('confirm')"
+        >{{ confirmLabel }}</AppButton
+      >
     </div>
   </dialog>
 </template>
