@@ -249,7 +249,7 @@ cases.forEach((cs) => {
   const created = `DATE_SUB(${sent}, INTERVAL 50 HOUR)`;
   const argAt = `DATE_SUB(${sent}, INTERVAL 30 HOUR)`;
   const voteDeadline = `DATE_SUB(${sent}, INTERVAL 1 HOUR)`;
-  caseRows.push(`(${id}, CONCAT(YEAR(${created}), '가소', ${id}), ${q(cs.t)}, ${q(cs.c)}, ${q(cs.s)}, 'PRIVATE', 'SENTENCED', ${cs.pl}, ${cs.df}, NULL, NULL, ${voteDeadline}, 3, ${cs.up}, ${cs.dn}, 0, ${cs.up * 4 + 37}, NULL, 0, 0, ${sent}, ${created})`);
+  caseRows.push(`(${id}, CONCAT(YEAR(${created}), '가소', ${id}), ${q(cs.t)}, ${q(cs.c)}, ${q(cs.s)}, 'PUBLIC', 'SENTENCED', ${cs.pl}, ${cs.df}, NULL, NULL, ${voteDeadline}, 3, ${cs.up}, ${cs.dn}, 0, ${cs.up * 4 + 37}, NULL, 0, 0, ${sent}, ${created})`);
   addStatements(id, cs, `DATE_ADD(${created}, INTERVAL 3 HOUR)`);
   addArguments(id, cs, argAt);
   addVotes(id, cs, argAt, cs.v);
@@ -277,7 +277,7 @@ pending.forEach((cs) => {
   addParties(cs);
   const created = `DATE_SUB(NOW(), INTERVAL 30 HOUR)`;
   const argAt = `DATE_SUB(NOW(), INTERVAL 26 HOUR)`;
-  caseRows.push(`(${id}, CONCAT(YEAR(${created}), '가소', ${id}), ${q(cs.t)}, ${q(cs.c)}, ${q(cs.s)}, 'PRIVATE', '${cs.status}', ${cs.pl}, ${cs.df}, NULL, NULL, ${cs.deadline}, 3, ${cs.up}, ${cs.dn}, 0, ${cs.up * 3 + 11}, NULL, 0, 0, NULL, ${created})`);
+  caseRows.push(`(${id}, CONCAT(YEAR(${created}), '가소', ${id}), ${q(cs.t)}, ${q(cs.c)}, ${q(cs.s)}, 'PUBLIC', '${cs.status}', ${cs.pl}, ${cs.df}, NULL, NULL, ${cs.deadline}, 3, ${cs.up}, ${cs.dn}, 0, ${cs.up * 3 + 11}, NULL, 0, 0, NULL, ${created})`);
   addStatements(id, cs, `DATE_ADD(${created}, INTERVAL 2 HOUR)`);
   addArguments(id, cs, argAt);
   addVotes(id, cs, argAt, cs.v);
@@ -323,6 +323,7 @@ out.push(`INSERT INTO trial_case (case_id, case_no, title, category, summary, ty
   current_round, up_count, down_count, wilson_score, view_count, source_news_id, recess_count, blinded, sentenced_at, created_at) VALUES
   ${caseRows.join(',\n  ')};\n`);
 out.push(`INSERT INTO statement (statement_id, case_id, side, is_public_defender, confirmed, confirmed_at, instruction, instruction_used) VALUES\n  ${stmtRows.join(',\n  ')};\n`);
+out.push(`-- 배심원 투표가 있는 사건(1~19)과 변론 중인 20번은 양측이 공개에 동의한 사건입니다.\nUPDATE statement SET open_to_jury = 1 WHERE case_id BETWEEN 1 AND 20;\n`);
 out.push(`INSERT INTO statement_item (item_id, statement_id, item_type, slot, content, order_no) VALUES\n  ${itemRows.join(',\n  ')};\n`);
 out.push(`INSERT INTO argument (case_id, side, round, content, summary, instruction, created_at) VALUES\n  ${argRows.join(',\n  ')};\n`);
 out.push(`INSERT INTO jury_vote (vote_id, case_id, member_id, choice, opinion, like_count, dislike_count, wilson_score, created_at) VALUES\n  ${voteRows.join(',\n  ')};\n`);
