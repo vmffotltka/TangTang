@@ -18,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import com.ssafy.court.auth.AuthMember;
 import com.ssafy.court.auth.JwtProvider;
+import com.ssafy.court.auth.LoginGuard;
 import com.ssafy.court.common.ApiException;
 import com.ssafy.court.dao.CaseDao;
 import com.ssafy.court.dao.MemberDao;
@@ -121,7 +122,7 @@ class CaseAndMemberPolicyTest {
 	// ------------------------------------------------------------ 회원 탈퇴 (F1308)
 
 	private MemberService memberServiceWith(MemberDao memberDao, CaseDao cases) {
-		return new MemberService(memberDao, cases, mock(VoteDao.class), mock(JwtProvider.class));
+		return new MemberService(memberDao, cases, mock(VoteDao.class), mock(JwtProvider.class), new LoginGuard());
 	}
 
 	private Member activeMember(String rawPassword) {
@@ -131,6 +132,40 @@ class CaseAndMemberPolicyTest {
 		m.setNickname("원고");
 		m.setPassword(new BCryptPasswordEncoder().encode(rawPassword));
 		return m;
+	}
+
+	@Test
+	void 비밀번호를_5번_틀리면_맞는_비밀번호도_잠시_막는다() {
+		MemberDao memberDao = mock(MemberDao.class);
+		when(memberDao.findByEmail("a@b.c")).thenReturn(activeMember("pass1234"));
+		MemberService members = memberServiceWith(memberDao, caseDao);
+		for (int i = 0; i < 5; i++) {
+			assertEquals(401, assertThrows(ApiException.class, () -> members.login("a@b.c", "wrong")).getStatus());
+		}
+		assertEquals(429, assertThrows(ApiException.class, () -> members.login(" A@B.C ", "pass1234")).getStatus());
+		assertEquals(401, assertThrows(ApiException.class, () -> members.login("other@b.c", "wrong")).getStatus());
+	}
+
+	@Test
+	void 임시_비밀번호는_일반_회원에게만_발급하고_잠금을_푼다() {
+		MemberDao memberDao = mock(MemberDao.class);
+		Member m = activeMember("pass1234");
+		m.setRole("USER");
+		when(memberDao.findByEmail("a@b.c")).thenReturn(m);
+		when(memberDao.updatePassword(anyLong(), anyString())).thenAnswer(i -> {
+			m.setPassword(i.getArgument(1));
+			return 1;
+		});
+		MemberService members = memberServiceWith(memberDao, caseDao);
+		for (int i = 0; i < 5; i++) assertThrows(ApiException.class, () -> members.login("a@b.c", "wrong"));
+		String temp = members.issueTemporaryPassword("a@b.c");
+		assertEquals(12, temp.length());
+		org.junit.jupiter.api.Assertions.assertTrue(new BCryptPasswordEncoder().matches(temp, m.getPassword()));
+		m.setRole("ADMIN");
+		assertEquals(403, assertThrows(ApiException.class, () -> members.issueTemporaryPassword("a@b.c")).getStatus());
+		assertEquals(404, assertThrows(ApiException.class, () -> members.issueTemporaryPassword("no@b.c")).getStatus());
+		// 잠금이 풀려 다시 5번까지는 401
+		assertEquals(401, assertThrows(ApiException.class, () -> members.login("a@b.c", "wrong")).getStatus());
 	}
 
 	@Test

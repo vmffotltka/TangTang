@@ -39,9 +39,6 @@ public class MemberController {
 	public record LoginRequest(@NotBlank String email, @NotBlank String password) {
 	}
 
-	public record ResetRequest(@NotBlank String email, @NotBlank String nickname) {
-	}
-
 	public record UpdateRequest(@Size(min = 2, max = 12, message = "닉네임은 2~12자입니다.") String nickname,
 			@Size(max = 60, message = "한 줄 소개는 60자 이내입니다.") String bio, String currentPassword, String newPassword) {
 	}
@@ -67,11 +64,6 @@ public class MemberController {
 	public Map<String, Object> logout(@Login AuthMember me, @RequestHeader("Authorization") String authorization) {
 		jwtProvider.revoke(LoginArgumentResolver.bearer(authorization));
 		return Map.of("ok", true);
-	}
-
-	@PostMapping("/api/auth/password-reset")
-	public Map<String, Object> resetPassword(@Valid @RequestBody ResetRequest req) {
-		return Map.of("temporaryPassword", memberService.resetPassword(req.email(), req.nickname()));
 	}
 
 	@GetMapping("/api/members/me")

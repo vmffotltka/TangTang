@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -29,6 +30,11 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(DuplicateKeyException.class)
 	public ResponseEntity<Map<String, Object>> duplicate(DuplicateKeyException e) {
 		return ResponseEntity.status(409).body(Map.of("status", 409, "message", "이미 등록된 값입니다."));
+	}
+
+	@ExceptionHandler(NoResourceFoundException.class)
+	public ResponseEntity<Map<String, Object>> noSuchPath(NoResourceFoundException e) {
+		return ResponseEntity.status(404).body(Map.of("status", 404, "message", "없는 주소입니다."));
 	}
 
 	@ExceptionHandler(Exception.class)

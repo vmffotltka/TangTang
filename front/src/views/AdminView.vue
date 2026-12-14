@@ -121,6 +121,20 @@ async function handle(r, status) {
     error.value = e.message;
   }
 }
+const memberEmail = ref(""),
+  temporary = ref("");
+async function issuePassword() {
+  error.value = "";
+  temporary.value = "";
+  try {
+    const res = await http.post("/admin/members/temporary-password", {
+      email: memberEmail.value.trim(),
+    });
+    temporary.value = res.temporaryPassword;
+  } catch (e) {
+    error.value = e.message;
+  }
+}
 const candidate = (n) => {
   try {
     return JSON.parse(n.issueCandidate || "{}");
@@ -178,8 +192,33 @@ onMounted(load);
             >{{ reports.filter((r) => r.status === "PENDING").length }}</span
           >
         </button>
+        <button :class="{ active: tab === 'members' }" @click="tab = 'members'">
+          회원 비밀번호
+        </button>
       </div>
       <p v-if="msg" class="info-box" style="margin-bottom: 12px">{{ msg }}</p>
+
+      <section v-if="tab === 'members'" class="card">
+        <h2>임시 비밀번호 발급</h2>
+        <p class="muted">
+          본인이 맞는지 먼저 확인하세요. 발급하면 기존 비밀번호는 쓸 수
+          없습니다.
+        </p>
+        <form class="row issue" @submit.prevent="issuePassword">
+          <input
+            v-model="memberEmail"
+            class="input"
+            type="email"
+            aria-label="회원 이메일"
+            placeholder="회원 이메일"
+            required
+          /><AppButton type="submit">발급하기</AppButton>
+        </form>
+        <p v-if="temporary" class="info-box" role="status">
+          임시 비밀번호 <b>{{ temporary }}</b> · 로그인한 뒤 내 정보에서
+          바꾸도록 안내하세요.
+        </p>
+      </section>
 
       <!-- 대시보드 (F27) -->
       <section v-if="tab === 'dashboard' && dash" class="stack">
@@ -449,6 +488,13 @@ onMounted(load);
 </template>
 
 <style scoped>
+.issue {
+  margin: 16px 0;
+}
+.issue .input {
+  flex: 1;
+  min-width: 220px;
+}
 .num {
   font-family: var(--serif);
   font-size: 2rem;

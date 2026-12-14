@@ -69,6 +69,9 @@ async function submit() {
       <RouterLink :to="{ name: 'signup', query: route.query }"
         >회원가입</RouterLink
       >
+    </p>
+    <p class="auth-bottom">
+      비밀번호를 잊으셨다면 운영자에게 임시 비밀번호를 요청해 주세요.
     </p></AuthLayout
   >
 </template>

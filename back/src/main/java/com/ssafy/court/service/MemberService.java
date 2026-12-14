@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.court.auth.JwtProvider;
+import com.ssafy.court.auth.LoginGuard;
 import com.ssafy.court.common.ApiException;
 import com.ssafy.court.dao.CaseDao;
 import com.ssafy.court.dao.MemberDao;
@@ -26,11 +27,13 @@ public class MemberService {
 
 	private static final BCryptPasswordEncoder ENCODER = new BCryptPasswordEncoder();
 	private static final SecureRandom RANDOM = new SecureRandom();
+	private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
 	private final MemberDao memberDao;
 	private final CaseDao caseDao;
 	private final VoteDao voteDao;
 	private final JwtProvider jwtProvider;
+	private final LoginGuard loginGuard;
 
 	@Transactional
 	public Member signup(String email, String password, String nickname, String bio) {
@@ -46,10 +49,13 @@ public class MemberService {
 	}
 
 	public Map<String, Object> login(String email, String password) {
+		loginGuard.requireUnlocked(email);
 		Member m = memberDao.findByEmail(email.strip());
 		if (m == null || !m.isActive() || !ENCODER.matches(password, m.getPassword())) {
+			loginGuard.failed(email);
 			throw new ApiException(401, "이메일 또는 비밀번호가 올바르지 않습니다.");
 		}
+		loginGuard.succeeded(email);
 		return Map.of("accessToken", jwtProvider.issue(m.getMemberId(), m.getNickname(), m.getRole()), "member", m);
 	}
 
@@ -58,14 +64,20 @@ public class MemberService {
 		if (nickname.strip().startsWith("탈퇴회원")) throw ApiException.badRequest("쓸 수 없는 닉네임입니다.");
 	}
 
-	/** 비밀번호 찾기 - 메일 서버 없이 이메일 + 닉네임이 맞으면 임시 비밀번호를 발급합니다. */
+	/**
+	 * 비밀번호 찾기 - 관리자가 본인을 확인한 뒤 임시 비밀번호를 발급합니다 (관리자 API 에서만 부릅니다).
+	 * 닉네임은 랭킹 · 게시글에 공개돼 있어 이메일 + 닉네임으로는 본인 확인이 되지 않습니다.
+	 */
 	@Transactional
-	public String resetPassword(String email, String nickname) {
+	public String issueTemporaryPassword(String email) {
 		Member m = memberDao.findByEmail(email.strip());
-		if (m == null || !m.isActive() || !m.getNickname().equals(nickname.strip())) throw ApiException.notFound("일치하는 회원");
-		String temp = "tmp" + Integer.toString(100000 + RANDOM.nextInt(900000)) + "!";
+		if (m == null || !m.isActive()) throw ApiException.notFound("일치하는 회원");
+		if ("ADMIN".equals(m.getRole())) throw ApiException.forbidden("관리자 계정의 비밀번호는 발급할 수 없습니다.");
+		StringBuilder temp = new StringBuilder();
+		for (int i = 0; i < 12; i++) temp.append(PASSWORD_CHARS.charAt(RANDOM.nextInt(PASSWORD_CHARS.length())));
 		memberDao.updatePassword(m.getMemberId(), ENCODER.encode(temp));
-		return temp;
+		loginGuard.succeeded(email);
+		return temp.toString();
 	}
 
 	public Member get(long memberId) {

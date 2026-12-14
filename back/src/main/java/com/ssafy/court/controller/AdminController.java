@@ -22,7 +22,10 @@ import com.ssafy.court.dao.MemberDao;
 import com.ssafy.court.domain.Report;
 import com.ssafy.court.domain.TrialCase;
 import com.ssafy.court.service.CommunityService;
+import com.ssafy.court.service.MemberService;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 
 /** 관리자 (S14) - 대시보드 (F27), 신고 처리 (F26), 시연용 투표 즉시 마감 */
@@ -36,11 +39,15 @@ public class AdminController {
 	public record CloseVoteRequest(Integer minutes) {
 	}
 
+	public record TemporaryPasswordRequest(@NotBlank String email) {
+	}
+
 	private final CaseDao caseDao;
 	private final MemberDao memberDao;
 	private final LogDao logDao;
 	private final AiGateway ai;
 	private final CommunityService community;
+	private final MemberService members;
 
 	@GetMapping("/api/admin/dashboard")
 	public Map<String, Object> dashboard(@Login(admin = true) AuthMember admin) {
@@ -65,6 +72,12 @@ public class AdminController {
 	public Map<String, Object> handle(@PathVariable long id, @Login(admin = true) AuthMember admin, @RequestBody HandleRequest req) {
 		community.handleReport(id, req.status());
 		return Map.of("ok", true);
+	}
+
+	/** 비밀번호를 잊은 회원 - 본인을 확인한 관리자가 임시 비밀번호를 발급해 전달합니다. */
+	@PostMapping("/api/admin/members/temporary-password")
+	public Map<String, Object> temporaryPassword(@Login(admin = true) AuthMember admin, @Valid @RequestBody TemporaryPasswordRequest req) {
+		return Map.of("temporaryPassword", members.issueTemporaryPassword(req.email()));
 	}
 
 	/** 시연 때 투표 마감을 기다릴 수 없으므로 즉시(또는 n분 뒤) 마감 - 다음 판결 확정 Job 이 선고합니다. */
