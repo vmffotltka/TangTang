@@ -24,7 +24,7 @@
 | 공개 법정 | 최근 공개 사건을 진행·종료 모두 표시. 카드 배지는 **진행 중 / 재판 종료**로 단순화하고 완료된 판결 열람 지원 |
 | 기존 마스터 기능 | 사건 수정·관계 입력, 회원 소개·탈퇴 정책, 댓글 수정, 초대 링크 복구, Pinia 캐시, 법령 검색·근거 인용·판결 카드 저장 유지 |
 | 화면 기록 | README 기존 캡처 **18장 전부 교체**, 사건 수정·번호 입장·상담 전용·법령 검색 **4장 추가** |
-| 프런트 배포 | Vercel 프로덕션 공개, 내부 경로 새로고침 지원, REST·SSE API 주소 환경 설정. GitLab CI 설정은 준비되어 있으며 Runner·배포 변수 연결은 추후 진행 |
+| 프런트 배포 | Vercel 프로덕션 공개, 내부 경로 새로고침 지원, REST·SSE API 주소 환경 설정. GitLab CI 설정은 준비되어 있으며 Runner·배포 변수 연결은 추후 진행. 켜는 방법과 백엔드 배포 · 비용은 [CI/CD 와 배포](docs/DEPLOY.md) |
 
 검증: 백엔드 **71개**, 브라우저 **20개** 통과. 실제 API 시나리오와 별도 DB에서 캡처를 확인했습니다. [통합·검증 기록](docs/upgrade/master-integration.md) · [기능별 커밋](docs/upgrade/feature-commits.md) · [캡처 목록](docs/screenshots/capture-manifest.json)
 

@@ -1,0 +1,4 @@
+target
+# 로컬 키 파일이 이미지에 들어가지 않게 합니다
+src/main/resources/config.properties
+config

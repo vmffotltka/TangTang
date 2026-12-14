@@ -1,0 +1,50 @@
+# 서버 한 대에 백엔드 · MySQL · HTTPS 를 함께 띄웁니다.  사용법: docs/DEPLOY.md
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: court
+      MYSQL_USER: court
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env 에 DB_PASSWORD 를 넣으세요}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      TZ: Asia/Seoul
+    command: --character-set-server=utf8mb4 --default-time-zone=+09:00
+    volumes:
+      - db:/var/lib/mysql
+      # 처음 한 번만 실행됩니다. 데모 계정이 든 data.sql 은 공개 서버에 넣지 않습니다.
+      - ../back/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: mysqladmin ping -h 127.0.0.1 -ucourt -p"$$MYSQL_PASSWORD"
+      interval: 5s
+      retries: 30
+
+  back:
+    build: ../back
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/court?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USERNAME: court
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?.env 에 32자 이상의 JWT_SECRET 을 넣으세요}
+      CORS_ORIGINS: ${FRONT_ORIGIN:?.env 에 프런트 주소를 넣으세요}
+      SPRING_AI_MODEL_CHAT: openai
+      SPRING_AI_MODEL_EMBEDDING: openai
+      SPRING_AI_OPENAI_API_KEY: ${GMS_KEY:?.env 에 GMS_KEY 를 넣으세요}
+      SPRING_AI_OPENAI_BASE_URL: https://gms.ssafy.io/gmsapi/api.openai.com/v1
+      LAW_OC: ${LAW_OC:-}
+
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${API_DOMAIN:?.env 에 API 도메인을 넣으세요} --to back:8080
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy:/data
+
+volumes:
+  db:
+  caddy:
