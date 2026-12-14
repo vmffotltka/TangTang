@@ -35,14 +35,40 @@ docker compose up -d --build
 - DB 는 빈 상태로 시작합니다. 데모 계정이 든 `data.sql` 은 비밀번호가 공개되어 있으니 공개 서버에 넣지 않습니다.
 - GMS 와 국가법령정보 API 를 그 서버 IP 에서 호출할 수 있는지 먼저 확인합니다.
 
-## 비용 (2026-12 조사)
+## 서버 없이 최소 비용으로 (2026-12 조사)
 
-| 방법 | 비용 | 주의 |
-| --- | --- | --- |
-| SSAFY 에서 받은 서버가 있으면 그 서버 | 0원 | 가장 간단합니다. 지급 여부와 기간을 먼저 확인하세요 |
-| [Oracle Cloud Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) | 0원 | [2026년에 무료 한도가 줄었고](https://infoq.com/news/2026/07/oracle-cloud-free-tier-limits/) 자리가 없어 생성이 안 될 때가 많으며, 오래 쉬는 서버는 회수될 수 있습니다 |
-| [Render 무료](https://render.com/articles/platforms-with-a-real-free-tier-for-developers-in-2026) | 0원 | 약 15분 쉬면 잠들고 MySQL 이 없습니다. 상시 서비스에는 맞지 않습니다 |
-| 발표 때만 내 PC + [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) | 0원 | 시험용이고 SSE 를 지원하지 않아 AI 상담의 실시간 답변이 안 됩니다 |
+화면은 지금처럼 Vercel 에 두고, 백엔드와 DB 를 어디에서 돌릴지만 정하면 됩니다.
+
+| 상황 | 방법 | 비용 | 알아둘 점 |
+| --- | --- | --- | --- |
+| **시연 · 발표할 때만** (추천) | 내 PC + [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) | 0원 | PC 가 켜져 있는 동안만 열립니다. 주소가 고정되고 HTTPS 가 자동입니다. 베타 기능이고 속도 제한이 있습니다 |
+| **약 3개월 계속 켜 두기** | [Google Cloud 체험](https://docs.cloud.google.com/free/docs/free-cloud-features) + `deploy/compose.yml` | $300 크레딧 안에서 0원 | 90일입니다. 카드 등록이 필요하지만 직접 유료로 바꾸지 않으면 청구되지 않습니다. 끝나면 서버가 꺼지고 30일 뒤 삭제됩니다 |
+| **기간 제한 없이 켜 두기** | [Oracle Cloud Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) + `deploy/compose.yml` | 0원 | 2 OCPU · 12GB 로 충분합니다. 자리가 없어 서버 생성이 안 될 수 있고, 7일 동안 거의 쓰지 않으면 회수될 수 있습니다 |
+
+맞지 않았던 방법:
+
+- [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/): SSE 를 지원하지 않아 AI 상담의 실시간 답변이 안 되고, 켤 때마다 주소가 바뀝니다.
+- Cloud Run 처럼 요청이 없으면 꺼지는 서비스: 변론은 요청이 끝난 뒤에도 뒤에서 만들어지므로 [최소 한 대를 계속 켜 두어야](https://docs.cloud.google.com/run/docs/about-instance-autoscaling) 해서 무료 한도를 넘습니다.
+- [Aiven 무료 MySQL](https://aiven.io/docs/products/mysql/concepts/mysql-free-tier): 2026-12-21 에 종료됩니다.
+
+### 내 PC 로 시연하기
+
+아직 실제로 연결해 보지 않은 절차입니다. 발표 전에 한 번 끝까지 해 보세요.
+
+1. [Tailscale](https://tailscale.com/download) 을 설치하고 로그인합니다. (무료, 비상업용)
+2. 시연용 설정으로 백엔드를 켭니다. 주소가 인터넷에 공개되므로 **아래 두 값은 꼭 지정합니다.** `JWT_SECRET` 을 빼면 저장소에 공개된 개발용 기본값이 쓰여 누구나 관리자인 척할 수 있습니다.
+
+   ```powershell
+   $env:JWT_SECRET = "32자 이상의 임의 문자열"
+   $env:CORS_ORIGINS = "https://tangtang-court.vercel.app"
+   java -jar target/court.jar
+   ```
+
+3. 다른 창에서 `tailscale funnel 8080` 을 실행하면 `https://<PC이름>.<tailnet>.ts.net` 주소가 나옵니다.
+4. Vercel 환경 변수 `VITE_API_BASE_URL` 에 `https://<그 주소>/api` 를 넣고 한 번 다시 배포합니다. 주소가 고정이라 다음부터는 2 · 3 번만 하면 됩니다.
+5. 시연이 끝나면 3 번 창을 닫습니다.
+
+데모 계정의 비밀번호는 저장소에 공개되어 있습니다. 공개하기 전에 관리자 계정 비밀번호를 바꾸거나 빈 DB 를 쓰세요.
 
 ## 동시에 여러 재판
 
