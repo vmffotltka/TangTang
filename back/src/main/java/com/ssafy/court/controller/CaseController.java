@@ -179,6 +179,7 @@ public class CaseController {
 		TrialCase c = recordService.requireCase(id);
 		if (!c.isParty(me.memberId()) && !me.isAdmin()) throw ApiException.forbidden("사건 당사자만 진행할 수 있습니다.");
 		if (!"ARGUING".equals(c.getStatus())) throw ApiException.conflict("변론 공방 중인 사건이 아닙니다.");
+		if (debateService.isRunning(id)) return Map.of("ok", true, "round", c.getCurrentRound(), "preparing", true);
 		debateService.advanceAsync(id);
 		return Map.of("ok", true, "round", c.getCurrentRound() + 1);
 	}

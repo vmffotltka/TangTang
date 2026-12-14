@@ -43,6 +43,10 @@ public class TrialRecordService {
 	public TrialCase lockPreparingCase(long caseId) {
 		TrialCase c = caseDao.lockById(caseId);
 		if (c == null) throw ApiException.notFound("사건");
+		return requirePreparing(c);
+	}
+
+	public TrialCase requirePreparing(TrialCase c) {
 		if (!List.of("FILED", "CONSULTING").contains(c.getStatus())) throw ApiException.conflict("상담·진술서 준비 단계가 끝난 재판입니다.");
 		return c;
 	}

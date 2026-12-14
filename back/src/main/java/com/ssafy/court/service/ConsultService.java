@@ -40,7 +40,7 @@ public class ConsultService {
 	private final TransactionTemplate transactions;
 
 	public ConsultService(CaseDao caseDao, ConsultDao consultDao, StatementDao statementDao, ConsultAgent consultAgent,
-			FactSlotService factSlotService, TrialRecordService recordService, @Qualifier("taskExecutor") Executor executor, TransactionTemplate transactions) {
+			FactSlotService factSlotService, TrialRecordService recordService, @Qualifier("consultExecutor") Executor executor, TransactionTemplate transactions) {
 		this.caseDao = caseDao;
 		this.consultDao = consultDao;
 		this.statementDao = statementDao;

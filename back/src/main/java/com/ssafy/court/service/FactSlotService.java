@@ -60,7 +60,7 @@ public class FactSlotService {
 		if (content == null || content.isBlank()) return "내용이 비어 있습니다.";
 		Statement s = ensureStatement(caseId, side);
 		if (s.isConfirmed()) return "이미 확정된 진술서라 수정할 수 없습니다.";
-		statementDao.deleteSlot(s.getStatementId(), key);
+		if (filledSlots(caseId, side).containsKey(key)) statementDao.deleteSlot(s.getStatementId(), key); // 빈 구간 잠금(교착) 방지
 		StatementItem item = StatementItem.of("WANT".equals(key) ? "CLAIM" : "FACT", key, cut(TextSafety.mask(content.strip()), 480));
 		item.setStatementId(s.getStatementId());
 		item.setOrderNo(List.copyOf(SLOTS.keySet()).indexOf(key));

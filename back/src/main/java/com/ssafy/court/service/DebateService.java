@@ -1,6 +1,9 @@
 package com.ssafy.court.service;
 
 import java.time.LocalDateTime;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
@@ -36,6 +39,8 @@ public class DebateService {
 	private final ArgumentDao argumentDao;
 	private final LawyerAgent lawyerAgent;
 	private final TransactionTemplate transactions;
+	/** 지금 이 서버가 변론을 만들고 있는 사건 - 버튼을 연달아 누르거나 배치와 겹쳐도 한 번만 진행합니다. */
+	private final Set<Long> running = ConcurrentHashMap.newKeySet();
 
 	@Value("${court.trial.vote-hours:24}")
 	private int voteHours;
@@ -58,14 +63,37 @@ public class DebateService {
 		}
 	}
 
-	/** 다음 라운드 하나를 진행합니다. 다른 실행이 먼저 선점했으면 false. */
+	/** 이 사건의 변론을 지금 만들고 있는지 */
+	public boolean isRunning(long caseId) {
+		return running.contains(caseId);
+	}
+
+	/** 다음 라운드 하나를 진행합니다. 이미 만들고 있거나 다른 실행이 먼저 선점했으면 false. */
 	public boolean advance(long caseId) {
+		if (!running.add(caseId)) return false;
+		try {
+			return advanceOnce(caseId);
+		} finally {
+			running.remove(caseId);
+		}
+	}
+
+	private boolean advanceOnce(long caseId) {
 		TrialCase c = caseDao.findById(caseId);
-		if (c == null || !"ARGUING".equals(c.getStatus()) || c.getCurrentRound() >= 3) return false;
-		int round = c.getCurrentRound() + 1;
-		if (caseDao.claimRound(caseId, round - 1, round) == 0) return false;
+		if (c == null || !"ARGUING".equals(c.getStatus())) return false;
+		Set<String> done = argumentDao.findByCase(caseId).stream().filter(a -> a.getRound() == c.getCurrentRound())
+				.map(Argument::getSide).collect(Collectors.toSet());
+		// 양측 변론이 다 있어야 다음 라운드로 갑니다. 하나라도 비었으면(생성 중 서버가 꺼진 경우) 같은 라운드의 빈 쪽부터 채웁니다.
+		boolean resume = c.getCurrentRound() > 0 && done.size() < 2;
+		int round = resume ? c.getCurrentRound() : c.getCurrentRound() + 1;
+		if (round > 3) { // 최종변론까지 끝났는데 심리로 못 넘어간 사건 (마지막 저장 직후 서버가 꺼진 경우)
+			openDeliberation(c);
+			return true;
+		}
+		if (!resume && caseDao.claimRound(caseId, round - 1, round) == 0) return false;
 		try {
 			for (String side : new String[] { "P", "D" }) {
+				if (resume && done.contains(side)) continue;
 				Statement s = statementDao.find(caseId, side);
 				String instruction = null;
 				if (s != null && s.getInstruction() != null && !s.isInstructionUsed()) {
@@ -89,14 +117,16 @@ public class DebateService {
 				if (!Boolean.TRUE.equals(saved)) return false;
 			}
 		} catch (RuntimeException e) {
-			caseDao.claimRound(caseId, round, round - 1); // 되돌려 다음 실행에서 재시도
+			log.warn("[변론] 사건 {} {}라운드가 중간에 멈춤 - 다음 실행에서 빈 쪽부터 이어서 만듭니다.", c.getCaseNo(), round);
 			throw e;
 		}
-		if (round == 3) {
-			caseDao.startDeliberation(caseId, LocalDateTime.now().plusHours(voteHours));
-			log.info("[변론] 사건 {} 변론 종결 → 배심원 심리", c.getCaseNo());
-		}
+		if (round == 3) openDeliberation(c);
 		return true;
+	}
+
+	private void openDeliberation(TrialCase c) {
+		caseDao.startDeliberation(c.getCaseId(), LocalDateTime.now().plusHours(voteHours));
+		log.info("[변론] 사건 {} 변론 종결 → 배심원 심리", c.getCaseNo());
 	}
 
 	/** 보충 지시 (F11) - 라운드 사이에 당사자가 1회 */

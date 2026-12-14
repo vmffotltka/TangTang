@@ -151,10 +151,10 @@ public interface CaseDao {
 			ORDER BY c.case_id""")
 	List<TrialCase> findDefenderTargets(LocalDateTime now);
 
-	/** 다음 라운드를 진행할 변론 중 사건: 마지막 변론(없으면 접수 시각)이 interval 이전. 1라운드 생성에 실패한 사건(0라운드)도 다시 시도합니다. */
+	/** 다음 라운드를 진행할 변론 중 사건: 마지막 변론(없으면 접수 시각)이 interval 이전. 생성하다 멈춘 사건(0라운드, 한쪽만 있는 라운드)도 다시 시도합니다. */
 	@Select("""
 			SELECT c.* FROM trial_case c
-			WHERE c.status = 'ARGUING' AND c.current_round BETWEEN 0 AND 2
+			WHERE c.status = 'ARGUING' AND c.current_round BETWEEN 0 AND 3
 			  AND COALESCE((SELECT MAX(a.created_at) FROM argument a WHERE a.case_id = c.case_id), c.created_at) < #{before}
 			ORDER BY c.case_id""")
 	List<TrialCase> findStaleDebates(LocalDateTime before);
