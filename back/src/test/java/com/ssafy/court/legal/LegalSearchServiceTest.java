@@ -35,6 +35,14 @@ class LegalSearchServiceTest {
 	}
 
 	@Test
+	void chipsOnlyForArticlesThatExistInTheIndex() {
+		var laws = service().mentionedIn("참고로 민법 제609조와 공동주택관리법 제20조 제2항, 민법 제9999조가 있어요. 민법 제609조는 다시.");
+		assertThat(laws).extracting(m -> m.get("ref")).containsExactly("민법 제609조", "공동주택관리법 제20조");
+		assertThat(laws.get(0)).containsEntry("url", "https://www.law.go.kr/").containsKey("plain");
+		assertThat(service().mentionedIn("법 얘기는 없어요")).isEmpty();
+	}
+
+	@Test
 	void fallsBackToKeywordSearchWhenEmbeddingIsOff() {
 		LegalSearchService.Result r = service().search("층간소음 때문에 잠을 못 자요", 5, LegalSearchService.Mode.HYBRID);
 		assertThat(r.mode()).startsWith("SPARSE");

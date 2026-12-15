@@ -197,6 +197,25 @@ test("lawyer chat respects IME, renders SSE and creates a statement", async ({
     state.items[0].content,
   );
 });
+test("chat keeps the cursor in the box while the lawyer answers and shows the law it mentioned", async ({
+  page,
+}) => {
+  await authenticate(page);
+  await installApi(page);
+  await page.goto("/cases/201/consult");
+  const input = page.getByRole("textbox", { name: "상담 메시지" });
+  await input.fill("일주일 전에 룸메가 우산을 빌려 갔어요.");
+  await input.press("Enter");
+  await expect(
+    page.getByText("확인했습니다. 당시 합의한 내용을 함께 정리해볼게요."),
+  ).toBeVisible();
+  await expect(input).toBeFocused();
+  await page.keyboard.type("세 번이나 달라고 했어요.");
+  await expect(input).toHaveValue("세 번이나 달라고 했어요.");
+  const laws = page.getByRole("list", { name: "이 답의 근거 법령" });
+  await expect(laws).toContainText("민법 제613조");
+  await expect(laws).toContainText("빌려 쓴 물건 그대로 돌려주기");
+});
 test("statement confirm is reviewable, saves edits and enters courtroom", async ({
   page,
 }) => {

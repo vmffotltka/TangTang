@@ -22,6 +22,7 @@ import com.ssafy.court.dao.StatementDao;
 import com.ssafy.court.domain.ConsultMessage;
 import com.ssafy.court.domain.Statement;
 import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.legal.LegalSearchService;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -38,9 +39,12 @@ public class ConsultService {
 	private final TrialRecordService recordService;
 	private final Executor executor;
 	private final TransactionTemplate transactions;
+	private final LegalSearchService legalSearch;
 
 	public ConsultService(CaseDao caseDao, ConsultDao consultDao, StatementDao statementDao, ConsultAgent consultAgent,
-			FactSlotService factSlotService, TrialRecordService recordService, @Qualifier("consultExecutor") Executor executor, TransactionTemplate transactions) {
+			FactSlotService factSlotService, TrialRecordService recordService, @Qualifier("consultExecutor") Executor executor, TransactionTemplate transactions,
+			LegalSearchService legalSearch) {
+		this.legalSearch = legalSearch;
 		this.caseDao = caseDao;
 		this.consultDao = consultDao;
 		this.statementDao = statementDao;
@@ -57,7 +61,9 @@ public class ConsultService {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("case", c);
 		m.put("side", side);
-		m.put("messages", consultDao.findBySide(caseId, side));
+		List<ConsultMessage> messages = consultDao.findBySide(caseId, side);
+		messages.stream().filter(msg -> "AI".equals(msg.getRole())).forEach(msg -> msg.setLaws(legalSearch.mentionedIn(msg.getContent())));
+		m.put("messages", messages);
 		m.put("checklist", c.isConsultationOnly() ? List.of() : checklist(caseId, side));
 		Statement s = statementDao.find(caseId, side);
 		m.put("confirmed", s != null && s.isConfirmed());
@@ -104,7 +110,8 @@ public class ConsultService {
 				emitter.complete();
 				return;
 			}
-			sendEvent(emitter, "done", Map.of("checklist", c.isConsultationOnly() ? List.of() : checklist(caseId, side)));
+			sendEvent(emitter, "done", Map.of("checklist", c.isConsultationOnly() ? List.of() : checklist(caseId, side),
+					"laws", legalSearch.mentionedIn(full.toString())));
 			emitter.complete();
 		});
 		return emitter;
@@ -112,6 +119,8 @@ public class ConsultService {
 
 	private List<Map<String, Object>> checklist(long caseId, String side) {
 		Map<String, String> filled = factSlotService.filledSlots(caseId, side);
+		String relation = factSlotService.knownRelation(caseId);
+		if (relation != null) filled.putIfAbsent("WHO", relation + " (접수 때 적은 관계)");
 		return FactSlotService.SLOTS.entrySet().stream().map(e -> {
 			Map<String, Object> m = new LinkedHashMap<>();
 			m.put("slot", e.getKey());

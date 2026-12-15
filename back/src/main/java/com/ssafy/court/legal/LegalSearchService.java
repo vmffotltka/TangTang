@@ -197,6 +197,33 @@ public class LegalSearchService {
 		return m;
 	}
 
+	/**
+	 * 글 속에 나온 "민법 제613조" 같은 인용 중 색인에 실제로 있는 조문만 - 상담 말풍선 아래 근거 칩.
+	 * 없는 조문(모델이 지어낸 번호)은 칩을 붙이지 않습니다.
+	 */
+	public List<Map<String, Object>> mentionedIn(String text) {
+		if (text == null || text.isBlank()) return List.of();
+		Index idx = index;
+		Map<String, LegalDoc> byKey = new LinkedHashMap<>();
+		idx.docs().values().forEach(d -> byKey.putIfAbsent(LegalCitations.keyOfRef(d.getRef()), d));
+		Set<String> names = new TreeSet<>();
+		idx.docs().values().forEach(d -> names.add(d.getLawName()));
+		Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+		for (LegalCitations.Citation c : LegalCitations.extract(text, names)) {
+			LegalDoc d = byKey.get(c.key());
+			if (d == null || out.containsKey(c.key())) continue;
+			Map<String, Object> m = new LinkedHashMap<>();
+			String ref = c.law() + " 제" + c.article() + "조";
+			m.put("ref", ref);
+			m.put("title", d.getTitle());
+			String chapter = CivilCodeChapters.of(ref);
+			if (chapter != null) m.put("plain", chapter);
+			m.put("url", d.getUrl());
+			out.put(c.key(), m);
+		}
+		return List.copyOf(out.values());
+	}
+
 	/** 색인에 있는 법령 이름 (인용 검증용) */
 	public Set<String> lawNames() {
 		Set<String> names = new TreeSet<>();

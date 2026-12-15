@@ -415,7 +415,17 @@ export async function installApi(page, overrides = {}) {
             contentType: "text/event-stream",
             body:
               "event:token\ndata:확인했습니다.\n\nevent:token\ndata: 당시 합의한 내용을 함께 정리해볼게요.\n\nevent:done\ndata:" +
-              JSON.stringify({ checklist: state.checklist }) +
+              JSON.stringify({
+                checklist: state.checklist,
+                laws: [
+                  {
+                    ref: "민법 제613조",
+                    title: "차용물의 반환시기",
+                    plain: "사용대차 - 빌려 쓴 물건 그대로 돌려주기",
+                    url: "https://www.law.go.kr/법령/민법/제613조",
+                  },
+                ],
+              }) +
               "\n\n",
           });
         }

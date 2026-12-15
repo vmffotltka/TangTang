@@ -22,7 +22,30 @@ const loading = ref(true),
   streaming = ref(false),
   drafting = ref(false),
   error = ref(""),
-  box = ref(null);
+  box = ref(null),
+  composer = ref(null);
+/** 답을 기다리는 동안에도 입력창을 잠그지 않아, 다시 클릭하지 않고 바로 이어서 쓸 수 있습니다. */
+function focusComposer(force = false) {
+  nextTick(() => {
+    const el = composer.value;
+    if (!el) return;
+    const active = document.activeElement;
+    if (force || !active || active === document.body || active === el)
+      el.focus({ preventScroll: true });
+  });
+}
+function useStarter(text) {
+  input.value = text;
+  focusComposer(true);
+}
+const safeUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+};
 let controller = null;
 const lawQuery = computed(() =>
   [
@@ -62,9 +85,11 @@ async function load() {
     messages.value = data.value.messages.map((m) => ({
       role: m.role,
       content: m.content,
+      laws: m.laws || [],
     }));
     checklist.value = data.value.checklist;
     scroll();
+    if (window.matchMedia?.("(pointer: fine)").matches) focusComposer();
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -109,8 +134,10 @@ async function send() {
           if (event === "done") {
             completed = true;
             try {
-              checklist.value =
-                JSON.parse(payload).checklist || checklist.value;
+              const done = JSON.parse(payload);
+              checklist.value = done.checklist || checklist.value;
+              live.laws = done.laws || [];
+              scroll();
             } catch {}
           }
           if (event === "error")
@@ -131,6 +158,7 @@ async function send() {
   } finally {
     live.typing = false;
     streaming.value = false;
+    focusComposer();
   }
 }
 async function draft() {
@@ -198,7 +226,7 @@ onBeforeUnmount(() => controller?.abort());
                     v-for="starter in starters"
                     :key="starter"
                     class="chip"
-                    @click="input = starter"
+                    @click="useStarter(starter)"
                   >
                     {{ starter }}
                   </button>
@@ -230,6 +258,22 @@ onBeforeUnmount(() => controller?.abort());
                     {{ m.content
                     }}<span v-if="m.typing" class="typing-cursor">▍</span>
                   </p>
+                  <ul
+                    v-if="m.laws?.length && !m.typing"
+                    class="law-chips"
+                    aria-label="이 답의 근거 법령"
+                  >
+                    <li v-for="l in m.laws" :key="l.ref">
+                      <AppIcon name="document" :size="13" /><a
+                        v-if="safeUrl(l.url)"
+                        :href="safeUrl(l.url)"
+                        target="_blank"
+                        rel="noopener"
+                        >{{ l.ref }}</a
+                      ><b v-else>{{ l.ref }}</b>
+                      <span>{{ l.plain || l.title }}</span>
+                    </li>
+                  </ul>
                   <span v-if="m.incomplete" class="incomplete-label"
                     >답변이 완료되지 않았습니다.</span
                   >
@@ -244,18 +288,20 @@ onBeforeUnmount(() => controller?.abort());
             </p>
             <form v-if="open" class="chat-composer" @submit.prevent="send">
               <textarea
+                ref="composer"
                 v-model="input"
                 rows="1"
                 maxlength="1000"
                 aria-label="상담 메시지"
-                placeholder="변호사에게 말하기…"
-                :disabled="streaming"
+                :placeholder="
+                  streaming ? '변호사가 답하는 중이에요…' : '변호사에게 말하기…'
+                "
                 @keydown.enter.exact="handleEnter"
               /><AppButton
                 type="submit"
                 icon="send"
                 :loading="streaming"
-                :disabled="!input.trim()"
+                :disabled="!input.trim() || streaming"
                 aria-label="메시지 보내기"
               />
             </form>
@@ -433,6 +479,31 @@ onBeforeUnmount(() => controller?.abort());
   border-radius: 20px 20px 5px;
   background: var(--brown);
   color: #fff;
+}
+.law-chips {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0 4px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.law-chips li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+.law-chips .app-icon,
+.law-chips svg {
+  color: var(--gold);
+}
+.law-chips a,
+.law-chips b {
+  color: var(--ink-2);
+  font-weight: 700;
 }
 .incomplete-label {
   font-size: 0.85rem;

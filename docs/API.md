@@ -61,8 +61,8 @@
 
 | 메서드 | 경로 | 인증 | 요청 | 설명 | 요구사항 |
 |---|---|---|---|---|---|
-| POST | `/api/cases/{id}/consult` | O (당사자) | `message`\*(1000자) | **AI 변호사 상담 (SSE)**. `token` 이벤트로 답변 글자를 흘려 보내고, 마지막 `done` 이벤트에 갱신된 사실 체크리스트(`{ checklist }`)를 담아 끝냄 | **F1310** / F07 |
-| GET | `/api/cases/{id}/consult` | O (당사자) | - | 내 상담 기록과 사실 체크리스트 | F07 |
+| POST | `/api/cases/{id}/consult` | O (당사자) | `message`\*(1000자) | **AI 변호사 상담 (SSE)**. `token` 이벤트로 답변 글자를 흘려 보내고, 마지막 `done` 이벤트에 갱신된 사실 체크리스트와 답에 나온 조문(`{ checklist, laws[] }`)을 담아 끝냄 | **F1310** / F07 |
+| GET | `/api/cases/{id}/consult` | O (당사자) | - | 내 상담 기록(변호사 답마다 `laws[]` 근거 칩)과 사실 체크리스트 | F07 |
 | GET | `/api/cases/{id}/statement` | O (당사자) | - | 내 진술서 | F08 |
 | POST | `/api/cases/{id}/statement` | O (당사자) | - | 상담 내용으로 AI 진술서 초안 생성 (사실 · 주장 · 증거) | F1314 / F08 |
 | PUT | `/api/cases/{id}/statement` | O (당사자) | `items[]` (`itemType`, `content`) | 진술서 항목 수정 | F1303 / F08 |

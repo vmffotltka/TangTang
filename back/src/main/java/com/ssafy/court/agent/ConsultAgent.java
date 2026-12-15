@@ -52,11 +52,17 @@ public class ConsultAgent {
 	@org.springframework.beans.factory.annotation.Value("${court.ai.lawyer-model:}")
 	private String writerModel = "";
 
+	/** 상담 대화 모델 - 한 메시지에 담긴 여러 사실을 한 번에 알아듣는지가 체감을 좌우합니다. 비우면 기본 모델. */
+	@org.springframework.beans.factory.annotation.Value("${court.ai.consult-model:}")
+	private String consultModel = "";
+
 	public Flux<String> stream(TrialCase c, String side, List<ConsultMessage> history, String userMessage) {
 		if (c.isConsultationOnly()) return standalone(c, history, userMessage);
 		List<String> missing = factSlotService.missingSlots(c.getCaseId(), side);
+		String relation = factSlotService.knownRelation(c.getCaseId());
 		String instructions = prompts.render("consult", Map.of("side", TrialRecordService.sideLabel(side),
-				"missing", missing.isEmpty() ? "없음 (모두 채워짐)" : missing.stream().map(FactSlotService.SLOTS::get).collect(Collectors.joining(", "))));
+				"missing", missing.isEmpty() ? "없음 (모두 채워짐)" : missing.stream().map(FactSlotService.SLOTS::get).collect(Collectors.joining(", ")),
+				"known", relation == null ? "" : "\n- 상대와의 관계: " + relation + " (사건 접수 때 적은 것. 이미 아는 사실이니 다시 묻지 마세요)"));
 		String system = instructions + legalContext(c, userMessage);
 		String user = "사건: " + JsonUtil.write(recordService.caseSummaryFor(c.getCaseId(), side))
 				+ "\n\n지금까지의 상담 기록:\n" + transcript(history) + "\n\n의뢰인의 새 메시지: " + userMessage;
@@ -64,7 +70,7 @@ public class ConsultAgent {
 			return ai.stream("CONSULT", c.getCaseId(), client -> client.prompt().system(system).user(user)
 					.toolCallbacks(ToolCallbacks.from(consultTools))
 					.toolContext(AiGateway.context(c.getCaseId(), side))
-					.options(AiGateway.options(0.5, 400)).stream().content());
+					.options(AiGateway.options(consultModel, 0.5, 400)).stream().content());
 		} catch (AiException e) {
 			log.info("[상담] 규칙 기반 상담으로 대체: {}", e.getMessage());
 			return Flux.just(fallbackReply(c, side, history, userMessage));
@@ -121,6 +127,7 @@ public class ConsultAgent {
 					.options(AiGateway.options(writerModel, 0.2, 700)).call().content());
 			List<StatementItem> items = parseItems(answer);
 			if (c.getRelation() != null) items.forEach(it -> it.setContent(relationToOther(it.getContent(), c.getRelation())));
+			items.removeIf(it -> saysNothing(it.getContent()));
 			if (!items.isEmpty()) return items;
 		} catch (AiException | IllegalArgumentException e) {
 			log.info("[진술서] 규칙 기반으로 대체: {}", e.getMessage());
@@ -150,6 +157,13 @@ public class ConsultAgent {
 			}
 		}
 		return out.append(content.substring(from)).toString();
+	}
+
+	/** 관계 호칭을 지운 뒤 "상대방은 본인의 상대방이다"처럼 아무 사실도 남지 않은 항목 */
+	static boolean saysNothing(String content) {
+		if (content == null) return true;
+		String rest = content.replaceAll("상대방|본인|의뢰인|이다|입니다|이에요|예요|관계|사이|저|나|[은는이가의과와랑]|[\\s.,!]", "");
+		return rest.isEmpty();
 	}
 
 	private static final Map<Character, String> PARTICLES = Map.of('가', "이", '는', "은", '를', "을", '와', "과", '로', "으로", '랑', "이랑");
