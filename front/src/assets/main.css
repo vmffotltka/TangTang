@@ -352,13 +352,36 @@ summary {
 .btn:is(.primary, .seal):hover {
   background: #2c5a49;
 }
+/* 법정 저울 · 명패와 같은 황동 */
 .btn.gold {
-  --edge: #a58a59;
-  background: #ecd6ac;
-  color: #1b3328;
+  --edge: #7a5523;
+  --brass-shine: inset 0 1px 0 #fffbeacc, inset 0 -1px 0 #8a5f2a66,
+    inset 0 0 0 1px #a77b3c80;
+  background: linear-gradient(
+    #fbefcd,
+    #e8cb8c 46%,
+    #d2a95f 54%,
+    #e3c27f
+  );
+  color: #2e1c0b;
+  text-shadow: 0 1px 0 #fff7;
+  box-shadow:
+    var(--brass-shine),
+    0 4px 0 var(--edge),
+    0 10px 20px #0000004d;
 }
 .btn.gold:hover {
-  background: #f5e3c0;
+  background: linear-gradient(
+    #fff6dc,
+    #f0d699 46%,
+    #ddb46b 54%,
+    #ebcb8a
+  );
+}
+.btn.gold:active:not(:disabled) {
+  box-shadow:
+    var(--brass-shine),
+    0 0 0 var(--edge);
 }
 .button-trailing.is-arrow {
   transition: transform var(--mid) var(--ease);
@@ -374,14 +397,26 @@ summary {
 .btn.ghost:hover {
   background: var(--paper-2);
 }
+/* 어두운 법정 위 - 짙은 초록 바탕에 황동 실선 */
 .btn.on-dark {
-  --edge: #0a1d16;
-  background: #2b5445;
-  color: #fff;
-  box-shadow: 0 4px 0 var(--edge);
+  --edge: #07150f;
+  background: linear-gradient(#24483a, #16332a);
+  color: #f6e8c6;
+  box-shadow:
+    inset 0 0 0 1px #d7b36f99,
+    inset 0 1px 0 #ffffff26,
+    0 4px 0 var(--edge),
+    0 10px 20px #0000004d;
 }
 .btn.on-dark:hover {
-  background: #356553;
+  background: linear-gradient(#2c5546, #1b3d31);
+  color: #fff4d8;
+}
+.btn.on-dark:active:not(:disabled) {
+  translate: 0 4px;
+  box-shadow:
+    inset 0 0 0 1px #d7b36f99,
+    0 0 0 var(--edge);
 }
 .btn.sm {
   min-height: 38px;

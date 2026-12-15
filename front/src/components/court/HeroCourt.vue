@@ -37,12 +37,18 @@ onBeforeUnmount(() => clearInterval(timer));
   <div class="hero-court" :data-who="who" aria-hidden="true">
     <div class="seat judge">
       <CourtCharacter role="J" :talking="who === 'J'" />
-      <div class="bench"><GavelMark ref="gavel" /></div>
+      <div class="bench">
+        <i v-for="n in 3" :key="n" class="panel" /><GavelMark ref="gavel" />
+      </div>
     </div>
     <AnimatedScales :lean="lean" class="court-scales" />
     <div v-for="side in ['P', 'D']" :key="side" :class="['seat', side]">
       <CourtCharacter :role="side" :talking="who === side" pose="point" />
-      <div class="podium">{{ side === "P" ? "원고" : "피고" }}</div>
+      <div class="podium">
+        <span class="panel"
+          ><b class="plate">{{ side === "P" ? "원고" : "피고" }}</b></span
+        >
+      </div>
     </div>
     <p :key="step" class="speech">{{ LINES[step][1] }}</p>
   </div>
@@ -79,17 +85,56 @@ onBeforeUnmount(() => clearInterval(timer));
   left: 50%;
   translate: -50%;
 }
+/* 법정 사진과 같은 짙은 호두나무 + 저울과 같은 황동 테두리 */
 .bench,
 .podium {
-  background: #23493b;
-  border-top: 6px solid var(--gold-2);
-  border-radius: 8px 8px 0 0;
+  position: relative;
+  display: flex;
+  gap: 7%;
+  border-radius: 4px 4px 0 0;
+  background:
+    linear-gradient(90deg, #0000004d, transparent 10% 90%, #0000004d),
+    repeating-linear-gradient(
+      90deg,
+      #ffffff06 0 3px,
+      transparent 3px 11px,
+      #0000000f 11px 12px
+    ),
+    linear-gradient(#6b3b22, #4b2816 55%, #361c10);
+  box-shadow:
+    inset 0 -10px 18px #0000004d,
+    0 -1px 0 #00000040;
+}
+/* 위쪽 황동 몰딩 */
+.bench::before,
+.podium::before {
+  content: "";
+  position: absolute;
+  left: -2.5%;
+  right: -2.5%;
+  bottom: 100%;
+  height: 9px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(#fbeec8, #dcb878 40%, #a77b3c 75%, #74511f);
+  box-shadow: 0 3px 4px #00000073;
+}
+/* 움푹 들어간 판넬 */
+.panel {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+  background: linear-gradient(#00000038, #0000001a);
+  box-shadow:
+    inset 2px 2px 3px #00000080,
+    inset -1px -1px 0 #ffffff1f,
+    0 0 0 1px #d6ae6a26;
 }
 .bench {
-  position: relative;
   width: 200%;
   height: calc(var(--seat) * 0.5);
   margin-left: -50%;
+  padding: calc(var(--seat) * 0.07) 6% calc(var(--seat) * 0.06);
 }
 .bench .gavel-mark {
   position: absolute;
@@ -97,9 +142,9 @@ onBeforeUnmount(() => clearInterval(timer));
   bottom: calc(100% + 4px);
   width: calc(var(--seat) * 0.27);
   height: auto;
-  --gavel-light: #ecd6ac;
-  --gavel-mid: #ecd6ac;
-  --gavel-dark: #c4a671;
+  --gavel-light: #f3dca6;
+  --gavel-mid: #c99a52;
+  --gavel-dark: #8a5f27;
 }
 /* 판사석 왼쪽 위 - 판사보다 앞, 원고 · 피고보다 뒤 */
 .hero-court .court-scales {
@@ -112,10 +157,26 @@ onBeforeUnmount(() => clearInterval(timer));
 .podium {
   width: 124%;
   margin-left: -12%;
-  padding: 10px 0 18px;
-  font-size: 1.05rem;
+  padding: 10px 9% 14px;
+}
+.podium .panel {
+  padding: 9px 0;
+}
+/* 황동 명패 */
+.plate {
+  padding: 3px 16px 4px;
+  border-radius: 3px;
+  background: linear-gradient(#fff3cf, #e2c27f 45%, #b38646 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffffb3,
+    inset 0 -1px 0 #7a541f80,
+    0 2px 3px #00000080;
+  color: #3b2410;
+  font-size: 0.98rem;
   font-weight: 800;
-  text-align: center;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  text-shadow: 0 1px 0 #fff6;
 }
 .speech {
   position: absolute;
