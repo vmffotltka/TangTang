@@ -53,14 +53,20 @@ public class JudgeAgent {
 				+ JsonUtil.write(Map.of("ruling", alias(firstInstance.getRuling(), plan.aliases()), "orderText", anonymize(firstInstance.getOrderText(), plan.aliases()),
 						"reason", anonymize(firstInstance.getReason(), plan.aliases())));
 		String system = prompts.render("judge", Map.of("appealNote", appealNote));
-		String user = "[Tool 결과]\n" + JsonUtil.write(plan.toolResults());
-		for (int attempt = 0; attempt < 2; attempt++) { // NF05 재생성
+		String base = "[Tool 결과]\n" + JsonUtil.write(plan.toolResults());
+		String feedback = "";
+		for (int attempt = 0; attempt < 3; attempt++) { // NF05 재생성
+			String user = base + feedback;
 			try {
 				String answer = ai.call("JUDGE", c.getCaseId(), client -> client.prompt().system(system).user(user)
 						.options(AiGateway.options(model, temperature, 1200)).call().content());
 				Judgement j = parse(answer, plan);
 				if (!TextSafety.isToxic(j.orderText() + j.reasonJson() + j.penalty())) return j;
 				log.warn("[판결] 유해 표현 감지 - 재생성");
+			} catch (WrongDuty e) {
+				// 이긴 쪽에게 의무를 지운 판결 - 작은 모델이 A · B 를 헷갈린 것이라 지적을 붙여 다시 씁니다.
+				log.warn("[판결] 사건 {} - {} 다시 씁니다", c.getCaseNo(), e.getMessage());
+				feedback = "\n\n[직전 답의 문제] " + e.getMessage() + " 이유(reasons)를 다시 읽고, 이긴 사람이 ruling 이 되고 주문 · 미션은 진 사람이 하도록 고쳐 쓰세요.";
 			} catch (AiException | IllegalArgumentException e) {
 				log.info("[판결] AI 판결 실패: {}", e.getMessage());
 				if (e instanceof AiException) throw e; // 배치가 휴정 처리 후 재시도
@@ -84,6 +90,24 @@ public class JudgeAgent {
 		return mission.replace("원고", "\u0000").replace("피고", "원고").replace("\u0000", "피고");
 	}
 
+	/** 이긴 쪽에게 의무를 지운 판결 */
+	static final class WrongDuty extends IllegalArgumentException {
+		WrongDuty(String message) {
+			super(message);
+		}
+	}
+
+	/**
+	 * 주문을 먼저 쓰고 그 주문에서 할 일이 있는 사람(duty)을 적게 한 뒤, ruling 과 같은 사람이면 모순으로 봅니다.
+	 * 같은 사건 3개를 gpt-4o-mini 판사로 돌렸을 때 3건 모두 이긴 쪽과 주문의 의무자가 엇갈렸습니다.
+	 */
+	static void checkDuty(String rulingAlias, String duty) {
+		String d = duty == null ? "" : duty.strip().toUpperCase();
+		if (!List.of("A", "B").contains(rulingAlias) || !List.of("A", "B").contains(d)) return;
+		if (d.equals(rulingAlias))
+			throw new WrongDuty("ruling 이 " + rulingAlias + "(이긴 사람)인데 주문 · 미션에서 할 일이 있는 사람(duty)도 " + d + " 였습니다.");
+	}
+
 	private Judgement parse(String answer, Plan plan) {
 		JsonNode n = JsonUtil.tree(answer);
 		String ruling = switch (n.path("ruling").asText("").strip().toUpperCase()) {
@@ -92,6 +116,7 @@ public class JudgeAgent {
 		case "SETTLE" -> "SETTLE";
 		default -> throw new IllegalArgumentException("ruling 값이 올바르지 않습니다: " + n.path("ruling"));
 		};
+		checkDuty(n.path("ruling").asText("").strip().toUpperCase(), n.path("duty").asText(""));
 		List<Map<String, String>> reasons = new ArrayList<>();
 		// 법령 인용 검증 (RAG) - Planner 가 찾은 조문만 인정, 나머지 "OO법 제N조" 는 "관련 법령" 으로 바꿈
 		Set<String> allowedLaws = LegalCitations.keysOf(plan.laws().stream().map(l -> (String) l.get("ref")).toList());

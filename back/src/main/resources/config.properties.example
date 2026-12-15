@@ -13,6 +13,7 @@ spring.ai.model.chat=openai
 spring.ai.openai.api-key=
 spring.ai.openai.base-url=https://gms.ssafy.io/gmsapi/api.openai.com/v1
 spring.ai.openai.chat.model=gpt-4o-mini
+# ⚠ 아래 세 모델은 비우면 위 모델(gpt-4o-mini). gpt-4.1 은 호출당 크레딧이 약 20배라 시연 때만 켜세요.
 # 변론 · 작전 회의 · 근거 고르기 · 진술서 초안만 쓰는 모델 (환경변수 AI_LAWYER_MODEL). 비우면 위 모델
 # court.ai.lawyer-model=gpt-4.1
 # 상담 대화 모델 (환경변수 AI_CONSULT_MODEL)

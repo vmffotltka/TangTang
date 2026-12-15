@@ -13,6 +13,14 @@ class JudgeRestoreTest {
 	private static final Map<String, String> ALIASES = Map.of("P", "B", "D", "A");
 
 	@Test
+	void 이긴_쪽에게_의무를_지운_판결은_다시_쓴다() {
+		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> JudgeAgent.checkDuty("A", "A"));
+		org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> JudgeAgent.checkDuty("A", "B"));
+		org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> JudgeAgent.checkDuty("SETTLE", "BOTH"));
+		org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> JudgeAgent.checkDuty("B", ""));
+	}
+
+	@Test
 	void 탕탕_미션은_진_쪽이_한다() {
 		// 원고 승소인데 원고가 미션을 하면 원고 · 피고를 맞바꿉니다.
 		assertEquals("☔ 피고는 원고에게 우산을 내일 아침까지 반납하기!",

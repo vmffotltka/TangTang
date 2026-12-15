@@ -81,6 +81,9 @@ public class LawyerAgent {
 	private double temperature = 0.7;
 	@Value("${court.ai.lawyer-model:}")
 	private String model = "";
+	/** 변론 확인(LAWYER_CHECK) - 호출이 두 배라 크레딧이 빠듯할 때는 끕니다. 작은 모델은 편을 잘못 판정해 멀쩡한 변론을 다시 쓰기도 합니다. */
+	@Value("${court.ai.lawyer-check:false}")
+	private boolean checkEnabled = true;
 
 	/** 양측이 동시에 쓰기 전에 근거를 한 번만 준비합니다. */
 	public void prepare(TrialCase c) {
@@ -125,7 +128,7 @@ public class LawyerAgent {
 					continue;
 				}
 				if (feedback != null) return draft; // 지적 받은 곳을 고친 글
-				Check check = check(c, side, draft, record);
+				Check check = checkEnabled ? check(c, side, draft, record) : null;
 				if (check != null && TrialRecordService.opposite(side).equals(check.side())) {
 					log.warn("[변론] 사건 {} {}라운드 {} 측이 상대 편을 들어 재생성 ({}번째)", c.getCaseNo(), round, side, attempt + 1);
 					continue;

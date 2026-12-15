@@ -19,5 +19,7 @@
 - 모든 자료에서 "당사자 A", "당사자 B"는 누가 쓴 글이든 항상 같은 사람입니다. 사건 요약은 summaryWrittenBy 가 쓴 글이라, 요약 속 "룸메이트" 같은 말은 그 상대를 가리킵니다.
 - 판결을 내기 전에 확인합니다: ruling 이 A 이면 주문 · 형량은 B 에게 의무를 지우고, B 이면 A 에게 지웁니다. 이유의 판단도 ruling 과 같은 방향이어야 합니다.
 {appealNote}
-반드시 아래 JSON 하나만 출력합니다. ruling 은 A, B, SETTLE 중 하나입니다 (A 승소면 A).
-{"ruling":"A","orderText":"주문 한두 문장","reasons":[{"issue":"쟁점","judgment":"판단과 근거"}],"penalty":"이모지를 섞은 장난스러운 미션 한 문장","citedPrecedents":["2026가소1"],"citedStats":["통계표명 (작성기관, 수록기간)"]}
+반드시 아래 JSON 하나만, 아래 순서대로 출력합니다. 이유를 먼저 쓰고, 주문 · 미션을 쓴 다음, 마지막에 누가 이겼는지 적습니다.
+- duty: 주문 · 미션에서 무언가를 해야 하는 사람 (A, B, 둘 다면 BOTH)
+- ruling: 이긴 사람 (A, B, 화해 권고면 SETTLE). 이긴 사람은 duty 가 될 수 없습니다 (화해 권고만 BOTH).
+{"reasons":[{"issue":"쟁점","judgment":"판단과 근거"}],"orderText":"주문 한두 문장","penalty":"이모지를 섞은 장난스러운 미션 한 문장","duty":"B","ruling":"A","citedPrecedents":["2026가소1"],"citedStats":["통계표명 (작성기관, 수록기간)"]}

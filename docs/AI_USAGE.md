@@ -63,9 +63,10 @@ flowchart LR
 | 프레임워크 | Spring AI 2.0 (`spring-ai-starter-model-openai`) | `pom.xml` |
 | 엔드포인트 | SSAFY GMS (OpenAI 호환) `https://gms.ssafy.io/gmsapi/api.openai.com/v1` | `config.properties` |
 | 모델 | `gpt-4o-mini` (상담 · 판사 · 배치 등 기본, 설정만 바꾸면 교체) | `spring.ai.openai.chat.model` |
-| 판사 모델 | `gpt-4.1` - 판결문 · 탕탕 미션 (4.4) | `court.ai.judge-model` (환경변수 `AI_JUDGE_MODEL`) |
-| 상담 모델 | `gpt-4.1` - AI 변호사 상담 대화 (4.1) | `court.ai.consult-model` (환경변수 `AI_CONSULT_MODEL`) |
-| 변론 모델 | `gpt-4.1` - 변론 · 변론 점검 · 작전 회의 · 근거 고르기 · 진술서 초안 · 국선변호인 진술서 (4.3) | `court.ai.lawyer-model` (환경변수 `AI_LAWYER_MODEL`) |
+| ⚠ 크레딧 | GMS 대시보드 기준 호출 1번에 gpt-4.1 약 70, gpt-4.1-mini 약 8, gpt-4o-mini 약 3 크레딧. gpt-4.1 로 재판 한 번이 약 1,600~2,000 크레딧이라 **아래 모델은 기본값을 비워(= gpt-4o-mini) 두고, 시연 때만 환경변수로 올립니다** (2026-12-15). 변론 확인(LAWYER_CHECK)도 기본은 끔 | `court.ai.lawyer-check` (`AI_LAWYER_CHECK`) |
+| 판사 모델 | (기본 gpt-4o-mini, 비교에서는 `gpt-4.1`) - 판결문 · 탕탕 미션 (4.4) | `court.ai.judge-model` (환경변수 `AI_JUDGE_MODEL`) |
+| 상담 모델 | (기본 gpt-4o-mini, 비교에서는 `gpt-4.1`) - AI 변호사 상담 대화 (4.1) | `court.ai.consult-model` (환경변수 `AI_CONSULT_MODEL`) |
+| 변론 모델 | (기본 gpt-4o-mini, 비교에서는 `gpt-4.1`) - 변론 · 변론 점검 · 작전 회의 · 근거 고르기 · 진술서 초안 · 국선변호인 진술서 (4.3) | `court.ai.lawyer-model` (환경변수 `AI_LAWYER_MODEL`) |
 | 임베딩 | `text-embedding-3-large` (3072차원, 조문 127개 · 검색어). 없으면 키워드 검색만 | `spring.ai.openai.embedding.model` |
 | 온도 | 변호사 0.7 (말투 다양성), 판사 0.2 (판결 일관성) | `court.ai.*-temperature` |
 | 토큰 한도 | 변호사 1400 (양측 동일) | `court.ai.lawyer-max-tokens` |
@@ -130,7 +131,8 @@ API 키는 `back/src/main/resources/config.properties` 에만 두고, 이 파일
 
 > **탕탕 미션** (판결문 끝의 벌칙, `penalty`): 판사가 사건마다 새로 씁니다. 진 쪽(화해면 둘이 함께)이 할 장난스러운 한 문장에 이모지 1~2개 - 예: "☔ 피고는 우산 손잡이에 '미안해, 다음엔 바로 줄게!' 쪽지를 붙여서 2일 내로 반납하기!".
 > 예전 프롬프트의 예시("커피 한 잔")를 모델이 그대로 베끼는 일이 많아 예시를 말투 참고용으로 바꿨습니다. 주어가 이긴 쪽이면 서버가 원고 · 피고를 맞바꿉니다(`JudgeAgent.missionFor`). 주간 판례집 PDF 는 글꼴에 이모지가 없어 이모지만 뺍니다.
-> 판사 모델 비교 (2026-12-15, 우산 · 탕수육 · 설거지 사건): gpt-4o-mini 는 3건 모두 이긴 쪽과 주문 · 미션의 의무자가 엇갈렸고(예: 원고 승소인데 "원고는 피고에게 우산을 반납하기"), gpt-4.1 은 3건 모두 맞았습니다. 판결은 재판당 한두 번이라 비용 차이는 약 $0.02 입니다.
+> 판사 모델 비교 (2026-12-15, 우산 · 탕수육 · 설거지 사건): gpt-4o-mini 는 3건 모두 이긴 쪽과 주문 · 미션의 의무자가 엇갈렸고(예: 원고 승소인데 "원고는 피고에게 우산을 반납하기"), gpt-4.1 은 3건 모두 맞았습니다.
+> 크레딧 때문에 작은 모델을 쓰므로 순서와 검사로 보완합니다: 이유 → 주문 · 미션 → 할 일이 있는 사람(`duty`) → 이긴 사람(`ruling`) 순서로 쓰게 하고, `duty` 가 이긴 사람이면 지적을 붙여 다시 씁니다 (`JudgeAgent.checkDuty`, 최대 3번).
 
 판사는 DB 에 저장된 사건 · 진술서 · 변론 · 과거 판결을 입력으로 받아 판결문을 씁니다. `JudgePlanner` 가 Tool 호출 순서를 정합니다.
 
