@@ -15,7 +15,7 @@ const open = ref(false),
 const dark = computed(
   () => route.name === "home" && !scrolled.value && !open.value,
 );
-/* 핵심 기능은 앞에 크게, 둘러볼 거리는 뒤에 작게. 공지 · 문의 · 로그인은 바닥글 */
+/* 핵심 기능은 앞에 크게, 둘러볼 거리는 뒤에 작게, 공지 · 문의는 오른쪽 작은 글씨 */
 const links = computed(() => [
   { to: "/cases", label: "재판 구경" },
   { to: "/consultations/new", label: "AI 상담" },
@@ -27,6 +27,10 @@ const extras = [
   { to: "/precedents", label: "판결 기록" },
   { to: "/rankings", label: "랭킹" },
   { to: "/boards", label: "방청석 이야기" },
+];
+const utility = [
+  { to: "/notices", label: "공지" },
+  { to: "/qna", label: "문의" },
 ];
 watch(
   () => route.fullPath,
@@ -74,12 +78,23 @@ async function logout() {
         }}</RouterLink>
       </nav>
       <div class="header-actions">
-        <RouterLink v-if="auth.isAdmin" to="/admin" class="account-link"
+        <nav class="utility" aria-label="안내">
+          <RouterLink v-for="l in utility" :key="l.to" :to="l.to">{{
+            l.label
+          }}</RouterLink>
+        </nav>
+        <RouterLink
+          v-if="!auth.loggedIn && route.name !== 'login'"
+          to="/login"
+          class="account-link"
+          >로그인</RouterLink
+        ><RouterLink v-if="auth.isAdmin" to="/admin" class="account-link"
           >관리</RouterLink
         ><RouterLink
           v-if="auth.loggedIn && !auth.isGuest"
           to="/me"
           class="account-link"
+          :title="auth.member?.nickname"
           ><AppIcon name="user" :size="18" /><span>{{
             auth.member?.nickname
           }}</span></RouterLink
@@ -122,16 +137,17 @@ async function logout() {
         <p class="group">둘러보기</p>
         <div class="minor">
           <RouterLink
-            v-for="l in extras"
+            v-for="l in [...extras, ...utility]"
             :key="l.to"
             :to="l.to"
             >{{ l.label }}</RouterLink
           >
         </div>
-        <div v-if="auth.loggedIn" class="account">
+        <div class="account">
           <RouterLink v-if="auth.loggedIn && !auth.isGuest" to="/me"
             >내 정보</RouterLink
           ><RouterLink v-if="auth.isAdmin" to="/admin">관리</RouterLink
+          ><RouterLink v-if="!auth.loggedIn" to="/login">로그인</RouterLink
           ><button v-if="auth.loggedIn" @click="logout">로그아웃</button>
         </div>
       </nav>
@@ -218,6 +234,27 @@ async function logout() {
 .dark .desktop-nav a.router-link-active {
   background: #ffffff24;
   color: inherit;
+}
+/* 공지 · 문의 - 작게, 오른쪽 계정 메뉴 앞 */
+.utility {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 16px;
+  margin-right: 2px;
+  border-right: 1px solid #8a9a9140;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.utility a {
+  opacity: 0.68;
+  transition: opacity 0.2s;
+}
+.utility a:is(:hover, .router-link-active) {
+  opacity: 1;
+}
+.dark .utility {
+  border-right-color: #ffffff38;
 }
 .header-actions {
   display: flex;
@@ -326,9 +363,32 @@ async function logout() {
   opacity: 0;
   transform: translateY(-8px);
 }
-/* 메뉴가 늘어 좁은 노트북부터 햄버거로 */
-@media (max-width: 1080px) {
+/* 좁은 노트북: 닉네임은 아이콘만, 간격을 줄여 메뉴를 최대한 펼쳐 둠 */
+@media (max-width: 1200px) {
+  .header-inner {
+    gap: 20px;
+  }
+  .account-link span {
+    display: none;
+  }
+  .desktop-nav a {
+    padding-inline: 9px;
+  }
+  .desktop-nav .divider {
+    margin-inline: 6px;
+  }
+  .header-actions,
+  .utility {
+    gap: 10px;
+  }
+  .utility {
+    padding-right: 12px;
+  }
+}
+/* 그보다 좁으면 햄버거로 */
+@media (max-width: 960px) {
   .desktop-nav,
+  .utility,
   .logout,
   .account-link {
     display: none;

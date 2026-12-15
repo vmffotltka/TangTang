@@ -51,13 +51,6 @@ onBeforeUnmount(() => {
     <div class="container">
       <div class="footer-top">
         <RouterLink to="/" aria-label="탕탕 홈"><BrandWordmark /></RouterLink>
-        <nav aria-label="바로가기">
-          <RouterLink to="/notices">공지</RouterLink
-          ><RouterLink to="/qna">문의</RouterLink
-          ><RouterLink v-if="!auth.loggedIn" to="/login"
-            >회원 로그인</RouterLink
-          >
-        </nav>
         <p>AI 모의재판입니다. 실제 법원의 판결과 달리 법적 효력이 없습니다.</p>
       </div>
       <address class="team">
@@ -110,14 +103,6 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 12px 32px;
 }
-.site-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 22px;
-  color: var(--ink-2);
-  font-weight: 600;
-}
-.site-footer nav a:hover,
 .team a:hover {
   color: var(--brown);
   text-decoration: underline;
