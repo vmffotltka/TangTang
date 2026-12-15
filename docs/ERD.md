@@ -104,6 +104,7 @@ erDiagram
     int view_count
     bigint source_news_id
     int recess_count
+    json evidence
     tinyint blinded
     datetime sentenced_at
     datetime created_at
@@ -127,6 +128,8 @@ erDiagram
     tinyint open_to_jury
     varchar instruction
     tinyint instruction_used
+    json huddle
+    tinyint ready_round
   }
   statement_item {
     bigint item_id PK
@@ -143,6 +146,7 @@ erDiagram
     tinyint round
     text content
     varchar summary
+    json grounds
     varchar instruction
     datetime created_at
   }

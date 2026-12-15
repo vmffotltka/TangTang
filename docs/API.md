@@ -50,7 +50,7 @@
 | GET | `/api/meta/categories` | X | - | 분야 목록 (생활, 연애, 직장, 음식, 돈, 가족, 친구, 이웃) | |
 | POST | `/api/cases` | O | `title`\*(40자), `category`\*, `summary`\*(200자), `relation`(선택, 20자) | 사건 접수. 사건번호 · 초대 코드 발급, 작성자 = 원고. 실명 · 연락처 자동 가림 | F1301 / F04 |
 | GET | `/api/cases` | X | `status`, `category`, `type`, `q`, `sort`(latest / popular), `page`, `size` | 사건 목록 (원고 · 피고 닉네임 포함) | F1302 / F06 |
-| GET | `/api/cases/{id}` | 선택 | - | 사건 상세(법정): 사건, 확정 진술서, 변론, 내 투표, 투표 가능 여부 | F1302 / F06 |
+| GET | `/api/cases/{id}` | 선택 | - | 사건 상세(법정): 사건, 확정 진술서, 변론, 내 투표, 투표 가능 여부. 당사자에게는 작전 회의 상태 `huddle` { `round`, `ready`, `opponentReady`, `opponentAi`, `opensAt` } | F1302 / F06 |
 | PUT | `/api/cases/{id}` | O | `title`\*, `category`\*, `summary`\*, `relation` | 사건 정보 수정. **원고만, 진술서 확정 전** | F1303 / F04 |
 | DELETE | `/api/cases/{id}` | O | - | 사건 취하. **원고 또는 관리자, 변론 시작 전(FILED · CONSULTING)**. 상담 · 진술서 · 댓글 · 반응 · 신고 함께 삭제 | F1304 / F04 |
 | POST | `/api/cases/{id}/like` | O | `up`(true / false / null) | 흥미로워요 · 별로예요 (Wilson score 갱신) | F21 |
@@ -67,9 +67,11 @@
 | POST | `/api/cases/{id}/statement` | O (당사자) | - | 상담 내용으로 AI 진술서 초안 생성 (사실 · 주장 · 증거) | F1314 / F08 |
 | PUT | `/api/cases/{id}/statement` | O (당사자) | `items[]` (`itemType`, `content`) | 진술서 항목 수정 | F1303 / F08 |
 | POST | `/api/cases/{id}/statement/confirm` | O (당사자) | `openToJury`(기본 false) | 진술서 확정과 배심원 공개 동의. 양측 확정 시 변론 시작 | F08 |
-| GET | `/api/cases/{id}/arguments` | X | - | 라운드별 변론 (3줄 요약 + 전문) | F09 |
-| POST | `/api/cases/{id}/arguments/instruction` | O (당사자) | `instruction`\*(200자) | 내 AI 변호사에게 보충 지시 (1회) | F11 |
-| POST | `/api/cases/{id}/arguments/next` | O (당사자) | - | 다음 라운드를 기다리지 않고 바로 진행 | F09 |
+| POST | `/api/cases/{id}/defender` | O (원고) | - | **상대 없이 바로 시작**. 원고 진술서가 확정됐고 피고가 아직 안 들어왔을 때, 피고 자리를 AI 국선변호인에게 맡기고 변론 시작. 이후 초대 링크로는 참여 불가 (409) | F05 / F10 |
+| GET | `/api/cases/{id}/arguments` | X | - | 라운드별 변론 (4~5줄 요약 + 전문 + 근거 `grounds`[법령 · 판례, 쉬운 설명]). 상대가 정한 작전 `instruction` 은 가리고 `instructed` 만 보임 | F09 |
+| POST | `/api/cases/{id}/huddle` | O (당사자) | - | **작전 회의** (1 · 2라운드 뒤 휴정). 내 변호사의 판세 읽기 `read`, 작전 3가지 `options[]`(`title`, `order`), 되묻는 질문 `question`. 휴정마다 한 번 만들고 저장 | F11 |
+| POST | `/api/cases/{id}/arguments/instruction` | O (당사자) | `instruction`(300자, 없으면 "변호사에게 맡기기") | 작전을 정함. 양측이 정했거나, 상대가 AI 국선변호인이거나, 마지막 변론 뒤 `court.trial.huddle-wait-minutes`(3분)이 지나면 다음 라운드 시작. 응답 `{ ok, round, waiting, opensAt }` | F11 |
+| POST | `/api/cases/{id}/arguments/next` | O (당사자) | - | 작전 회의 중이면 "맡기기"와 같음. 멈춘 라운드는 다시 요청 | F09 |
 
 ## 4. 배심원 · 판결
 
