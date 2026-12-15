@@ -50,14 +50,6 @@ onBeforeUnmount(() => {
   <footer class="site-footer">
     <div class="container">
       <RouterLink to="/" aria-label="탕탕 홈"><BrandWordmark /></RouterLink>
-      <nav aria-label="바로가기">
-        <RouterLink to="/precedents">판결 기록</RouterLink
-        ><RouterLink to="/rankings">인기 재판</RouterLink
-        ><RouterLink to="/boards">방청석 이야기</RouterLink
-        ><RouterLink to="/notices">공지</RouterLink
-        ><RouterLink to="/qna">문의</RouterLink
-        ><RouterLink v-if="!auth.loggedIn" to="/login">회원 로그인</RouterLink>
-      </nav>
       <p>AI 모의재판입니다. 실제 법원의 판결과 달리 법적 효력이 없습니다.</p>
     </div>
   </footer>
@@ -100,18 +92,6 @@ onBeforeUnmount(() => {
 }
 .site-footer .brand-wordmark {
   font-size: 1.25rem;
-}
-.site-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 22px;
-  color: var(--ink-2);
-  font-weight: 600;
-}
-.site-footer nav a:hover {
-  color: var(--brown);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .site-footer p {
   margin-left: auto;

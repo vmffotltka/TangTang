@@ -11,10 +11,13 @@ const auth = useAuthStore(),
   router = useRouter();
 const open = ref(false),
   scrolled = ref(false),
+  more = ref(false),
+  moreBox = ref(null),
   gavel = ref(null);
 const dark = computed(
   () => route.name === "home" && !scrolled.value && !open.value,
 );
+/* 핵심 기능은 앞에 크게, 둘러볼 거리는 뒤에 작게, 게시판은 커뮤니티로 묶음 */
 const links = computed(() => [
   { to: "/cases", label: "재판 구경" },
   { to: "/consultations/new", label: "AI 상담" },
@@ -22,26 +25,46 @@ const links = computed(() => [
     ? { to: "/my-cases", label: "내 기록" }
     : { to: "/enter", label: "이어가기" },
 ]);
+const extras = [
+  { to: "/precedents", label: "판결 기록" },
+  { to: "/rankings", label: "랭킹" },
+];
+const community = [
+  { to: "/boards", label: "방청석 이야기" },
+  { to: "/notices", label: "공지" },
+  { to: "/qna", label: "문의" },
+];
+const communityActive = computed(() =>
+  community.some((c) => route.path.startsWith(c.to)),
+);
 watch(
   () => route.fullPath,
   () => {
     open.value = false;
+    more.value = false;
   },
 );
+function outside(e) {
+  if (more.value && !moreBox.value?.contains(e.target)) more.value = false;
+}
 function onScroll() {
   scrolled.value = window.scrollY > 28;
 }
 function escape(e) {
-  if (e.key === "Escape") open.value = false;
+  if (e.key !== "Escape") return;
+  open.value = false;
+  more.value = false;
 }
 onMounted(() => {
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("keydown", escape);
+  document.addEventListener("pointerdown", outside);
 });
 onBeforeUnmount(() => {
   window.removeEventListener("scroll", onScroll);
   window.removeEventListener("keydown", escape);
+  document.removeEventListener("pointerdown", outside);
 });
 async function logout() {
   try {
@@ -59,9 +82,30 @@ async function logout() {
         ><BrandWordmark :inverse="dark"
       /></RouterLink>
       <nav class="desktop-nav" aria-label="주 메뉴">
-        <RouterLink v-for="l in links" :key="l.to" :to="l.to">{{
+        <RouterLink v-for="l in links" :key="l.to" :to="l.to" class="main">{{
           l.label
         }}</RouterLink>
+        <span class="divider" aria-hidden="true" />
+        <RouterLink v-for="l in extras" :key="l.to" :to="l.to" class="sub">{{
+          l.label
+        }}</RouterLink>
+        <div ref="moreBox" class="more">
+          <button
+            :class="['sub', { active: communityActive }]"
+            :aria-expanded="more"
+            aria-controls="community-menu"
+            @click="more = !more"
+          >
+            커뮤니티<AppIcon name="down" :size="15" />
+          </button>
+          <Transition name="menu">
+            <div v-if="more" id="community-menu" class="more-menu">
+              <RouterLink v-for="l in community" :key="l.to" :to="l.to">{{
+                l.label
+              }}</RouterLink>
+            </div>
+          </Transition>
+        </div>
       </nav>
       <div class="header-actions">
         <RouterLink v-if="auth.isAdmin" to="/admin" class="account-link"
@@ -73,6 +117,11 @@ async function logout() {
           ><AppIcon name="user" :size="18" /><span>{{
             auth.member?.nickname
           }}</span></RouterLink
+        ><RouterLink
+          v-if="!auth.loggedIn && route.name !== 'login'"
+          to="/login"
+          class="account-link"
+          >로그인</RouterLink
         ><button
           v-if="auth.loggedIn"
           class="icon-button logout"
@@ -106,10 +155,25 @@ async function logout() {
         class="mobile-navigation"
         aria-label="모바일 메뉴"
       >
-        <RouterLink v-for="l in links" :key="l.to" :to="l.to"
+        <RouterLink v-for="l in links" :key="l.to" :to="l.to" class="main"
           >{{ l.label }}<AppIcon name="chevron" :size="18"
         /></RouterLink>
-        <button v-if="auth.loggedIn" @click="logout">로그아웃</button>
+        <p class="group">둘러보기</p>
+        <div class="minor">
+          <RouterLink
+            v-for="l in [...extras, ...community]"
+            :key="l.to"
+            :to="l.to"
+            >{{ l.label }}</RouterLink
+          >
+        </div>
+        <div class="account">
+          <RouterLink v-if="auth.loggedIn && !auth.isGuest" to="/me"
+            >내 정보</RouterLink
+          ><RouterLink v-if="auth.isAdmin" to="/admin">관리</RouterLink
+          ><RouterLink v-if="!auth.loggedIn" to="/login">로그인</RouterLink
+          ><button v-if="auth.loggedIn" @click="logout">로그아웃</button>
+        </div>
       </nav>
     </Transition>
   </header>
@@ -137,7 +201,7 @@ async function logout() {
   display: flex;
   align-items: center;
   height: 100%;
-  gap: 44px;
+  gap: 32px;
 }
 .brand {
   flex: none;
@@ -146,24 +210,93 @@ async function logout() {
 }
 .desktop-nav {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 2px;
   flex: 1;
 }
-.desktop-nav a {
-  padding: 8px 14px;
+.desktop-nav :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 13px;
+  border: 0;
   border-radius: 999px;
-  font-weight: 650;
-  transition: background 0.2s;
+  background: none;
+  color: inherit;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    opacity 0.2s;
 }
-.desktop-nav a:hover {
+/* 핵심 기능 - 굵고 크게 */
+.desktop-nav .main {
+  font-size: 1.02rem;
+  font-weight: 750;
+}
+/* 둘러볼 거리 - 한 단계 작고 옅게 */
+.desktop-nav .sub {
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.72;
+}
+.desktop-nav .sub:is(:hover, .router-link-active, .active, [aria-expanded="true"]) {
+  opacity: 1;
+}
+.desktop-nav .divider {
+  width: 1px;
+  height: 16px;
+  margin-inline: 10px;
+  background: currentColor;
+  opacity: 0.22;
+}
+.desktop-nav :is(a, button):hover {
   background: #23493b14;
 }
-.desktop-nav a.router-link-exact-active {
+.desktop-nav :is(a.router-link-active, button.active) {
   background: var(--tint);
   color: var(--brown);
 }
-.dark .desktop-nav a:hover {
+.dark .desktop-nav :is(a, button):hover {
   background: #ffffff1c;
+}
+.dark .desktop-nav :is(a.router-link-active, button.active) {
+  background: #ffffff24;
+  color: inherit;
+}
+.desktop-nav button svg {
+  transition: rotate 0.2s;
+}
+.desktop-nav button[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.more {
+  position: relative;
+}
+.more-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: grid;
+  min-width: 168px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 16px 32px #142c2326;
+}
+.desktop-nav .more-menu a {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+.desktop-nav .more-menu a:hover {
+  background: var(--paper-2);
+}
+.desktop-nav .more-menu a.router-link-active {
+  background: var(--tint);
+  color: var(--brown);
 }
 .header-actions {
   display: flex;
@@ -226,11 +359,39 @@ async function logout() {
   font-size: 1.12rem;
   font-weight: 700;
 }
-.mobile-navigation > :last-child {
+.mobile-navigation .group {
+  padding: 18px 2px 4px;
+  border: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.mobile-navigation .minor,
+.mobile-navigation .account {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 0 16px;
+}
+.mobile-navigation .minor a {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.mobile-navigation .account {
+  gap: 4px 20px;
+  padding: 14px 2px 0;
   border-bottom: 0;
 }
-.mobile-navigation > button {
+.mobile-navigation .account :is(a, button) {
+  padding: 4px 0;
+  border: 0;
+  background: none;
   color: var(--muted);
+  font-size: 0.95rem;
   font-weight: 600;
 }
 .menu-enter-active,
@@ -244,14 +405,21 @@ async function logout() {
   opacity: 0;
   transform: translateY(-8px);
 }
-@media (max-width: 800px) {
-  .app-header {
-    --height: 64px;
-  }
+/* 메뉴가 늘어 좁은 노트북부터 햄버거로 */
+@media (max-width: 1080px) {
   .desktop-nav,
   .logout,
   .account-link {
     display: none;
+  }
+  .mobile-menu {
+    display: grid;
+    margin-right: -8px;
+  }
+}
+@media (max-width: 800px) {
+  .app-header {
+    --height: 64px;
   }
   .mobile-menu {
     display: grid;

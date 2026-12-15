@@ -34,7 +34,7 @@ onMounted(load);
 
 <template>
   <PageLayout narrow>
-    <PageHeading title="인기 재판" />
+    <PageHeading title="랭킹" />
     <div class="tabs">
       <button
         v-for="[key, label] in [
