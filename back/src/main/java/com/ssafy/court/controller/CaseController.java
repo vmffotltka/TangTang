@@ -27,6 +27,7 @@ import com.ssafy.court.domain.TrialCase;
 import com.ssafy.court.service.CaseService;
 import com.ssafy.court.service.ConsultService;
 import com.ssafy.court.service.DebateService;
+import com.ssafy.court.service.HuddleService;
 import com.ssafy.court.service.JuryConsentService;
 import com.ssafy.court.service.StatementService;
 import com.ssafy.court.service.TrialRecordService;
@@ -60,7 +61,7 @@ public class CaseController {
 	public record ConfirmRequest(boolean openToJury) {
 	}
 
-	public record InstructionRequest(@NotBlank @Size(max = 200, message = "보충 지시는 200자 이내입니다.") String instruction) {
+	public record InstructionRequest(@Size(max = 300, message = "변호사에게 전할 말은 300자 이내입니다.") String instruction) {
 	}
 
 	public record VoteRequest(@NotBlank String choice, @NotBlank @Size(max = 100, message = "한 줄 의견은 100자 이내입니다.") String opinion) {
@@ -80,6 +81,7 @@ public class CaseController {
 	private final JuryConsentService juryConsent;
 	private final VerdictService verdictService;
 	private final TrialRecordService recordService;
+	private final HuddleService huddleService;
 
 	@GetMapping("/api/home")
 	public Map<String, Object> home(@Login(required = false) AuthMember viewer) {
@@ -107,7 +109,9 @@ public class CaseController {
 
 	@GetMapping("/api/cases/{id}")
 	public Map<String, Object> detail(@PathVariable long id, @Login(required = false) AuthMember viewer) {
-		return caseService.detail(id, viewer);
+		Map<String, Object> d = caseService.detail(id, viewer);
+		if (d.get("mySide") instanceof String side) d.put("huddle", huddleService.status((TrialCase) d.get("case"), side));
+		return d;
 	}
 
 	/** 사건 정보 수정 (F1303) - 원고만, 진술서 확정 전 */
@@ -160,6 +164,12 @@ public class CaseController {
 		return statementService.update(id, me, req.items());
 	}
 
+	/** 상대가 오지 않았을 때 원고가 AI 국선변호인과 바로 재판을 시작합니다 (F10). */
+	@PostMapping("/api/cases/{id}/defender")
+	public Map<String, Object> startWithoutOpponent(@PathVariable long id, @Login AuthMember me) {
+		return statementService.startWithoutOpponent(id, me);
+	}
+
 	/** 본문이 없으면 비공개로 봅니다 - 공개는 직접 고른 경우에만 동의로 칩니다. */
 	@PostMapping("/api/cases/{id}/statement/confirm")
 	public Map<String, Object> confirmStatement(@PathVariable long id, @Login AuthMember me, @RequestBody(required = false) ConfirmRequest req) {
@@ -169,26 +179,30 @@ public class CaseController {
 	// ------------------------------------------------------------ 변론 (F09, F11)
 	@GetMapping("/api/cases/{id}/arguments")
 	public List<Argument> arguments(@PathVariable long id, @Login(required = false) AuthMember viewer) {
-		recordService.requireReadableCase(id, viewer);
-		return recordService.arguments(id);
+		TrialCase c = recordService.requireReadableCase(id, viewer);
+		return HuddleService.hideOthersPlans(recordService.arguments(id), viewer == null ? null : c.sideOf(viewer.memberId()));
 	}
 
+	/** 작전 회의 (F11) - 휴정 때 내 변호사의 제안 (판세, 작전 3가지, 묻고 싶은 것). 당사자만, 라운드마다 처음 열 때 만듭니다. */
+	@PostMapping("/api/cases/{id}/huddle")
+	public Map<String, Object> huddle(@PathVariable long id, @Login AuthMember me) {
+		return huddleService.open(id, me);
+	}
+
+	/** 작전을 정해 변호사에게 전합니다 (비우면 변호사에게 맡김). 양측이 다 정하면 다음 라운드가 시작됩니다. */
 	@PostMapping("/api/cases/{id}/arguments/instruction")
 	public Map<String, Object> instruct(@PathVariable long id, @Login AuthMember me, @Valid @RequestBody InstructionRequest req) {
-		TrialCase c = recordService.requireCase(id);
-		String side = c.sideOf(me.memberId());
-		if (side == null) throw ApiException.forbidden("사건 당사자만 보충 지시를 할 수 있습니다.");
-		debateService.instruct(c, side, req.instruction());
-		return Map.of("ok", true);
+		return huddleService.finish(id, me, req.instruction());
 	}
 
-	/** 당사자가 다음 라운드를 바로 진행 (기다리지 않을 때) */
+	/** 다음 라운드 - 휴정 중이면 "변호사에게 맡기기"와 같고, 변론이 멈춰 있으면 이어서 씁니다. */
 	@PostMapping("/api/cases/{id}/arguments/next")
 	public Map<String, Object> nextRound(@PathVariable long id, @Login AuthMember me) {
 		TrialCase c = recordService.requireCase(id);
 		if (!c.isParty(me.memberId()) && !me.isAdmin()) throw ApiException.forbidden("사건 당사자만 진행할 수 있습니다.");
 		if (!"ARGUING".equals(c.getStatus())) throw ApiException.conflict("변론 공방 중인 사건이 아닙니다.");
 		if (debateService.isRunning(id)) return Map.of("ok", true, "round", c.getCurrentRound(), "preparing", true);
+		if (c.isParty(me.memberId()) && huddleService.isOpen(c)) return huddleService.finish(id, me, null);
 		int round = Math.min(3, debateService.upcomingRound(c));
 		debateService.advanceAsync(id);
 		return Map.of("ok", true, "round", round);

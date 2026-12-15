@@ -186,6 +186,8 @@ public class LegalSearchService {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("ref", d.getRef());
 		m.put("title", d.getTitle());
+		String chapter = CivilCodeChapters.of(d.getRef());
+		if (chapter != null) m.put("chapter", chapter);
 		String content = d.getContent();
 		m.put("content", content.length() <= maxChars ? content : content.substring(0, maxChars) + "…");
 		m.put("url", d.getUrl());

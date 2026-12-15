@@ -143,7 +143,7 @@ public class CaseService {
 				.filter(s -> s.isConfirmed() || s.getSide().equals(mySide))
 				.map(s -> statementView(caseId, s)).toList();
 		d.put("statements", statements);
-		d.put("arguments", recordService.arguments(caseId));
+		d.put("arguments", HuddleService.hideOthersPlans(recordService.arguments(caseId), mySide));
 		d.put("myVote", viewerId == null ? null : voteDao.findMine(caseId, viewerId));
 		d.put("canVote", viewerId != null && mySide == null && CaseStatus.DELIBERATING.name().equals(c.getStatus())
 				&& c.getVoteDeadline() != null && c.getVoteDeadline().isAfter(LocalDateTime.now()));
@@ -151,8 +151,6 @@ public class CaseService {
 				"isMatched", v.getIsMatched() == null ? "" : v.getIsMatched())).toList());
 		d.put("myReaction", viewerId == null ? null : voteDao.myReaction("CASE", caseId, viewerId));
 		if (mySide != null) {
-			Statement mine = statementDao.find(caseId, mySide);
-			d.put("myInstructionUsed", mine != null && (mine.isInstructionUsed() || mine.getInstruction() != null));
 			d.put("jury", JuryConsentService.view(c, mySide, statementDao.findByCase(caseId)));
 		}
 		return d;

@@ -48,9 +48,17 @@ public interface StatementDao {
 	@Update("UPDATE statement SET is_public_defender = 1 WHERE statement_id = #{id}")
 	int markPublicDefender(long id);
 
-	@Update("UPDATE statement SET instruction = #{instruction} WHERE statement_id = #{id} AND instruction_used = 0 AND instruction IS NULL")
-	int saveInstruction(@Param("id") long id, @Param("instruction") String instruction);
+	/** 작전 회의를 마칩니다. instruction 이 있으면 다음 라운드에 반영할 작전으로 저장합니다. 라운드마다 한 번. */
+	@Update("""
+			UPDATE statement SET ready_round = #{round},
+			  instruction = IF(#{instruction} IS NULL, instruction, #{instruction}),
+			  instruction_used = IF(#{instruction} IS NULL, instruction_used, 0)
+			WHERE statement_id = #{id} AND ready_round < #{round}""")
+	int finishHuddle(@Param("id") long id, @Param("round") int round, @Param("instruction") String instruction);
 
 	@Update("UPDATE statement SET instruction_used = 1 WHERE statement_id = #{id}")
 	int useInstruction(long id);
+
+	@Update("UPDATE statement SET huddle = #{json} WHERE statement_id = #{id}")
+	int saveHuddle(@Param("id") long id, @Param("json") String json);
 }

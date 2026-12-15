@@ -1,16 +1,21 @@
 package com.ssafy.court.service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.court.agent.LawyerAgent;
-import com.ssafy.court.common.ApiException;
+import com.ssafy.court.common.JsonUtil;
 import com.ssafy.court.dao.ArgumentDao;
 import com.ssafy.court.dao.CaseDao;
 import com.ssafy.court.dao.StatementDao;
@@ -23,8 +28,9 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * 변론 공방 (F09) - 양측 AI 변호사가 모두진술 → 반박 → 최종변론 3라운드를 주고받습니다.
- * 라운드 1은 진술서가 모두 확정되면 바로(비동기, NF07), 2 · 3 라운드는 당사자의 [다음 라운드] 요청이나
- * 국선변호인 배정 Job(10분마다)이 라운드 간격이 지난 사건을 진행합니다. 그 사이에 보충 지시(F11)를 받습니다.
+ * 라운드 1은 진술서가 모두 확정되면 바로(비동기, NF07), 2 · 3 라운드는 양측이 작전 회의(F11, HuddleService)를 마치거나
+ * 국선변호인 배정 Job(10분마다)이 라운드 간격이 지난 사건을 진행합니다.
+ * 한 라운드의 양측 변론은 동시에 씁니다 - 서로 같은 라운드 변론을 보지 않으니 나중에 쓰는 쪽이 유리하지 않고(NF01), 기다리는 시간도 절반입니다.
  * 3라운드가 끝나면 배심원 심리(DELIBERATING)로, 공개에 동의하지 않은 사건은 바로 판결로 넘어갑니다 (JuryConsentService).
  */
 @Slf4j
@@ -40,6 +46,15 @@ public class DebateService {
 	private final JuryConsentService juryConsent;
 	/** 지금 이 서버가 변론을 만들고 있는 사건 - 버튼을 연달아 누르거나 배치와 겹쳐도 한 번만 진행합니다. */
 	private final Set<Long> running = ConcurrentHashMap.newKeySet();
+	/**
+	 * 양측 변론을 동시에 쓰는 데만 씁니다 - 변론 스레드 풀 안에서 같은 풀을 기다리면 몰릴 때 서로 막히므로 따로 둡니다.
+	 * 스레드는 AI 응답을 기다리며 쉬고, 일이 없으면 60초 뒤 사라집니다.
+	 */
+	private static final ExecutorService WRITERS = Executors.newCachedThreadPool(r -> {
+		Thread t = new Thread(r, "lawyer-writer");
+		t.setDaemon(true);
+		return t;
+	});
 
 	@Async
 	public void startAsync(long caseId) {
@@ -95,37 +110,54 @@ public class DebateService {
 			return true;
 		}
 		if (!resume && caseDao.claimRound(caseId, round - 1, round) == 0) return false;
-		try {
-			for (String side : new String[] { "P", "D" }) {
-				if (resume && done.contains(side)) continue;
-				Statement s = statementDao.find(caseId, side);
-				String instruction = null;
-				if (s != null && s.getInstruction() != null && !s.isInstructionUsed()) {
-					instruction = s.getInstruction();
-					statementDao.useInstruction(s.getStatementId());
-				}
-				LawyerAgent.Draft draft = lawyerAgent.argue(c, side, round, instruction, s != null && s.isPublicDefender());
-				Argument a = new Argument();
-				a.setCaseId(caseId);
-				a.setSide(side);
-				a.setRound(round);
-				a.setContent(draft.content());
-				a.setSummary(draft.summary());
-				a.setInstruction(instruction);
-				Boolean saved = transactions.execute(tx -> {
-					TrialCase current = caseDao.lockById(caseId);
-					if (current == null || !"ARGUING".equals(current.getStatus())) return false;
-					argumentDao.upsert(a);
-					return true;
-				});
-				if (!Boolean.TRUE.equals(saved)) return false;
+		lawyerAgent.prepare(c);
+		List<String> sides = new ArrayList<>();
+		List<CompletableFuture<Argument>> writing = new ArrayList<>();
+		for (String side : new String[] { "P", "D" }) {
+			if (resume && done.contains(side)) continue;
+			sides.add(side);
+			writing.add(CompletableFuture.supplyAsync(() -> write(c, side, round), WRITERS));
+		}
+		RuntimeException failed = null;
+		for (int i = 0; i < writing.size(); i++) { // 먼저 끝난 쪽이 실패해도 다른 쪽은 저장합니다
+			Argument a;
+			try {
+				a = writing.get(i).join();
+			} catch (CompletionException e) {
+				if (failed == null) failed = e.getCause() instanceof RuntimeException r ? r : e;
+				continue;
 			}
-		} catch (RuntimeException e) {
+			Statement s = statementDao.find(caseId, sides.get(i));
+			Boolean saved = transactions.execute(tx -> {
+				TrialCase current = caseDao.lockById(caseId);
+				if (current == null || !"ARGUING".equals(current.getStatus())) return false;
+				argumentDao.upsert(a);
+				if (a.getInstruction() != null && s != null) statementDao.useInstruction(s.getStatementId());
+				return true;
+			});
+			if (!Boolean.TRUE.equals(saved)) return false;
+		}
+		if (failed != null) {
 			log.warn("[변론] 사건 {} {}라운드가 중간에 멈춤 - 다음 실행에서 빈 쪽부터 이어서 만듭니다.", c.getCaseNo(), round);
-			throw e;
+			throw failed;
 		}
 		if (round == 3) openDeliberation(c);
 		return true;
+	}
+
+	private Argument write(TrialCase c, String side, int round) {
+		Statement s = statementDao.find(c.getCaseId(), side);
+		String instruction = s != null && s.getInstruction() != null && !s.isInstructionUsed() ? s.getInstruction() : null;
+		LawyerAgent.Draft draft = lawyerAgent.argue(c, side, round, instruction, s != null && s.isPublicDefender());
+		Argument a = new Argument();
+		a.setCaseId(c.getCaseId());
+		a.setSide(side);
+		a.setRound(round);
+		a.setContent(draft.content());
+		a.setSummary(draft.summary());
+		a.setGroundsJson(draft.grounds() == null || draft.grounds().isEmpty() ? null : JsonUtil.write(draft.grounds()));
+		a.setInstruction(instruction);
+		return a;
 	}
 
 	private void openDeliberation(TrialCase c) {
@@ -133,15 +165,8 @@ public class DebateService {
 		log.info("[변론] 사건 {} 변론 종결", c.getCaseNo());
 	}
 
-	/** 보충 지시 (F11) - 라운드 사이에 당사자가 1회 */
-	@Transactional
-	public void instruct(TrialCase c, String side, String instruction) {
-		c = caseDao.lockById(c.getCaseId());
-		if (c == null) throw ApiException.notFound("사건");
-		if (!"ARGUING".equals(c.getStatus()) || c.getCurrentRound() >= 3) throw ApiException.conflict("변론 공방 중에만 보충 지시를 할 수 있습니다.");
-		Statement s = statementDao.find(c.getCaseId(), side);
-		if (s == null || statementDao.saveInstruction(s.getStatementId(), instruction.strip()) == 0) {
-			throw ApiException.conflict("보충 지시는 사건당 한 번만 할 수 있습니다.");
-		}
+	/** 이번 라운드 양측 변론이 다 나왔는지 (다음 라운드를 열 수 있는 상태) */
+	public boolean roundComplete(TrialCase c) {
+		return c.getCurrentRound() > 0 && finishedSides(c).size() == 2;
 	}
 }

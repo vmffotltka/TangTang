@@ -95,6 +95,13 @@ public interface CaseDao {
 	@Update("UPDATE trial_case SET status = 'CLOSED', closed_at = NOW() WHERE case_id = #{id} AND type = 'CONSULT' AND status = 'CONSULTING' AND deleted_at IS NULL")
 	int finishConsultation(long id);
 
+	/** 변론 근거 (EvidenceDesk) - 재판마다 한 번 고르고 저장합니다. */
+	@Select("SELECT evidence FROM trial_case WHERE case_id = #{id}")
+	String findEvidence(long id);
+
+	@Update("UPDATE trial_case SET evidence = #{json} WHERE case_id = #{id}")
+	int saveEvidence(@Param("id") long id, @Param("json") String json);
+
 	/** 라운드 선점: 직전 라운드가 prev 일 때만 next 로 (스케줄러 · 당사자 요청이 겹쳐도 한 번만 진행) */
 	@Update("UPDATE trial_case SET current_round = #{next} WHERE case_id = #{id} AND current_round = #{prev} AND status = 'ARGUING'")
 	int claimRound(@Param("id") long id, @Param("prev") int prev, @Param("next") int next);

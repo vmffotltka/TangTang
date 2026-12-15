@@ -1,6 +1,5 @@
 package com.ssafy.court.tool;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -25,11 +24,11 @@ public final class ToolContexts {
 		return (Map<String, String>) ctx.getContext().get("aliases");
 	}
 
-	/** 이번 호출에서 검색된 조문 인용 표기를 모읍니다 - 호출 쪽이 넣어 둔 "lawRefs" 집합이 있을 때만 */
+	/** 이번 호출에서 검색된 조문을 모읍니다 - 호출 쪽이 넣어 둔 "lawRefs" 맵(인용 표기 → 조문)이 있을 때만 */
 	@SuppressWarnings("unchecked")
 	static void recordLaws(ToolContext ctx, Map<String, Object> result) {
-		if (!(ctx.getContext().get(LAW_REFS) instanceof Collection<?> refs)) return;
-		for (Map<String, Object> law : (List<Map<String, Object>>) result.get("laws")) ((Collection<Object>) refs).add(law.get("ref"));
+		if (!(ctx.getContext().get(LAW_REFS) instanceof Map<?, ?> refs)) return;
+		for (Map<String, Object> law : (List<Map<String, Object>>) result.get("laws")) ((Map<Object, Object>) refs).putIfAbsent(law.get("ref"), law);
 	}
 
 	public static final String LAW_REFS = "lawRefs";

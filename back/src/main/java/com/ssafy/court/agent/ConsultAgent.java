@@ -48,6 +48,10 @@ public class ConsultAgent {
 	private final TrialRecordService recordService;
 	private final LegalSearchService legalSearch;
 
+	/** 진술서는 변론의 유일한 근거라, 누가 한 말인지 뒤집지 않는 변호사 모델로 씁니다. */
+	@org.springframework.beans.factory.annotation.Value("${court.ai.lawyer-model:}")
+	private String writerModel = "";
+
 	public Flux<String> stream(TrialCase c, String side, List<ConsultMessage> history, String userMessage) {
 		if (c.isConsultationOnly()) return standalone(c, history, userMessage);
 		List<String> missing = factSlotService.missingSlots(c.getCaseId(), side);
@@ -114,7 +118,7 @@ public class ConsultAgent {
 					.system(prompts.render("statement", Map.of("side", TrialRecordService.sideLabel(side))))
 					.user("사건: " + JsonUtil.write(recordService.caseSummaryFor(c.getCaseId(), side)) + "\n저장된 사실 슬롯: " + JsonUtil.write(slots)
 							+ "\n상담 기록:\n" + transcript(history))
-					.options(AiGateway.options(0.2, 700)).call().content());
+					.options(AiGateway.options(writerModel, 0.2, 700)).call().content());
 			List<StatementItem> items = parseItems(answer);
 			if (c.getRelation() != null) items.forEach(it -> it.setContent(relationToOther(it.getContent(), c.getRelation())));
 			if (!items.isEmpty()) return items;

@@ -120,14 +120,35 @@ public class StatementService {
 		return Map.of("confirmed", true, "debateStarted", started);
 	}
 
+	/**
+	 * 상대 없이 시작 - 초대한 상대가 아직 들어오지 않았을 때 원고가 기다리지 않고 AI 국선변호인과 재판합니다.
+	 * 원고의 진술서가 확정돼 있어야 하고, AI 가 진술서를 쓰는 사이 상대가 들어오면 상대를 기다립니다.
+	 */
+	public Map<String, Object> startWithoutOpponent(long caseId, AuthMember me) {
+		TrialCase c = recordService.requireCase(caseId);
+		requireTrial(c);
+		if (!"P".equals(c.sideOf(me.memberId()))) throw ApiException.forbidden("재판을 연 원고만 상대 없이 시작할 수 있습니다.");
+		if (c.getDefendantId() != null) throw ApiException.conflict("상대가 이미 들어왔어요. 상대의 진술서를 기다려 주세요.");
+		Statement mine = statementDao.find(caseId, "P");
+		if (mine == null || !mine.isConfirmed()) throw ApiException.conflict("내 진술서를 먼저 제출하세요.");
+		assign(c, true);
+		debateService.startAsync(caseId);
+		return Map.of("ok", true, "debateStarted", true);
+	}
+
 	/** 국선변호인 배정 (배치) - 피고 측 진술서를 AI 국선변호인이 작성 · 확정하고 변론을 시작합니다. */
 	public void assignPublicDefender(TrialCase target) {
+		assign(target, false);
+	}
+
+	private void assign(TrialCase target, boolean onlyIfAbsent) {
 		long caseId = target.getCaseId();
 		requireTrial(target);
 		requireUnconfirmed(recordService.requirePreparing(recordService.requireCase(caseId)), "D");
 		List<StatementItem> items = lawyerAgent.defenderStatement(target);
 		inShortTx(() -> {
 			TrialCase c = recordService.lockPreparingCase(caseId);
+			if (onlyIfAbsent && c.getDefendantId() != null) throw ApiException.conflict("상대가 방금 들어왔어요. 상대의 진술서를 기다려 주세요.");
 			requireUnconfirmed(c, "D"); // AI 가 쓰는 사이 피고가 직접 확정했으면 피고의 진술서를 씁니다
 			Statement s = factSlotService.ensureStatement(caseId, "D");
 			statementDao.markPublicDefender(s.getStatementId());

@@ -48,6 +48,13 @@ public class AiGateway {
 		return builder;
 	}
 
+	/** 모델을 따로 정한 호출 (변호사처럼 글의 질이 중요한 곳) - 비어 있으면 기본 모델 */
+	public static OpenAiChatOptions.Builder options(String model, double temperature, Integer maxTokens) {
+		OpenAiChatOptions.Builder builder = options(temperature, maxTokens);
+		if (model != null && !model.isBlank()) builder.model(model);
+		return builder;
+	}
+
 	/** 동기 호출 - 재시도하고, 매 시도를 기록합니다. */
 	public String call(String agent, Long caseId, Function<ChatClient, String> request) {
 		ChatClient client = requireClient(caseId);

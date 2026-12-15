@@ -112,6 +112,18 @@ class ConcurrentTrialTest {
 		verify(statements, never()).deleteItems(anyLong()); // 지울 게 없으면 DELETE 로 빈 구간을 잠그지 않습니다
 	}
 
+	@Test
+	void bothSidesOfARoundAreWrittenAtTheSameTime() throws Exception {
+		CountDownLatch both = new CountDownLatch(2);
+		when(lawyer.argue(any(), any(), anyInt(), any(), anyBoolean())).thenAnswer(i -> {
+			both.countDown();
+			assertTrue(both.await(5, TimeUnit.SECONDS), "한쪽이 끝나기를 기다리지 않고 함께 씁니다");
+			return new LawyerAgent.Draft("변론", "요약", true);
+		});
+		assertTrue(debate.advance(1L));
+		assertEquals(List.of("1P", "1D"), rounds());
+	}
+
 	private List<String> rounds() {
 		return saved.stream().map(a -> a.getRound() + a.getSide()).toList();
 	}

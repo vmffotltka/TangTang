@@ -2,10 +2,13 @@ package com.ssafy.court.agent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,117 +33,274 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * 변론 변호사 에이전트 (F09, F10, F11).
- * 양측은 같은 모델 · 같은 프롬프트 템플릿 · 같은 토큰 한도를 씁니다 (NF01). 국선변호인은 지시 한 줄만 다릅니다.
- * 라운드마다 Tool(getStatement, getArguments, searchPrecedents, searchLaws)로 기록을 읽고 변론을 씁니다.
- * 작은 모델은 변론 기록을 도구로만 읽으면 상대 변론을 베껴 상대 편을 드는 일이 있어(실측 30건 중 6건),
- * 누구의 글인지 표시한 자료를 직접 건네고, 다 쓴 변론이 어느 편인지 한 번 더 확인합니다.
- * 변론 속 법령 인용은 이번 변론에서 searchLaws 가 돌려준 조문만 남깁니다 (LegalCitations).
+ * 양측은 같은 모델 · 같은 프롬프트 · 같은 근거 자료 · 같은 토큰 한도를 씁니다 (NF01). 국선변호인은 지시 한 줄만 다릅니다.
+ *
+ * <pre>
+ * 1. 근거: EvidenceDesk 가 재판마다 고른 법령 · 판례를 양측에 똑같이 건넵니다 (필요하면 searchLaws 등 Tool 로 더 찾음)
+ * 2. 쓰기: 양측 진술서 · 앞 라운드 변론 · 휴정 때 의뢰인이 정한 작전을 누구의 글인지 표시해 건넵니다
+ * 3. 확인: 다 쓴 변론이 어느 편인지, 기록에 없는 사실을 지어냈는지 확인합니다 (LAWYER_CHECK)
+ *    - 상대 편을 들면 처음부터 다시, 지어낸 사실이 있으면 지적 받은 곳만 고쳐 씁니다 (한 번)
+ * 4. 검증: 본문의 법령 · 판례 인용은 건넨 자료와 Tool 결과에 있는 것만 남기고, 남은 인용을 화면에 보일 근거(grounds)로 저장합니다
+ * </pre>
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class LawyerAgent {
 
-	public record Draft(String content, String summary, boolean aiUsed) {
+	/** grounds: 이 변론이 실제로 인용한 법령 · 판례 (화면의 근거 카드) */
+	public record Draft(String content, String summary, boolean aiUsed, List<Map<String, Object>> grounds) {
+		public Draft(String content, String summary, boolean aiUsed) {
+			this(content, summary, aiUsed, List.of());
+		}
 	}
+
+	/** 휴정 때 변호사의 제안 - 판세 한마디, 작전 3가지, 의뢰인에게 묻고 싶은 것 */
+	public record Huddle(int round, String read, List<Map<String, String>> options, String question, boolean aiUsed) {
+	}
+
+	record Check(String side, List<String> unsupported) {
+	}
+
+	static final Map<Integer, String> TASKS = Map.of(
+			1, "모두진술 - 이 다툼이 무엇에 관한 것인지 의뢰인 눈으로 한 문장에 정리하고, 의뢰인이 옳은 이유 2~3가지를 근거와 함께 세웁니다.",
+			2, "반박 - 상대의 모두진술에서 가장 중요한 주장 1~2개를 골라 \"상대방은 ~라고 했습니다\"로 정확히 옮긴 뒤, 사실 · 법령 · 논리로 왜 무너지는지 보입니다. 우리 주장을 되풀이하는 데 그치지 않습니다.",
+			3, "최종변론 - 여기까지 드러난 것 중 승부를 가를 쟁점 하나를 짚고, 상대가 끝내 답하지 못한 점을 지적한 뒤, 원하는 판결을 구체적으로(무엇을 언제까지 어떻게) 요청합니다.");
+	private static final Pattern CASE_NO = Pattern.compile("\\d{4}가소\\d+");
 
 	private final AiGateway ai;
 	private final Prompts prompts;
 	private final LawyerTools lawyerTools;
 	private final TrialRecordService recordService;
 	private final LegalSearchService legalSearch;
+	private final EvidenceDesk evidenceDesk;
 
-	@Value("${court.ai.lawyer-max-tokens:700}")
-	private int maxTokens;
+	@Value("${court.ai.lawyer-max-tokens:1400}")
+	private int maxTokens = 1400;
 	@Value("${court.ai.lawyer-temperature:0.7}")
-	private double temperature;
+	private double temperature = 0.7;
+	@Value("${court.ai.lawyer-model:}")
+	private String model = "";
+
+	/** 양측이 동시에 쓰기 전에 근거를 한 번만 준비합니다. */
+	public void prepare(TrialCase c) {
+		evidenceDesk.of(c);
+	}
 
 	public Draft argue(TrialCase c, String side, int round, String instruction, boolean publicDefender) {
+		String me = TrialRecordService.sideLabel(side);
 		String system = prompts.render("lawyer", Map.of(
-				"side", TrialRecordService.sideLabel(side),
+				"side", me,
+				"other", TrialRecordService.sideLabel(TrialRecordService.opposite(side)),
 				"round", String.valueOf(round),
 				"roundName", TrialRecordService.ROUND_NAMES.get(round),
+				"task", TASKS.get(round),
 				"defenderNote", publicDefender ? "당신은 AI 국선변호인입니다. 피고가 응하지 않았으므로 원고 진술에서 피고에게 유리한 해석을 찾아라.\n" : "",
-				"instruction", instruction == null || instruction.isBlank() ? "" : "의뢰인의 보충 지시(이번 라운드에 반영): " + instruction));
+				"instruction", instruction == null || instruction.isBlank() ? ""
+						: "\n의뢰인이 휴정 때 정한 작전 - 이번 변론의 중심에 둡니다. 새 사실을 알려 준 것이면 [추가 진술]로 근거 삼고, 방향을 부탁한 것이면 그 방향으로 씁니다:\n"
+								+ instruction + "\n"));
+		EvidenceDesk.Evidence evidence = evidenceDesk.of(c);
 		Map<String, Object> context = new HashMap<>(AiGateway.context(c.getCaseId(), side));
 		context.put("category", c.getCategory());
-		// searchLaws 가 이번 변론 중에 돌려준 조문 - 본문 속 법령 인용은 이 목록에 있는 것만 남깁니다.
-		Set<String> lawRefs = ConcurrentHashMap.newKeySet();
-		context.put(ToolContexts.LAW_REFS, lawRefs);
-		String request = brief(c, side, round);
-		for (int attempt = 0; attempt < 3; attempt++) { // 유해 표현(NF05)이 나오거나 상대 편을 들면 다시 씁니다
+		// 근거로 쓸 수 있는 조문 · 판례 - 건넨 자료 + 이번 변론 중 Tool 이 돌려준 것. 본문 속 인용은 이 안에 있는 것만 남깁니다.
+		Map<String, Map<String, Object>> laws = new ConcurrentHashMap<>();
+		evidence.laws().forEach(l -> laws.put(String.valueOf(l.get("ref")), l));
+		context.put(ToolContexts.LAW_REFS, laws);
+		String request = brief(c, side, round, evidence);
+		String record = record(c, side, round, instruction);
+
+		String feedback = null;
+		Draft rough = null;
+		for (int attempt = 0; attempt < 3; attempt++) {
 			try {
-				String answer = ai.call("LAWYER", c.getCaseId(), client -> client.prompt().system(system)
-						.user(request)
+				String user = feedback == null ? request
+						: request + "\n\n[먼저 쓴 변론]\n" + rough.content() + "\n\n[사실 확인관의 지적 - 이 부분만 빼거나 기록에 맞게 고치고, 나머지 논리 · 길이 · 근거는 유지합니다]\n" + feedback;
+				String answer = ai.call("LAWYER", c.getCaseId(), client -> client.prompt().system(system).user(user)
 						.toolCallbacks(ToolCallbacks.from(lawyerTools)).toolContext(context)
-						.options(AiGateway.options(temperature, maxTokens)).call().content());
-				Draft draft = verifyLaws(parse(answer), lawRefs);
-				if (TextSafety.isToxic(draft.content())) {
+						.options(AiGateway.options(model, temperature, maxTokens)).call().content());
+				Draft draft = verify(parse(answer), laws, evidence);
+				if (TextSafety.isToxic(draft.content() + draft.summary())) {
 					log.warn("[변론] 유해 표현 감지 - 재생성 ({}번째)", attempt + 1);
-				} else if (arguesForOpponent(c, side, draft)) {
-					log.warn("[변론] 사건 {} {}라운드 {} 측이 상대 편을 들어 재생성 ({}번째)", c.getCaseNo(), round, side, attempt + 1);
-				} else {
-					return draft;
+					feedback = null;
+					continue;
 				}
+				if (feedback != null) return draft; // 지적 받은 곳을 고친 글
+				Check check = check(c, side, draft, record);
+				if (check != null && TrialRecordService.opposite(side).equals(check.side())) {
+					log.warn("[변론] 사건 {} {}라운드 {} 측이 상대 편을 들어 재생성 ({}번째)", c.getCaseNo(), round, side, attempt + 1);
+					continue;
+				}
+				if (check == null || check.unsupported().isEmpty()) return draft;
+				log.info("[변론] 사건 {} {}라운드 {} 측 - 기록에 없는 말 {}개를 고쳐 씁니다", c.getCaseNo(), round, side, check.unsupported().size());
+				rough = draft;
+				feedback = "- " + String.join("\n- ", check.unsupported());
 			} catch (AiException e) {
 				log.info("[변론] 규칙 기반 변론으로 대체: {}", e.getMessage());
 				break;
 			}
 		}
-		return fallback(c, side, round, instruction, publicDefender);
+		return rough != null ? rough : fallback(c, side, round, instruction, publicDefender);
 	}
 
-	/** 이번 라운드에 필요한 자료를 누구의 글인지 표시해 한 번에 건넵니다. */
-	private String brief(TrialCase c, String side, int round) {
+	/** 이번 라운드에 필요한 자료를 누구의 글인지 표시해 한 번에 건넵니다. 같은 라운드 상대 변론은 주지 않습니다 (양측이 동시에 씀). */
+	String brief(TrialCase c, String side, int round, EvidenceDesk.Evidence evidence) {
 		String me = TrialRecordService.sideLabel(side);
 		String other = TrialRecordService.sideLabel(TrialRecordService.opposite(side));
-		StringBuilder sb = new StringBuilder("사건: 「").append(c.getTitle()).append("」\n\n[의뢰인 ").append(me).append("의 진술서 - 당신의 근거]\n")
-				.append(String.join("\n", recordService.statementLines(c.getCaseId(), side)));
+		StringBuilder sb = new StringBuilder("사건: 「").append(c.getTitle()).append("」 ").append(c.getSummary())
+				.append("\n(사건 요약은 원고가 접수하며 쓴 글입니다.)")
+				.append("\n\n[의뢰인(").append(me).append(") 진술서]\n").append(String.join("\n", recordService.statementLines(c.getCaseId(), side)))
+				.append("\n\n[상대(").append(other).append(") 진술서]\n")
+				.append(String.join("\n", recordService.statementLines(c.getCaseId(), TrialRecordService.opposite(side))));
+		List<String> told = new ArrayList<>();
 		for (Argument a : recordService.arguments(c.getCaseId())) {
-			if (a.getRound() >= round - 1) {
-				sb.append(a.getSide().equals(side) ? "\n\n[당신(" + me + " 측)이 " : "\n\n[상대(" + other + " 측) 변호사가 ").append(a.getRound())
-						.append(a.getSide().equals(side) ? "라운드에 한 변론 - 같은 말을 되풀이하지 마세요]\n" : "라운드에 한 변론 - 반박할 대상입니다. 따라 쓰지 마세요]\n")
-						.append(a.getContent());
-			}
+			if (a.getSide().equals(side) && a.getInstruction() != null) told.add(a.getInstruction());
 		}
-		return sb.append("\n\n위 자료로 ").append(me).append(" 측 ").append(round).append("라운드 변론을 쓰세요. 본문의 마지막 문장은 ").append(me)
-				.append("에게 유리한 판단을 정중히 요청하는 문장이어야 합니다.").toString();
+		if (!told.isEmpty()) sb.append("\n\n[의뢰인이 재판 중에 알려 준 것]\n").append(String.join("\n", told));
+		sb.append("\n\n[법령]\n").append(evidence.laws().isEmpty() ? "없음 - 이 다툼에 들어맞는 조문을 찾지 못했습니다. 법령 없이 상식과 관례로 설득합니다."
+				: String.join("\n", evidence.laws().stream().map(l -> "- " + l.get("ref") + " (" + l.get("title") + ")"
+						+ (l.get("chapter") == null ? "" : " [chapter: " + l.get("chapter") + "]") + "\n  쉬운 말: " + l.get("plain") + "\n  원문: " + l.get("content")).toList()));
+		sb.append("\n\n[판례]\n").append(evidence.precedents().isEmpty() ? "없음 - 판례나 \"비슷한 사건의 관례\"를 언급하지 않습니다."
+				: String.join("\n", evidence.precedents().stream().map(p -> "- " + p.get("caseNo") + " 「" + p.get("title") + "」 " + p.get("plain")).toList()));
+		for (Argument a : recordService.arguments(c.getCaseId())) {
+			if (a.getRound() >= round) continue;
+			if (a.getSide().equals(side)) sb.append("\n\n[당신(").append(me).append(" 측)이 ").append(a.getRound()).append("라운드에 한 변론 - 같은 말을 되풀이하지 마세요]\n");
+			else if (a.getRound() == round - 1 || round == 3) sb.append("\n\n[상대(").append(other).append(" 측) 변호사가 ").append(a.getRound()).append("라운드에 한 변론 - 반박할 대상입니다. 따라 쓰지 마세요]\n");
+			else continue;
+			sb.append(a.getContent());
+		}
+		return sb.append("\n\n").append(me).append(" 측 ").append(round).append("라운드 변론을 쓰세요.").toString();
 	}
 
-	/** 다 쓴 변론이 상대에게 유리한 결론을 요구하는지 확인합니다. 확인 호출이 실패하면 변론을 그대로 씁니다. */
-	private boolean arguesForOpponent(TrialCase c, String side, Draft d) {
+	/** 사실 확인관에게 줄 기록 - 양측 진술서, 지금까지 의뢰인이 알려 준 것, 상대가 변론에서 한 말 */
+	private String record(TrialCase c, String side, int round, String instruction) {
+		StringBuilder sb = new StringBuilder("[사건 요약 - 원고가 쓴 글]\n").append(c.getSummary())
+				.append("\n\n[원고 진술서]\n").append(String.join("\n", recordService.statementLines(c.getCaseId(), "P")))
+				.append("\n\n[피고 진술서]\n").append(String.join("\n", recordService.statementLines(c.getCaseId(), "D")));
+		for (Argument a : recordService.arguments(c.getCaseId())) {
+			if (a.getRound() >= round) continue;
+			if (a.getInstruction() != null) sb.append("\n\n[").append(TrialRecordService.sideLabel(a.getSide())).append("이 재판 중에 알려 준 것]\n").append(a.getInstruction());
+			if (!a.getSide().equals(side)) sb.append("\n\n[").append(TrialRecordService.sideLabel(a.getSide())).append(" 측 ").append(a.getRound()).append("라운드 변론]\n").append(a.getContent());
+		}
+		if (instruction != null && !instruction.isBlank()) sb.append("\n\n[").append(TrialRecordService.sideLabel(side)).append("이 이번 휴정 때 알려 준 것]\n").append(instruction);
+		return sb.toString();
+	}
+
+	/** 다 쓴 변론이 누구 편인지, 기록에 없는 사실을 말하는지 확인합니다. 확인 호출이 실패하면 null (변론을 그대로 씁니다). */
+	private Check check(TrialCase c, String side, Draft d, String record) {
 		try {
-			String answer = ai.call("LAWYER_CHECK", c.getCaseId(), client -> client.prompt()
-					.system("변론문을 읽고, 글쓴이가 누구 편에서 누구에게 유리한 결론을 요구하는지 판단합니다. 원고 편이면 P, 피고 편이면 D 한 글자만 출력합니다.")
-					.user(d.content() + "\n\n요약:\n" + d.summary()).options(AiGateway.options(0.0, 3)).call().content());
-			return answer.strip().toUpperCase().startsWith(TrialRecordService.opposite(side));
-		} catch (AiException e) {
-			return false;
+			String answer = ai.call("LAWYER_CHECK", c.getCaseId(), client -> client.prompt().system(prompts.get("lawyer-check"))
+					.user(record + "\n\n[확인할 변론문 - " + TrialRecordService.sideLabel(side) + " 측 변호사가 씀]\n" + d.content() + "\n\n[법정 발언]\n" + d.summary())
+					.options(AiGateway.options(model, 0.0, 500)).call().content());
+			JsonNode n = JsonUtil.tree(answer);
+			List<String> unsupported = new ArrayList<>();
+			n.path("unsupported").forEach(u -> {
+				if (!u.asText("").isBlank()) unsupported.add(u.asText().strip());
+			});
+			return new Check(n.path("side").asText("").strip().toUpperCase(), unsupported);
+		} catch (AiException | IllegalArgumentException e) {
+			return null;
 		}
 	}
 
-	private Draft parse(String answer) {
+	Draft parse(String answer) {
 		String content;
-		String summary;
+		List<String> speech = new ArrayList<>();
 		try {
 			JsonNode n = JsonUtil.tree(answer);
 			content = n.path("content").asText("");
-			List<String> lines = new ArrayList<>();
-			n.path("summary").forEach(s -> lines.add(s.asText()));
-			summary = String.join("\n", lines);
-		} catch (IllegalArgumentException e) { // JSON 이 아니면 본문 전체를 쓰고 앞 문장으로 요약
+			JsonNode lines = n.has("speech") ? n.path("speech") : n.path("summary");
+			lines.forEach(s -> {
+				if (!s.asText("").isBlank()) speech.add(s.asText().strip());
+			});
+		} catch (IllegalArgumentException e) { // JSON 이 아니면 본문 전체를 쓰고 앞 문장으로 말풍선
 			content = answer;
-			summary = String.join("\n", firstSentences(answer, 3));
 		}
 		if (content.isBlank()) throw new AiException("변론 본문이 비어 있습니다.");
-		return new Draft(TextSafety.mask(content), TextSafety.mask(cut(summary, 390)), true);
+		if (speech.isEmpty()) speech.addAll(firstSentences(content, 4));
+		return new Draft(TextSafety.mask(content.strip()), TextSafety.mask(lines(speech, 390)), true);
 	}
 
-	/** 검색되지 않은 "OO법 제N조" 인용을 "관련 법령"으로 바꿉니다 (모델이 지어낸 조문 번호가 배심원에게 보이지 않도록). */
-	private Draft verifyLaws(Draft d, Set<String> lawRefs) {
-		Set<String> allowed = LegalCitations.keysOf(lawRefs);
+	/**
+	 * 인용 검증 - 건넨 자료와 Tool 결과에 없는 "OO법 제N조", 사건번호는 지웁니다 (모델이 지어낸 근거가 배심원에게 보이지 않도록).
+	 * 남은 인용은 화면에 보일 근거 카드가 됩니다.
+	 */
+	Draft verify(Draft d, Map<String, Map<String, Object>> laws, EvidenceDesk.Evidence evidence) {
+		Set<String> allowed = LegalCitations.keysOf(laws.keySet());
 		Set<String> names = legalSearch.lawNames();
-		return new Draft(LegalCitations.sanitize(d.content(), allowed, names), LegalCitations.sanitize(d.summary(), allowed, names), d.aiUsed());
+		String content = LegalCitations.sanitize(d.content(), allowed, names);
+		String summary = LegalCitations.sanitize(d.summary(), allowed, names);
+		Map<String, Map<String, Object>> cases = new LinkedHashMap<>();
+		evidence.precedents().forEach(p -> cases.put(String.valueOf(p.get("caseNo")), p));
+		content = unknownCases(content, cases.keySet());
+		summary = unknownCases(summary, cases.keySet());
+
+		String all = content + "\n" + summary;
+		Set<String> cited = new java.util.HashSet<>();
+		LegalCitations.extract(all, names).forEach(cit -> cited.add(cit.key()));
+		List<Map<String, Object>> grounds = new ArrayList<>();
+		for (Map<String, Object> law : laws.values()) {
+			if (!cited.contains(LegalCitations.keyOfRef(String.valueOf(law.get("ref"))))) continue;
+			grounds.add(ground("LAW", law.get("ref"), law.get("title"), law.get("plain"), law.get("content"), law.get("url"), null));
+		}
+		cases.forEach((no, p) -> {
+			if (all.contains(no)) grounds.add(ground("CASE", no, p.get("title"), p.get("plain"), p.get("orderText"), null, p.get("caseId")));
+		});
+		return new Draft(content, summary, d.aiUsed(), grounds);
+	}
+
+	private static String unknownCases(String text, Set<String> allowed) {
+		Matcher m = CASE_NO.matcher(text);
+		StringBuilder sb = new StringBuilder();
+		while (m.find()) m.appendReplacement(sb, allowed.contains(m.group()) ? m.group() : "비슷한 사건");
+		return m.appendTail(sb).toString();
+	}
+
+	private static Map<String, Object> ground(String type, Object ref, Object title, Object plain, Object text, Object url, Object caseId) {
+		Map<String, Object> g = new LinkedHashMap<>();
+		g.put("type", type);
+		g.put("ref", ref);
+		if (title != null) g.put("title", title);
+		if (plain != null && !String.valueOf(plain).isBlank()) g.put("plain", plain);
+		if (text != null) g.put("text", cut(String.valueOf(text), 300));
+		if (url != null) g.put("url", url);
+		if (caseId != null) g.put("caseId", caseId);
+		return g;
+	}
+
+	/** 작전 회의 (F11) - 이번 라운드를 본 변호사가 의뢰인에게 판세와 다음 작전 3가지를 귓속말합니다. */
+	public Huddle huddle(TrialCase c, String side, int round) {
+		String me = TrialRecordService.sideLabel(side);
+		try {
+			String user = brief(c, side, round + 1, evidenceDesk.of(c)).replaceFirst("\\n\\n" + me + " 측 \\d라운드 변론을 쓰세요\\.$", "")
+					+ "\n\n방금 끝난 " + round + "라운드를 보고, 다음 " + TrialRecordService.ROUND_NAMES.get(round + 1) + "을 위한 작전을 의뢰인에게 제안하세요.";
+			String answer = ai.call("HUDDLE", c.getCaseId(), client -> client.prompt()
+					.system(prompts.render("huddle", Map.of("side", me, "other", TrialRecordService.sideLabel(TrialRecordService.opposite(side)),
+							"next", TrialRecordService.ROUND_NAMES.get(round + 1))))
+					.user(user).options(AiGateway.options(model, 0.6, 700)).call().content());
+			JsonNode n = JsonUtil.tree(answer);
+			List<Map<String, String>> options = new ArrayList<>();
+			n.path("options").forEach(o -> {
+				String title = o.path("title").asText("").strip(), order = o.path("order").asText("").strip();
+				if (!title.isEmpty() && !order.isEmpty() && options.size() < 3) options.add(Map.of("title", cut(title, 20), "order", cut(order, 120)));
+			});
+			String read = n.path("read").asText("").strip();
+			if (options.size() >= 2 && !read.isEmpty() && !TextSafety.isToxic(read + options)) {
+				return new Huddle(round, TextSafety.mask(cut(read, 160)), options, TextSafety.mask(cut(n.path("question").asText("").strip(), 100)), true);
+			}
+		} catch (AiException | IllegalArgumentException e) {
+			log.info("[작전 회의] 규칙 기반 제안으로 대체: {}", e.getMessage());
+		}
+		return fallbackHuddle(c, side, round);
+	}
+
+	Huddle fallbackHuddle(TrialCase c, String side, int round) {
+		List<String> facts = recordService.statementLines(c.getCaseId(), side).stream().filter(l -> l.startsWith("[")).map(l -> l.substring(l.indexOf(']') + 1).strip()).toList();
+		List<Map<String, String>> options = new ArrayList<>();
+		if (!facts.isEmpty()) options.add(Map.of("title", "사실로 밀기", "order", cut("\"" + facts.get(0) + "\"라는 점을 앞세워 주세요.", 120)));
+		options.add(Map.of("title", "빈틈 찌르기", "order", "상대가 설명하지 못한 부분을 콕 집어 물어 주세요."));
+		options.add(Map.of("title", "한발 물러서기", "order", "작은 부분은 인정하고, 서로 지킬 기준을 새로 정하자고 해 주세요."));
+		return new Huddle(round, round == 1 ? "첫 변론이 끝났습니다. 다음은 반박이에요. 어디를 파고들까요?" : "이제 마지막 변론만 남았어요. 무엇으로 마무리할까요?",
+				options, "진술서에 쓰지 못한 사실이 있으면 알려 주세요.", false);
 	}
 
 	/** 규칙 기반 변론: 진술서 항목을 라운드 성격에 맞춰 배열합니다. */
@@ -170,7 +330,7 @@ public class LawyerAgent {
 		try {
 			String answer = ai.call("DEFENDER", c.getCaseId(), client -> client.prompt().system(prompts.get("defender-statement"))
 					.user("사건: " + JsonUtil.write(recordService.caseSummary(c.getCaseId())) + "\n원고 진술서:\n" + String.join("\n", plaintiff))
-					.options(AiGateway.options(0.3, 600)).call().content());
+					.options(AiGateway.options(model, 0.3, 600)).call().content());
 			List<StatementItem> items = ConsultAgent.parseItems(answer);
 			if (!items.isEmpty()) return items;
 		} catch (AiException | IllegalArgumentException e) {
@@ -182,9 +342,21 @@ public class LawyerAgent {
 				StatementItem.of("CLAIM", null, "일상적인 다툼인 만큼 피고에게 책임을 모두 지우기보다 양측이 기준을 다시 정하는 것이 합리적이다."));
 	}
 
+	/** 말풍선 줄 - 칸(400자)을 넘기면 줄 단위로 덜어 냅니다 (말이 중간에 잘리지 않도록). */
+	static String lines(List<String> speech, int max) {
+		StringBuilder sb = new StringBuilder();
+		for (String s : speech) {
+			String line = cut(s.replace('\n', ' '), 140);
+			if (sb.length() + line.length() + 1 > max) break;
+			if (!sb.isEmpty()) sb.append('\n');
+			sb.append(line);
+		}
+		return sb.toString();
+	}
+
 	static List<String> firstSentences(String text, int n) {
 		List<String> out = new ArrayList<>();
-		for (String s : text.split("(?<=[.!?。])\s+")) {
+		for (String s : text.split("(?<=[.!?。])\\s+")) {
 			if (!s.isBlank()) out.add(cut(s.strip(), 80));
 			if (out.size() == n) break;
 		}

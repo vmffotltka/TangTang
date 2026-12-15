@@ -18,7 +18,8 @@ public class Prompts {
 	public String render(String name, Map<String, String> values) {
 		String text = cache.computeIfAbsent(name, n -> {
 			try {
-				return new ClassPathResource("prompts/" + n + ".txt").getContentAsString(StandardCharsets.UTF_8);
+				// 스레드의 클래스로더가 아니라 앱의 것으로 읽습니다 - 공용 스레드 풀(CompletableFuture 기본)에서는 jar 안의 파일을 못 찾습니다.
+				return new ClassPathResource("prompts/" + n + ".txt", Prompts.class.getClassLoader()).getContentAsString(StandardCharsets.UTF_8);
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
