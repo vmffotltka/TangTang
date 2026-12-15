@@ -11,13 +11,11 @@ const auth = useAuthStore(),
   router = useRouter();
 const open = ref(false),
   scrolled = ref(false),
-  more = ref(false),
-  moreBox = ref(null),
   gavel = ref(null);
 const dark = computed(
   () => route.name === "home" && !scrolled.value && !open.value,
 );
-/* 핵심 기능은 앞에 크게, 둘러볼 거리는 뒤에 작게, 게시판은 커뮤니티로 묶음 */
+/* 핵심 기능은 앞에 크게, 둘러볼 거리는 뒤에 작게. 공지 · 문의 · 로그인은 바닥글 */
 const links = computed(() => [
   { to: "/cases", label: "재판 구경" },
   { to: "/consultations/new", label: "AI 상담" },
@@ -28,43 +26,28 @@ const links = computed(() => [
 const extras = [
   { to: "/precedents", label: "판결 기록" },
   { to: "/rankings", label: "랭킹" },
-];
-const community = [
   { to: "/boards", label: "방청석 이야기" },
-  { to: "/notices", label: "공지" },
-  { to: "/qna", label: "문의" },
 ];
-const communityActive = computed(() =>
-  community.some((c) => route.path.startsWith(c.to)),
-);
 watch(
   () => route.fullPath,
   () => {
     open.value = false;
-    more.value = false;
   },
 );
-function outside(e) {
-  if (more.value && !moreBox.value?.contains(e.target)) more.value = false;
-}
 function onScroll() {
   scrolled.value = window.scrollY > 28;
 }
 function escape(e) {
-  if (e.key !== "Escape") return;
-  open.value = false;
-  more.value = false;
+  if (e.key === "Escape") open.value = false;
 }
 onMounted(() => {
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("keydown", escape);
-  document.addEventListener("pointerdown", outside);
 });
 onBeforeUnmount(() => {
   window.removeEventListener("scroll", onScroll);
   window.removeEventListener("keydown", escape);
-  document.removeEventListener("pointerdown", outside);
 });
 async function logout() {
   try {
@@ -89,23 +72,6 @@ async function logout() {
         <RouterLink v-for="l in extras" :key="l.to" :to="l.to" class="sub">{{
           l.label
         }}</RouterLink>
-        <div ref="moreBox" class="more">
-          <button
-            :class="['sub', { active: communityActive }]"
-            :aria-expanded="more"
-            aria-controls="community-menu"
-            @click="more = !more"
-          >
-            커뮤니티<AppIcon name="down" :size="15" />
-          </button>
-          <Transition name="menu">
-            <div v-if="more" id="community-menu" class="more-menu">
-              <RouterLink v-for="l in community" :key="l.to" :to="l.to">{{
-                l.label
-              }}</RouterLink>
-            </div>
-          </Transition>
-        </div>
       </nav>
       <div class="header-actions">
         <RouterLink v-if="auth.isAdmin" to="/admin" class="account-link"
@@ -117,11 +83,6 @@ async function logout() {
           ><AppIcon name="user" :size="18" /><span>{{
             auth.member?.nickname
           }}</span></RouterLink
-        ><RouterLink
-          v-if="!auth.loggedIn && route.name !== 'login'"
-          to="/login"
-          class="account-link"
-          >로그인</RouterLink
         ><button
           v-if="auth.loggedIn"
           class="icon-button logout"
@@ -161,17 +122,16 @@ async function logout() {
         <p class="group">둘러보기</p>
         <div class="minor">
           <RouterLink
-            v-for="l in [...extras, ...community]"
+            v-for="l in extras"
             :key="l.to"
             :to="l.to"
             >{{ l.label }}</RouterLink
           >
         </div>
-        <div class="account">
+        <div v-if="auth.loggedIn" class="account">
           <RouterLink v-if="auth.loggedIn && !auth.isGuest" to="/me"
             >내 정보</RouterLink
           ><RouterLink v-if="auth.isAdmin" to="/admin">관리</RouterLink
-          ><RouterLink v-if="!auth.loggedIn" to="/login">로그인</RouterLink
           ><button v-if="auth.loggedIn" @click="logout">로그아웃</button>
         </div>
       </nav>
@@ -214,15 +174,11 @@ async function logout() {
   gap: 2px;
   flex: 1;
 }
-.desktop-nav :is(a, button) {
+.desktop-nav a {
   display: flex;
   align-items: center;
-  gap: 3px;
   padding: 8px 13px;
-  border: 0;
   border-radius: 999px;
-  background: none;
-  color: inherit;
   white-space: nowrap;
   transition:
     background 0.2s,
@@ -239,7 +195,7 @@ async function logout() {
   font-weight: 600;
   opacity: 0.72;
 }
-.desktop-nav .sub:is(:hover, .router-link-active, .active, [aria-expanded="true"]) {
+.desktop-nav .sub:is(:hover, .router-link-active) {
   opacity: 1;
 }
 .desktop-nav .divider {
@@ -249,54 +205,19 @@ async function logout() {
   background: currentColor;
   opacity: 0.22;
 }
-.desktop-nav :is(a, button):hover {
+.desktop-nav a:hover {
   background: #23493b14;
 }
-.desktop-nav :is(a.router-link-active, button.active) {
+.desktop-nav a.router-link-active {
   background: var(--tint);
   color: var(--brown);
 }
-.dark .desktop-nav :is(a, button):hover {
+.dark .desktop-nav a:hover {
   background: #ffffff1c;
 }
-.dark .desktop-nav :is(a.router-link-active, button.active) {
+.dark .desktop-nav a.router-link-active {
   background: #ffffff24;
   color: inherit;
-}
-.desktop-nav button svg {
-  transition: rotate 0.2s;
-}
-.desktop-nav button[aria-expanded="true"] svg {
-  rotate: 180deg;
-}
-.more {
-  position: relative;
-}
-.more-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  display: grid;
-  min-width: 168px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 16px 32px #142c2326;
-}
-.desktop-nav .more-menu a {
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 0.94rem;
-  font-weight: 600;
-}
-.desktop-nav .more-menu a:hover {
-  background: var(--paper-2);
-}
-.desktop-nav .more-menu a.router-link-active {
-  background: var(--tint);
-  color: var(--brown);
 }
 .header-actions {
   display: flex;

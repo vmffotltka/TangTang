@@ -49,8 +49,28 @@ onBeforeUnmount(() => {
   </main>
   <footer class="site-footer">
     <div class="container">
-      <RouterLink to="/" aria-label="탕탕 홈"><BrandWordmark /></RouterLink>
-      <p>AI 모의재판입니다. 실제 법원의 판결과 달리 법적 효력이 없습니다.</p>
+      <div class="footer-top">
+        <RouterLink to="/" aria-label="탕탕 홈"><BrandWordmark /></RouterLink>
+        <nav aria-label="바로가기">
+          <RouterLink to="/notices">공지</RouterLink
+          ><RouterLink to="/qna">문의</RouterLink
+          ><RouterLink v-if="!auth.loggedIn" to="/login"
+            >회원 로그인</RouterLink
+          >
+        </nav>
+        <p>AI 모의재판입니다. 실제 법원의 판결과 달리 법적 효력이 없습니다.</p>
+      </div>
+      <address class="team">
+        <span>SSAFY 16기 자바 전공 10반</span>
+        <span
+          >유현서 (팀장) ·
+          <a href="mailto:vmffotltka1@gmail.com">vmffotltka1@gmail.com</a></span
+        >
+        <span
+          >김보빈 (팀원) ·
+          <a href="mailto:vvin506@naver.com">vvin506@naver.com</a></span
+        >
+      </address>
     </div>
   </footer>
 </template>
@@ -84,21 +104,49 @@ onBeforeUnmount(() => {
   font-size: 0.88rem;
   color: var(--muted);
 }
-.site-footer > div {
+.footer-top {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px 32px;
 }
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.site-footer nav a:hover,
+.team a:hover {
+  color: var(--brown);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* 만든 사람 */
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.8rem;
+  font-style: normal;
+}
+.team span:first-child {
+  color: var(--ink-2);
+  font-weight: 700;
+}
 .site-footer .brand-wordmark {
   font-size: 1.25rem;
 }
-.site-footer p {
+.footer-top p {
   margin-left: auto;
   font-size: 0.8rem;
 }
 @media (max-width: 1000px) {
-  .site-footer p {
+  .footer-top p {
     margin-left: 0;
   }
 }
