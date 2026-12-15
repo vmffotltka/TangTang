@@ -15,6 +15,9 @@ const cases = useCasesStore();
 import CourtStage from "@/components/court/CourtStage.vue";
 import JuryVote from "@/components/court/JuryVote.vue";
 import JuryConsent from "@/components/court/JuryConsent.vue";
+import HuddlePanel from "@/components/court/HuddlePanel.vue";
+import LawList from "@/components/LawList.vue";
+import { plainText } from "@/utils/trialScript";
 import { ROUND, SIDE, personName, rulingLabel } from "@/utils/format";
 const route = useRoute(),
   router = useRouter(),
@@ -29,7 +32,6 @@ const data = ref(null),
   reportOpen = ref(false);
 const requestedRound = ref(0),
   requestedAt = ref(0),
-  instruction = ref(""),
   clock = ref(Date.now());
 const openedAt = Date.now();
 let timer,
@@ -41,13 +43,6 @@ const voteClosed = computed(
   () =>
     c.value?.voteDeadline &&
     new Date(c.value.voteDeadline).getTime() <= clock.value,
-);
-const instructionUsed = computed(
-  () =>
-    data.value?.myInstructionUsed ||
-    data.value?.arguments?.some(
-      (a) => a.side === data.value.mySide && a.instruction,
-    ),
 );
 const rounds = computed(() =>
   [1, 2, 3].map((round) => ({
@@ -164,13 +159,22 @@ const nextRound = () =>
     requestedRound.value = res?.round || 0;
     requestedAt.value = Date.now();
   }, "");
-const instruct = () =>
-  act(async () => {
-    await http.post(`/cases/${id}/arguments/instruction`, {
-      instruction: instruction.value,
-    });
-    instruction.value = "";
-  }, "담당 변호사에게 보충 의견을 전달했습니다.");
+/** 작전 회의가 끝나 다음 변론이 시작되면 바로 '준비 중'으로 보여줍니다. */
+async function huddled(started) {
+  if (started) {
+    requestedRound.value = (c.value.currentRound || 0) + 1;
+    requestedAt.value = Date.now();
+  }
+  await load();
+}
+/** 변론에서 실제로 쓴 법령 · 판례 (재판 기록 아래 근거 목록) */
+const groundsOf = (a) =>
+  (a?.grounds || []).map((g) => ({
+    ref: g.ref,
+    title: g.title,
+    url: g.url,
+    content: g.plain || g.text,
+  }));
 const login = () =>
   router.push({ name: "login", query: { redirect: route.fullPath } });
 async function react(up) {
@@ -242,14 +246,21 @@ onBeforeUnmount(() => {
           :plaintiff="partyName('P')"
           :defendant="partyName('D')"
           :lean="!isParty"
+          :party="isParty"
+          :urgent="
+            isParty && data.huddle && !data.huddle.ready
+              ? '작전 회의로 바로 가기'
+              : ''
+          "
           ><template #now
-            ><AppButton
-              v-if="isParty && c.status === 'ARGUING' && roundReady"
-              :loading="busy"
-              trailing="arrow"
-              @click="nextRound"
-              >다음 변론 진행</AppButton
-            ><AppButton
+            ><HuddlePanel
+              v-if="isParty && data.huddle"
+              :id="id"
+              :key="data.huddle.round"
+              :side="data.mySide"
+              :huddle="data.huddle"
+              @started="huddled"
+            /><AppButton
               v-else-if="isParty && c.status === 'ARGUING' && stalled"
               variant="secondary"
               :loading="busy"
@@ -279,34 +290,6 @@ onBeforeUnmount(() => {
             ></template
           ></CourtStage
         >
-        <details
-          v-if="isParty && c.status === 'ARGUING' && c.currentRound < 3"
-          class="fold whisper"
-        >
-          <summary>
-            {{
-              instructionUsed
-                ? "변호사가 귓속말을 들었어요. 다음 변론에 반영합니다."
-                : "변호사에게 귓속말하기"
-            }}
-          </summary>
-          <form v-if="!instructionUsed" @submit.prevent="instruct">
-            <textarea
-              v-model="instruction"
-              class="textarea"
-              maxlength="200"
-              rows="2"
-              aria-label="담당 변호사에게 보충 의견 전달"
-              :disabled="busy"
-              placeholder="예: 미리 여러 번 부탁했다는 점을 강조해 주세요."
-            /><AppButton
-              type="submit"
-              variant="secondary"
-              :disabled="busy || !instruction.trim()"
-              >의견 전달</AppButton
-            >
-          </form>
-        </details>
 
         <div class="tabs court-tabs">
           <button
@@ -411,8 +394,15 @@ onBeforeUnmount(() => {
                     </ul>
                     <details class="full">
                       <summary>전문 읽기</summary>
-                      <p class="pre">{{ round[side].content }}</p>
-                    </details></template
+                      <p class="pre">{{ plainText(round[side].content) }}</p>
+                    </details>
+                    <div v-if="round[side].grounds?.length" class="grounds">
+                      <h4>이 변론의 근거</h4>
+                      <LawList :laws="groundsOf(round[side])" />
+                    </div>
+                    <p v-if="round[side].instruction" class="my-plan">
+                      내가 정한 작전: {{ round[side].instruction }}
+                    </p></template
                   >
                   <p v-else class="muted">변론을 준비하고 있어요.</p>
                 </article>
@@ -475,19 +465,19 @@ onBeforeUnmount(() => {
 .error {
   margin-bottom: 14px;
 }
-.whisper {
+.grounds {
   margin-top: 14px;
-  background: var(--gold-soft);
-  box-shadow: none;
 }
-.whisper form {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 12px;
+.grounds h4 {
+  margin-bottom: 8px;
+  color: var(--gold);
+  font-size: 0.85rem;
 }
-.whisper .textarea {
-  min-height: 60px;
+.my-plan {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  white-space: pre-line;
 }
 .court-tabs {
   margin: 28px auto 20px;
@@ -588,8 +578,7 @@ onBeforeUnmount(() => {
   color: var(--muted);
 }
 @media (max-width: 760px) {
-  .sides,
-  .whisper form {
+  .sides {
     grid-template-columns: 1fr;
   }
   .court-tabs {

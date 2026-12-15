@@ -1,11 +1,30 @@
 import { ROUND } from "./format";
 
+/** 변론에 남는 기록용 표시 - [사실1], [추가 진술], [의뢰인 진술서] 같은 것은 화면에서 뺍니다. */
+const MARKS =
+  /\s*\[(?:(?:사실|주장|증거)\s*\d*(?:\s*,\s*(?:사실|주장|증거)?\s*\d+)*|추가 진술|(?:의뢰인|상대) 진술서)\]\s*/g;
+export const plainText = (text) =>
+  String(text || "")
+    .replace(MARKS, (m) => (/^\s|\s$/.test(m) ? " " : ""))
+    .replace(/ +([.,])/g, "$1");
+
+/** 말 속에 나온 조문 · 사건번호와 맞는 근거 카드 */
+export function groundFor(line, grounds = []) {
+  return grounds.find((g) => {
+    if (g.type === "CASE") return line.includes(g.ref);
+    const article = String(g.ref).match(/제\s*\d+\s*조(?:의\s*\d+)?/)?.[0];
+    return (
+      article && line.replace(/\s/g, "").includes(article.replace(/\s/g, ""))
+    );
+  });
+}
+
 /** 긴 문단을 말풍선 하나에 담기 좋은 길이로 나눕니다. */
 export function toLines(text, limit = 56) {
   const lines = [];
   for (const paragraph of String(text || "").split("\n")) {
     const sentences = paragraph
-      .replace(/\s*\[(?:사실|주장|증거)\s*\d*\]\s*/g, " ")
+      .replace(MARKS, " ")
       .replace(/^\s*(?:[-•·*]|\d{1,2}[.)](?=\s))\s*/, "")
       .split(/(?<=[.!?])\s+/)
       .filter((s) => s.trim());
@@ -26,18 +45,19 @@ export function toLines(text, limit = 56) {
  * 재판 기록을 순서대로 재생할 장면으로 바꿉니다.
  * 기록에 있는 문장만 말하게 하고, 판사의 말은 진행 안내뿐입니다 (판단을 미리 흘리지 않습니다).
  */
-export function buildScript(trial, { lean = false } = {}) {
+export function buildScript(trial, { lean = false, party = false } = {}) {
   const c = trial?.case;
   if (!c) return [];
   const beats = [];
   const add = (key, who, text, extra = {}) =>
     beats.push({ key, who, text, kind: "line", ...extra });
-  const speak = (key, who, lines, extra) =>
+  const speak = (key, who, lines, extra, grounds) =>
     lines.forEach((text, i) =>
       add(`${key}-${i}`, who, text, {
         ...extra,
         step: i + 1,
         steps: lines.length,
+        ground: groundFor(text, grounds),
       }),
     );
 
@@ -79,12 +99,18 @@ export function buildScript(trial, { lean = false } = {}) {
     for (const side of ["P", "D"]) {
       const a = of(side);
       if (a)
-        speak(`r${round}${side}`, side, toLines(a.summary || a.content), {
-          chapter: round,
-          label: ROUND[round],
-          pose: round === 2 ? "point" : "idle",
-          instructed: !!a.instruction,
-        });
+        speak(
+          `r${round}${side}`,
+          side,
+          toLines(a.summary || a.content),
+          {
+            chapter: round,
+            label: ROUND[round],
+            pose: round === 2 ? "point" : "idle",
+            instructed: !!(a.instruction || a.instructed),
+          },
+          a.grounds,
+        );
     }
     if (lean && of("P") && of("D"))
       beats.push({
@@ -96,12 +122,17 @@ export function buildScript(trial, { lean = false } = {}) {
         text: "여기까지 들어보니, 누구 말에 더 끌리나요?",
       });
   }
-  beats.push({ key: "now", kind: "now", chapter: "now", ...closing(trial) });
+  beats.push({
+    key: "now",
+    kind: "now",
+    chapter: "now",
+    ...closing(trial, party),
+  });
   return beats;
 }
 
 /** 지금까지의 기록을 다 본 뒤 보여줄 현재 상황 */
-function closing(trial) {
+function closing(trial, party) {
   const c = trial.case;
   const ready = (n) =>
     ["P", "D"].every((side) =>
@@ -126,7 +157,12 @@ function closing(trial) {
             who: "J",
             text: "변론이 모두 끝났습니다. 잠시만 기다려주세요.",
           }
-        : { who: "J", text: `다음은 ${ROUND[c.currentRound + 1]}입니다.` };
+        : {
+            who: "J",
+            text: party
+              ? `잠시 휴정합니다. ${ROUND[c.currentRound + 1]} 전에 변호사와 작전을 짜 주세요.`
+              : `잠시 휴정합니다. 다음은 ${ROUND[c.currentRound + 1]}입니다.`,
+          };
     case "DELIBERATING":
       return {
         who: "J",

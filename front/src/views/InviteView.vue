@@ -11,10 +11,14 @@ import AsyncState from "@/components/ui/AsyncState.vue";
 import CategoryMark from "@/components/CategoryMark.vue";
 import AskScene from "@/components/court/AskScene.vue";
 import PinField from "@/components/PinField.vue";
-const pin = ref(""),
-  confirmation = ref("");
-const valid = computed(
-  () => /^[0-9]{4}$/.test(pin.value) && pin.value === confirmation.value,
+const pin = ref("");
+const valid = computed(() => /^[0-9]{4}$/.test(pin.value));
+/** 재판이 이미 시작됐거나 끝난 초대 - 참여할 수 없으니 안내만 합니다. */
+const closed = computed(
+  () =>
+    invite.value &&
+    !invite.value.accepted &&
+    !["FILED", "CONSULTING"].includes(invite.value.status),
 );
 const route = useRoute(),
   router = useRouter(),
@@ -42,7 +46,6 @@ async function accept() {
   try {
     const result = await auth.joinCase(route.params.code, pin.value);
     pin.value = "";
-    confirmation.value = "";
     router.replace(`/cases/${result.case.caseId}/room`);
   } catch (e) {
     actionError.value = e.message;
@@ -76,18 +79,29 @@ onMounted(load);
               >내 재판 입장</AppButton
             >
           </template>
-          <form v-else class="stack" @submit.prevent="accept">
-            <p class="ask-pin">다시 들어올 때 쓸 비밀번호를 정해주세요.</p>
-            <div class="pins">
-              <PinField v-model="pin" />
-              <PinField v-model="confirmation" label="비밀번호 확인" />
-            </div>
-            <p
-              v-if="confirmation.length === 4 && pin !== confirmation"
-              class="error"
-            >
-              비밀번호가 일치하지 않습니다.
+          <template v-else-if="closed">
+            <p class="info-box">
+              이 재판은 이미
+              {{
+                invite.status === "SENTENCED" || invite.status === "CLOSED"
+                  ? "끝났어요"
+                  : "시작됐어요"
+              }}. 상대 자리는 AI 국선변호인이 맡았습니다.
             </p>
+            <AppButton
+              :to="`/cases/${invite.caseId}`"
+              size="lg"
+              trailing="arrow"
+              >재판 구경하기</AppButton
+            >
+          </template>
+          <form v-else class="stack" @submit.prevent="accept">
+            <p class="ask-pin">
+              가입은 필요 없어요. 다시 들어올 때 쓸 숫자 4자리만 정해 주세요.
+            </p>
+            <div class="pins">
+              <PinField v-model="pin" visible autocomplete="off" />
+            </div>
             <p v-if="actionError" class="error" role="alert">
               {{ actionError }}
             </p>
@@ -102,7 +116,7 @@ onMounted(load);
             >
           </form>
           <p
-            v-if="invite.responseDeadline && !invite.accepted"
+            v-if="invite.responseDeadline && !invite.accepted && !closed"
             class="deadline"
           >
             <AppIcon name="clock" :size="16" />{{
@@ -143,9 +157,7 @@ onMounted(load);
   font-weight: 700;
 }
 .pins {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  max-width: 260px;
 }
 .deadline {
   display: flex;

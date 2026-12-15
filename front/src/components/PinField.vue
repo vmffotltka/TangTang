@@ -3,6 +3,8 @@ defineProps({
   modelValue: { type: String, default: "" },
   label: { type: String, default: "비밀번호 4자리" },
   autocomplete: { type: String, default: "new-password" },
+  /** 한 번만 입력할 때는 숫자를 보여 줘서 잘못 누른 것을 바로 알 수 있게 합니다. */
+  visible: { type: Boolean, default: false },
 });
 const emit = defineEmits(["update:modelValue"]);
 function input(event) {
@@ -18,7 +20,7 @@ function input(event) {
       class="input pin-input"
       :value="modelValue"
       @input="input"
-      type="password"
+      :type="visible ? 'text' : 'password'"
       inputmode="numeric"
       pattern="[0-9]{4}"
       minlength="4"

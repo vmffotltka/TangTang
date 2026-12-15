@@ -78,7 +78,6 @@ test("real API: joined parties reject and then agree to close while preserving r
     const other = await ctx.newPage();
     await other.goto(invite);
     await other.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
-    await other.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
     await other
       .getByRole("button", { name: "참여하고 AI 변호사 선임하기" })
       .click();

@@ -106,6 +106,10 @@ export async function installApi(page, overrides = {}) {
     ],
     requests: [],
     comments: [],
+    /** 작전 회의 중인 내 사건(201) - 테스트에서 상태와 변론을 채웁니다. */
+    huddle: null,
+    args201: [],
+    instruction: undefined,
     ...overrides,
   };
   const verdict = {
@@ -321,14 +325,24 @@ export async function installApi(page, overrides = {}) {
             ],
             arguments:
               id === 201
-                ? []
+                ? state.args201
                 : [
                     {
                       round: 1,
                       side: "P",
                       summary:
-                        "구매 비용을 확인해야 합니다.\n비용의 분담 내역이 중요합니다.",
-                      content: "원고 측의 전체 변론 기록입니다.",
+                        "구매 비용을 확인해야 합니다.\n민법 제613조에 따라 빌린 물건은 돌려줘야 합니다.",
+                      content:
+                        "원고 측의 전체 변론 기록입니다. [사실1] 민법 제613조를 봅니다.",
+                      grounds: [
+                        {
+                          type: "LAW",
+                          ref: "민법 제613조",
+                          title: "차용물의 반환시기",
+                          url: "https://www.law.go.kr/법령/민법/제613조",
+                          plain: "빌린 물건은 약속한 때에 돌려줘야 합니다.",
+                        },
+                      ],
                     },
                     {
                       round: 1,
@@ -342,8 +356,42 @@ export async function installApi(page, overrides = {}) {
               c.status === "DELIBERATING" && !!req.headers().authorization,
             verdicts: id === 301 ? [verdict] : [],
             myReaction: null,
-            myInstructionUsed: false,
+            huddle: id === 201 ? state.huddle : undefined,
           });
+        if (action === "/huddle")
+          return json({
+            round: 1,
+            read: "상대는 사용 기간을 내세우고 있어요.",
+            options: [
+              {
+                title: "비용 영수증 강조",
+                order: "비용을 반씩 낸 점을 강조해 주세요.",
+              },
+              {
+                title: "약속 강조",
+                order: "나누기로 약속한 점을 강조해 주세요.",
+              },
+              {
+                title: "사용 기간 반박",
+                order: "사용 기간은 상관없다고 반박해 주세요.",
+              },
+            ],
+            question: "비용을 나눈 기록이 있나요?",
+          });
+        if (action === "/arguments/instruction") {
+          state.instruction = body.instruction;
+          state.huddle = { ...state.huddle, ready: true };
+          return json({
+            ok: true,
+            round: 1,
+            waiting: true,
+            opensAt: "2030-12-12T18:00:00",
+          });
+        }
+        if (action === "/defender") {
+          c.status = "ARGUING";
+          return json({ ok: true, debateStarted: true });
+        }
         if (action === "/consult") {
           if (method === "GET")
             return json({

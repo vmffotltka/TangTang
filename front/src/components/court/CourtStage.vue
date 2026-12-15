@@ -24,6 +24,10 @@ const props = defineProps({
   defendant: String,
   /** 당사자가 아니면 라운드마다 마음이 기우는 쪽을 골라 볼 수 있습니다 (이 브라우저에만 저장). */
   lean: Boolean,
+  /** 당사자가 보면 휴정 때 작전 회의를 안내합니다. */
+  party: Boolean,
+  /** 지금 바로 할 일이 있을 때 입장 화면에서 그리로 바로 가는 버튼 글자 */
+  urgent: { type: String, default: "" },
 });
 
 const SPEEDS = [1, 1.5, 2];
@@ -41,7 +45,9 @@ const entered = ref(false),
   stage = ref(null);
 let typing, waiting;
 
-const beats = computed(() => buildScript(props.trial, { lean: props.lean }));
+const beats = computed(() =>
+  buildScript(props.trial, { lean: props.lean, party: props.party }),
+);
 const beat = computed(() => beats.value[index.value] || beats.value.at(-1));
 const atEnd = computed(() => index.value >= beats.value.length - 1);
 const text = computed(() => beat.value?.text || "");
@@ -79,6 +85,14 @@ const balance = computed(() => {
 const nameOf = (who) =>
   who === "J" ? "AI 판사" : `${who === "P" ? "원고" : "피고"} 측 AI 변호사`;
 
+function safeUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 function read() {
   try {
     return JSON.parse(localStorage.getItem(storageKey.value)) || {};
@@ -295,7 +309,15 @@ defineExpose({ enter });
           }}
         </p>
         <div class="cover-actions">
-          <AppButton variant="gold" icon="play" @click="enter(false)"
+          <AppButton
+            v-if="urgent"
+            variant="gold"
+            trailing="arrow"
+            @click="jump(chapters.find((c) => c.id === 'now'))"
+            >{{ urgent }}</AppButton><AppButton
+            :variant="urgent ? 'secondary' : 'gold'"
+            icon="play"
+            @click="enter(false)"
             >재판 입장하기</AppButton
           ><button
             v-if="saved && saved !== 'open'"
@@ -328,6 +350,31 @@ defineExpose({ enter });
             >{{ shown }}<span class="ghost">{{ text.slice(typed) }}</span></span
           >
         </p>
+        <Transition name="evidence">
+          <aside
+            v-if="beat.ground && typed >= text.length"
+            :key="beat.key"
+            class="evidence"
+          >
+            <small>{{
+              beat.ground.type === "CASE" ? "판례 제시" : "근거 제시"
+            }}</small>
+            <div>
+              <a
+                v-if="safeUrl(beat.ground.url)"
+                :href="safeUrl(beat.ground.url)"
+                target="_blank"
+                rel="noopener"
+                >{{ beat.ground.ref }}</a><RouterLink
+                v-else-if="beat.ground.caseId"
+                :to="`/cases/${beat.ground.caseId}/verdict`"
+                >{{ beat.ground.ref }}</RouterLink
+              ><b v-else>{{ beat.ground.ref }}</b>
+              <span v-if="beat.ground.title">{{ beat.ground.title }}</span>
+            </div>
+            <p v-if="beat.ground.plain">{{ beat.ground.plain }}</p>
+          </aside>
+        </Transition>
         <div v-if="beat.preparing" class="preparing" aria-hidden="true">
           <i v-for="n in 3" :key="n" />
         </div>
@@ -724,6 +771,56 @@ defineExpose({ enter });
   border-radius: inherit;
   background: none;
 }
+.evidence {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  padding: 11px 15px 12px;
+  border-left: 4px solid var(--gold);
+  border-radius: 4px 10px 10px 4px;
+  background: var(--gold-soft);
+}
+.evidence small {
+  color: var(--gold);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.evidence div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
+}
+.evidence a,
+.evidence b {
+  color: var(--brown);
+  font-weight: 800;
+}
+.evidence a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.evidence span {
+  color: var(--ink-2);
+  font-size: 0.86rem;
+}
+.evidence p {
+  color: var(--ink-2);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.evidence-enter-active {
+  animation: slap 0.4s var(--ease) both;
+}
+@keyframes slap {
+  from {
+    transform: translateY(10px) rotate(-1.5deg);
+    opacity: 0;
+  }
+}
 .preparing {
   display: flex;
   gap: 7px;
@@ -952,6 +1049,7 @@ defineExpose({ enter });
 }
 @media (prefers-reduced-motion: reduce) {
   .bubble,
+  .evidence-enter-active,
   .bang,
   .preparing i,
   .round-title * {

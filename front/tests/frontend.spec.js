@@ -117,8 +117,8 @@ test("invite joins without email and accepted invite links to number entry", asy
   const state = await installApi(page);
   await page.goto("/invite/test-invite");
   await expect(page.getByLabel("이메일")).toHaveCount(0);
+  await expect(page.getByLabel("비밀번호 확인")).toHaveCount(0);
   await page.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
-  await page.getByLabel("비밀번호 확인", { exact: true }).fill("0042");
   await page
     .getByRole("button", { name: "참여하고 AI 변호사 선임하기" })
     .click();
@@ -306,6 +306,115 @@ test("courtroom plays the record scene by scene and keeps the private lean local
   await page.reload();
   await stage.getByRole("button", { name: "보던 곳부터 이어 보기" }).click();
   await expect(stage.locator(".dialogue")).toBeVisible();
+});
+test("invite to a trial that already started only lets the guest watch", async ({
+  page,
+}) => {
+  const state = await installApi(page);
+  state.privateCase.defendantId = null;
+  state.privateCase.status = "ARGUING";
+  await page.goto("/invite/test-invite");
+  await expect(page.getByText("이 재판은 이미 시작됐어요.")).toBeVisible();
+  await expect(page.getByLabel("비밀번호 4자리")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "재판 구경하기" }),
+  ).toHaveAttribute("href", "/cases/201");
+});
+test("plaintiff can share an invite message or start without the opponent", async ({
+  page,
+  context,
+}) => {
+  await authenticate(page);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const state = await installApi(page, { confirmed: true });
+  state.privateCase.defendantId = null;
+  state.privateCase.defendantNickname = null;
+  await page.addInitScript(() => {
+    delete Navigator.prototype.share;
+    window.confirm = () => true;
+  });
+  await page.goto("/cases/201/room");
+  await page.getByRole("button", { name: "초대 보내기" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "초대 메시지를 복사했어요",
+  );
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("재판을 열었어요");
+  expect(copied).toContain("/invite/test-invite");
+  await page.getByRole("button", { name: "상대 없이 바로 시작" }).click();
+  await expect(page).toHaveURL("/cases/201");
+  expect(
+    state.requests.some(
+      (r) => r.method === "POST" && r.path === "/cases/201/defender",
+    ),
+  ).toBeTruthy();
+});
+test("in a recess the party picks a plan for the lawyer, hidden as a choice", async ({
+  page,
+}) => {
+  await authenticate(page);
+  const state = await installApi(page, {
+    huddle: {
+      round: 1,
+      ready: false,
+      opponentReady: false,
+      opponentAi: false,
+      opensAt: "2030-12-12T18:00:00",
+    },
+    args201: [
+      {
+        round: 1,
+        side: "P",
+        summary: "공동 구매였습니다.",
+        content: "원고 변론",
+      },
+      {
+        round: 1,
+        side: "D",
+        summary: "사용 기간이 다릅니다.",
+        content: "피고 변론",
+      },
+    ],
+  });
+  Object.assign(state.privateCase, { status: "ARGUING", currentRound: 1 });
+  await page.goto("/cases/201");
+  const stage = page.getByRole("region", { name: "법정" });
+  await stage.getByRole("button", { name: "작전 회의로 바로 가기" }).click();
+  const huddle = stage.getByRole("region", { name: "작전 회의" });
+  await expect(huddle).toContainText("상대는 사용 기간을 내세우고 있어요.");
+  await huddle.getByRole("radio", { name: /약속 강조/ }).click();
+  await huddle.getByRole("textbox").fill("카톡으로 나누자고 한 기록이 있어요.");
+  await huddle.getByRole("button", { name: "이 작전으로 가요" }).click();
+  await expect(huddle).toContainText("상대가 작전을 짜는 중이에요.");
+  expect(state.instruction).toBe(
+    "나누기로 약속한 점을 강조해 주세요.\n추가로 알려 드려요: 카톡으로 나누자고 한 기록이 있어요.",
+  );
+});
+test("a lawyer's cited law appears as an evidence card in the courtroom and the record", async ({
+  page,
+}) => {
+  await installApi(page);
+  await page.goto("/cases/101");
+  const stage = page.getByRole("region", { name: "법정" });
+  await stage.getByRole("button", { name: "재판 입장하기" }).click();
+  await stage.getByRole("button", { name: "모두진술", exact: true }).click();
+  await stage.getByRole("button", { name: "멈추기" }).click();
+  const card = stage.locator(".evidence");
+  for (let i = 0; i < 12 && !(await card.count()); i++)
+    await page.keyboard.press("ArrowRight");
+  await expect(card).toContainText("민법 제613조");
+  await expect(card).toContainText("빌린 물건은 약속한 때에 돌려줘야 합니다.");
+  await page.getByRole("button", { name: "재판 기록", exact: true }).click();
+  await page
+    .locator("details.fold > summary")
+    .filter({ hasText: "모두진술" })
+    .click();
+  await page.getByText("전문 읽기").first().click();
+  await expect(page.getByText("원고 측의 전체 변론 기록입니다.")).toBeVisible();
+  await expect(page.getByText("[사실1]")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "이 변론의 근거" }).first(),
+  ).toBeVisible();
 });
 test("verdict is announced before the document opens, and can be skipped", async ({
   page,
