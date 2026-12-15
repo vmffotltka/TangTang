@@ -186,8 +186,8 @@ onMounted(load);
                 </li>
               </ol>
             </section>
-            <section v-if="v.penalty">
-              <h3>이렇게 해보세요</h3>
+            <section v-if="v.penalty" class="mission">
+              <h3>탕탕 미션 🎯</h3>
               <p class="pre">{{ v.penalty }}</p>
             </section>
             <p class="judgment-footnote">
@@ -416,6 +416,28 @@ onMounted(load);
   margin-bottom: 4px;
   padding-top: 3px;
   font-size: 1.1rem;
+}
+.judgment-document .mission {
+  padding: 18px 22px;
+  border: 1.5px dashed var(--gold-2);
+  border-radius: 16px;
+  background: var(--gold-soft);
+  transform: rotate(-0.6deg);
+}
+.judgment-document .mission h3 {
+  margin-bottom: 6px;
+  color: var(--gold);
+  font-size: 1.05rem;
+}
+.judgment-document .mission p {
+  color: var(--ink);
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .judgment-document .mission {
+    transform: none;
+  }
 }
 .judgment-footnote {
   margin-top: 34px;

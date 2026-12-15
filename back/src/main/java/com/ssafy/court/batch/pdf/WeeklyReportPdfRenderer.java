@@ -99,7 +99,7 @@ public class WeeklyReportPdfRenderer {
 			for (JsonNode r : safeTree(c.getReason())) {
 				h.append("<li><b>").append(esc(r.path("issue").asText())).append("</b><br/>").append(esc(r.path("judgment").asText())).append("</li>");
 			}
-			h.append("</ol><p class='label'>형 량</p><p class='penalty'>").append(esc(c.getPenalty())).append("</p>");
+			h.append("</ol><p class='label'>탕탕 미션</p><p class='penalty'>").append(esc(noEmoji(c.getPenalty()))).append("</p>");
 			h.append("<p class='label'>배심원 평결</p>").append(juryBar(c));
 			h.append("<p class='label'>판결 요지</p><p class='gist'>").append(esc(c.getGist())).append("</p>");
 			List<String> cited = JsonUtil.readStrings(c.getCitedPrecedents());
@@ -138,6 +138,11 @@ public class WeeklyReportPdfRenderer {
 		InputStream in = WeeklyReportPdfRenderer.class.getResourceAsStream("/fonts/" + file);
 		if (in == null) throw new IllegalStateException("폰트가 없습니다: " + file);
 		return in;
+	}
+
+	/** PDF 글꼴(Pretendard)에는 이모지가 없어 빈 네모로 찍히므로, 탕탕 미션의 이모지는 PDF 에서만 뺍니다. */
+	static String noEmoji(String s) {
+		return s == null ? null : s.replaceAll("[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{2B00}-\\x{2BFF}\\x{FE0F}\\x{200D}]", "").replaceAll("\\s{2,}", " ").strip();
 	}
 
 	static String esc(String s) {

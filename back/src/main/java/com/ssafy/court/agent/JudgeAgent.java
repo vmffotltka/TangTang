@@ -44,6 +44,10 @@ public class JudgeAgent {
 	@Value("${court.ai.judge-temperature:0.2}")
 	private double temperature;
 
+	/** 판결문 모델 - 비우면 기본 모델 */
+	@Value("${court.ai.judge-model:}")
+	private String model = "";
+
 	public Judgement judge(TrialCase c, Plan plan, Verdict firstInstance) {
 		String appealNote = firstInstance == null ? "" : "\n이 사건은 항소심(2심)입니다. 1심 판결문을 참고하되 그대로 따를 필요는 없습니다. 1심 판결문: "
 				+ JsonUtil.write(Map.of("ruling", alias(firstInstance.getRuling(), plan.aliases()), "orderText", anonymize(firstInstance.getOrderText(), plan.aliases()),
@@ -53,7 +57,7 @@ public class JudgeAgent {
 		for (int attempt = 0; attempt < 2; attempt++) { // NF05 재생성
 			try {
 				String answer = ai.call("JUDGE", c.getCaseId(), client -> client.prompt().system(system).user(user)
-						.options(AiGateway.options(temperature, 1200)).call().content());
+						.options(AiGateway.options(model, temperature, 1200)).call().content());
 				Judgement j = parse(answer, plan);
 				if (!TextSafety.isToxic(j.orderText() + j.reasonJson() + j.penalty())) return j;
 				log.warn("[판결] 유해 표현 감지 - 재생성");
@@ -63,6 +67,21 @@ public class JudgeAgent {
 			}
 		}
 		throw new AiException("판결문 형식이 올바르지 않거나 유해 표현이 반복되었습니다.");
+	}
+
+	private static final java.util.regex.Pattern SUBJECT = java.util.regex.Pattern.compile("(원고|피고)\\s*(?:는|가|이|은)");
+
+	/**
+	 * 탕탕 미션은 진 쪽이 합니다. 주어(원고는/피고가)가 이긴 쪽이면 모델이 A · B 를 뒤집은 것이라 원고 · 피고를 맞바꿉니다.
+	 * (gpt-4o-mini 판사로 돌린 우산 사건에서 원고 승소인데 "원고는 피고에게 우산을 반납하기"가 나온 일이 있었습니다.)
+	 */
+	static String missionFor(String ruling, String mission) {
+		if (mission == null || !List.of("P", "D").contains(ruling)) return mission;
+		java.util.regex.Matcher m = SUBJECT.matcher(mission);
+		if (!m.find()) return mission;
+		String winner = "P".equals(ruling) ? "원고" : "피고";
+		if (!m.group(1).equals(winner)) return mission;
+		return mission.replace("원고", "\u0000").replace("피고", "원고").replace("\u0000", "피고");
 	}
 
 	private Judgement parse(String answer, Plan plan) {
@@ -95,7 +114,7 @@ public class JudgeAgent {
 		String orderText = LegalCitations.sanitize(restore(n.path("orderText").asText(), plan.aliases()), allowedLaws, lawNames);
 		if (orderText.isBlank() || reasons.isEmpty()) throw new IllegalArgumentException("주문이나 이유가 비어 있습니다.");
 		return new Judgement(ruling, TextSafety.mask(orderText), TextSafety.mask(JsonUtil.write(reasons)),
-				TextSafety.mask(restore(n.path("penalty").asText("커피 한 잔"), plan.aliases())), cited, JsonUtil.write(stats), true, citedLaws);
+				TextSafety.mask(missionFor(ruling, restore(n.path("penalty").asText("☕ 진 쪽이 커피 한 잔 쏘기!"), plan.aliases()))), cited, JsonUtil.write(stats), true, citedLaws);
 	}
 
 	/**
@@ -141,7 +160,8 @@ public class JudgeAgent {
 		List<String> cited = plan.precedents().stream().map(p -> String.valueOf(p.get("caseNo"))).limit(2).toList();
 		// AI 없이 적용 여부를 판단할 수 없으므로 검색 상위 2개를 "참고 법령"으로만 붙입니다.
 		List<Map<String, Object>> laws = plan.laws().stream().limit(2).map(JudgeAgent::lawView).toList();
-		return new Judgement(ruling, order, JsonUtil.write(reasons), "패소한 쪽이 커피 한 잔을 산다", cited, "[]", false, laws);
+		String mission = "SETTLE".equals(ruling) ? "🤝 둘이 같이 커피 한 잔 마시면서 새 규칙 정하기!" : "☕ 진 쪽이 이번 주 안에 커피 한 잔 쏘기!";
+		return new Judgement(ruling, order, JsonUtil.write(reasons), mission, cited, "[]", false, laws);
 	}
 
 	private static Object toMap(Object o) {

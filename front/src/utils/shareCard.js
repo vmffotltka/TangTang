@@ -116,7 +116,7 @@ export async function drawVerdictCard(card) {
   if (card.penalty) {
     ctx.fillStyle = COLOR.brown;
     ctx.font = `700 28px ${sans}`;
-    ctx.fillText("형량", W / 2, 790);
+    ctx.fillText("탕탕 미션", W / 2, 790);
     ctx.fillStyle = COLOR.ink;
     ctx.font = `500 32px ${sans}`;
     wrap(ctx, card.penalty, W - 260, 2).forEach((l, i) =>

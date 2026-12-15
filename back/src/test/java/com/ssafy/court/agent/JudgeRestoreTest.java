@@ -13,6 +13,18 @@ class JudgeRestoreTest {
 	private static final Map<String, String> ALIASES = Map.of("P", "B", "D", "A");
 
 	@Test
+	void 탕탕_미션은_진_쪽이_한다() {
+		// 원고 승소인데 원고가 미션을 하면 원고 · 피고를 맞바꿉니다.
+		assertEquals("☔ 피고는 원고에게 우산을 내일 아침까지 반납하기!",
+				JudgeAgent.missionFor("P", "☔ 원고는 피고에게 우산을 내일 아침까지 반납하기!"));
+		assertEquals("🧽 피고가 설거지 인증샷 올리기", JudgeAgent.missionFor("P", "🧽 피고가 설거지 인증샷 올리기"));
+		assertEquals("🍜 원고는 피고에게 야식 쏘기", JudgeAgent.missionFor("D", "🍜 원고는 피고에게 야식 쏘기"));
+		assertEquals("🍜 원고에게 피고가 야식 쏘기", JudgeAgent.missionFor("P", "🍜 원고에게 피고가 야식 쏘기"));
+		assertEquals("🤝 원고와 피고가 같이 커피", JudgeAgent.missionFor("SETTLE", "🤝 원고와 피고가 같이 커피"));
+		assertEquals("☕ 진 쪽이 커피 쏘기", JudgeAgent.missionFor("P", "☕ 진 쪽이 커피 쏘기"));
+	}
+
+	@Test
 	void 당사자_별칭과_조사를_원고_피고에_맞게_고친다() {
 		assertEquals("피고가 설거지를 미뤘고 원고는 불편을 겪었다",
 				JudgeAgent.restore("당사자 A이 설거지를 미뤘고 당사자 B은 불편을 겪었다", ALIASES));
