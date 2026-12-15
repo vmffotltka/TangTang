@@ -2,10 +2,14 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import CourtCharacter from "./CourtCharacter.vue";
 import GavelMark from "@/components/GavelMark.vue";
+import AnimatedScales from "@/components/AnimatedScales.vue";
 
-/** 홈 첫 화면 - 원고 · 피고 · 판사가 짧은 다툼을 주고받는 법정. 내용은 예시입니다. */
+/**
+ * 홈 첫 화면 - 원고 · 피고 · 판사가 짧은 다툼을 주고받는 법정. 내용은 예시입니다.
+ * 판사석 저울은 말하는 쪽으로 기울고, 판사가 말하면 다시 수평이 됩니다.
+ */
 const LINES = [
-  ["P", "빌려준 우산, 세 달째 안 돌아와요."],
+  ["P", "빌려준 우산, 세\u00a0달째 안 돌아와요."],
   ["D", "비 맞길래 그냥 준 거 아니었어요?"],
   ["J", "탕탕! 정숙하세요."],
   ["P", "마지막 치킨 다리를 말도 없이 먹었어요."],
@@ -18,6 +22,7 @@ const LINES = [
 const step = ref(0),
   gavel = ref(null);
 const who = computed(() => LINES[step.value][0]);
+const lean = computed(() => ({ P: -1, D: 1 })[who.value] ?? 0);
 let timer;
 onMounted(() => {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -34,6 +39,7 @@ onBeforeUnmount(() => clearInterval(timer));
       <CourtCharacter role="J" :talking="who === 'J'" />
       <div class="bench"><GavelMark ref="gavel" /></div>
     </div>
+    <AnimatedScales :lean="lean" class="court-scales" />
     <div v-for="side in ['P', 'D']" :key="side" :class="['seat', side]">
       <CourtCharacter :role="side" :talking="who === side" pose="point" />
       <div class="podium">{{ side === "P" ? "원고" : "피고" }}</div>
@@ -95,6 +101,14 @@ onBeforeUnmount(() => clearInterval(timer));
   --gavel-mid: #ecd6ac;
   --gavel-dark: #c4a671;
 }
+/* 판사석 왼쪽 위 - 판사보다 앞, 원고 · 피고보다 뒤 */
+.hero-court .court-scales {
+  --tilt: 9deg;
+  position: absolute;
+  left: calc(50% - var(--seat) * 1.02);
+  bottom: calc(var(--seat) * 0.46);
+  width: calc(var(--seat) * 0.72);
+}
 .podium {
   width: 124%;
   margin-left: -12%;
@@ -117,6 +131,7 @@ onBeforeUnmount(() => clearInterval(timer));
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.45;
+  word-break: keep-all;
   animation: say 0.32s var(--ease) both;
 }
 .speech::after {
@@ -148,6 +163,12 @@ onBeforeUnmount(() => clearInterval(timer));
   border-width: 10px 13px 10px 0;
   border-color: transparent #fff transparent transparent;
 }
+/* 화면이 낮으면 빈 벽이 거의 없어 점처럼 작아지므로 숨김 */
+@media (max-width: 800px) and (max-height: 650px) {
+  .hero-court .court-scales {
+    display: none;
+  }
+}
 @keyframes say {
   from {
     opacity: 0;
@@ -169,6 +190,16 @@ onBeforeUnmount(() => clearInterval(timer));
     width: 170%;
     height: calc(var(--seat) * 0.72);
     margin-left: -35%;
+  }
+  /* 좁은 화면에선 판사석 옆이 원고에 가려지니, 버튼과 말풍선 사이 빈 벽에 남는 높이만큼 */
+  .hero-court .court-scales {
+    top: 0;
+    bottom: calc(var(--seat) * 1.78 + 64px);
+    left: 50%;
+    width: auto;
+    max-height: 130px;
+    margin-block: auto;
+    translate: -50%;
   }
   .speech,
   [data-who="J"] .speech {

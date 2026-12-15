@@ -67,9 +67,7 @@ const steps = [
 <template>
   <div>
     <section class="court-hero" aria-labelledby="hero-title">
-      <div class="wall" aria-hidden="true">
-        <i v-for="n in 4" :key="n" />
-      </div>
+      <div class="backdrop" aria-hidden="true" />
       <div class="container hero-copy">
         <h1 id="hero-title" class="enter">
           억울한 일, <em>탕탕</em> 가려드려요
@@ -155,29 +153,23 @@ const steps = [
   padding-top: clamp(104px, 15svh, 140px);
   overflow: hidden;
   color: #fff;
-  background: linear-gradient(#17362a, #234a39 80%, #14291f 80%);
+  background: #14291f;
 }
-.wall {
+/* 팀원이 만든 법정 사진 위에 초록 막을 덮어 글씨 · 인물이 먼저 보이게 */
+.backdrop {
   position: absolute;
-  inset: 0 0 20%;
+  inset: 0;
   z-index: -1;
-  display: flex;
-  justify-content: space-between;
-  padding: 0 4%;
-  border-bottom: 6px solid #8d7a55;
   background:
-    radial-gradient(ellipse 42% 62% at 50% 62%, #fff3d42b, transparent 74%),
-    repeating-linear-gradient(90deg, transparent 0 8%, #0000001a 8% 8.25%);
-}
-.wall i {
-  width: 4.4%;
-  background: #2e5a48;
-}
-.wall i:nth-child(2) {
-  margin-right: 40%;
+    linear-gradient(#112a20f0, #17362ad0 34%, #17362a8c 62%, #0f231ae6),
+    url("/images/courtroom-hero.webp") center 46% / cover;
 }
 .hero-copy {
   text-align: center;
+}
+/* 버튼 아래 남는 높이를 법정 장면이 차지 - 좁은 화면에서 저울이 그 빈 벽에 걸림 */
+.court-hero > .hero-court {
+  flex: 1;
 }
 .hero-copy h1 {
   font-size: clamp(2.2rem, 5vw, 4rem);
@@ -276,12 +268,6 @@ const steps = [
   .court-hero {
     min-height: min(94svh, 780px);
     padding-top: 92px;
-  }
-  .wall i:nth-child(n + 3) {
-    display: none;
-  }
-  .wall i:nth-child(2) {
-    margin-right: 0;
   }
   .hero-copy h1 em {
     display: inline-block;
