@@ -4,7 +4,7 @@ import StatusBadge from "./StatusBadge.vue";
 import AppIcon from "./ui/AppIcon.vue";
 import CategoryMark from "./CategoryMark.vue";
 import CourtCharacter from "./court/CourtCharacter.vue";
-import { formatDate } from "@/utils/format";
+import { formatDate, personName } from "@/utils/format";
 import { caseDestination, caseAction } from "@/api/cases";
 const props = defineProps({
   c: { type: Object, required: true },
@@ -17,6 +17,21 @@ const ended = computed(() => ["SENTENCED", "CLOSED"].includes(props.c.status));
 const cast = computed(() =>
   consult.value ? ["P"] : ended.value ? ["J"] : ["P", "D"],
 );
+/** 작성자(원고)와 상대(피고) - 법정 화면과 같은 이름 규칙 */
+const parties = computed(() => {
+  const c = props.c;
+  if (consult.value)
+    return [["의뢰인", personName(c.plaintiffNickname) || "나"]];
+  if (c.type === "PUBLIC" && !c.plaintiffNickname)
+    return [
+      ["원고", "입장 A"],
+      ["피고", "입장 B"],
+    ];
+  return [
+    ["원고", personName(c.plaintiffNickname) || "익명의 원고"],
+    ["피고", personName(c.defendantNickname) || "응답 대기"],
+  ];
+});
 const meta = computed(() => {
   const c = props.c;
   if (consult.value) return "나만 보는 상담";
@@ -39,6 +54,14 @@ const meta = computed(() => {
       /><span>{{ c.category }}</span>
     </div>
     <h3>{{ c.title }}</h3>
+    <p class="parties">
+      <template v-for="([role, name], i) in parties" :key="role"
+        ><i v-if="i" aria-hidden="true">vs</i
+        ><span :class="['party', role === '피고' ? 'd' : 'p']"
+          ><small>{{ role }}</small><b>{{ name }}</b></span
+        ></template
+      >
+    </p>
     <div class="foot">
       <span>{{ meta }}</span><span class="go"
         >{{ mine ? caseAction(c) : ended ? "결과 보기" : "구경하기"
@@ -120,7 +143,7 @@ const meta = computed(() => {
 }
 .case-card h3 {
   min-height: 2.9em;
-  margin: 10px 22px 14px;
+  margin: 10px 22px 10px;
   font-size: 1.2rem;
   font-weight: 750;
   line-height: 1.45;
@@ -128,6 +151,49 @@ const meta = computed(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* 작성자 · 상대 */
+.parties {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 22px 16px;
+  font-size: 0.86rem;
+  min-width: 0;
+}
+.party {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.party small {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--tint);
+  color: var(--brown);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.party.d small {
+  background: #eceeed;
+  color: var(--ink-2);
+}
+.party b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.parties i {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-style: normal;
+  font-weight: 700;
 }
 .foot {
   display: flex;
