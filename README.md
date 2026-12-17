@@ -11,7 +11,28 @@
 
 ![탕탕 메인 화면](docs/screenshots/01-home.png)
 
-## 최근 변경 · 2026-12-11
+## 최근 변경 · 2026-12-18
+
+화면을 다시 짜고, 변론에 근거와 작전 회의를 더했습니다.
+
+| 영역 | 변경 사항 |
+|---|---|
+| 화면 | 한 화면에 할 일 하나. 원고 · 피고 · 판사 캐릭터가 안내하는 법정, 재판을 법정 장면으로 재생. 홈은 법정 사진 위에서 세 사람이 차례로 말하고, 황동 저울이 말하는 쪽으로 기울며 판사석 · 발언대는 호두나무와 황동 |
+| 메뉴 | 아래에 있던 판결 기록 · 랭킹 · 방청석 이야기 · 공지 · 문의 · 로그인을 상단으로. 핵심(재판 구경 · AI 상담 · 내 기록)은 크게, 나머지는 작게. 바닥글에 팀 정보 |
+| 사건 목록 | 카드마다 원고 · 피고 닉네임 표시 (F1302 작성자 정보) |
+| 변론 근거 (RAG) | 재판마다 법령 · 판례를 골라 양측 변호사에게 똑같이 주고, 변론마다 실제로 인용한 근거를 카드로 표시 |
+| 작전 회의 | 라운드 사이 휴정 때 내 변호사가 작전을 제안하고, 의뢰인이 다음 변론에서 강조할 점을 정함 |
+| 시작 · 초대 | 초대 링크 공유 버튼, PIN 한 칸 입력, 상대가 오지 않으면 **상대 없이 바로 시작**(AI 국선변호인) |
+| 배심원 공개 | 진술서를 낼 때 각자 공개 여부를 고르고, **양쪽이 모두 동의한 재판만** 공개해 배심원 투표 |
+| AI 상담 | 답을 기다리는 동안에도 입력창 유지, 접수 때 적은 관계는 다시 묻지 않음, 답마다 근거 법령을 작은 칩으로 |
+| 판결 | 진 쪽에게 사건에 맞춘 장난스러운 한 문장 **탕탕 미션** 🎯. 원고 · 피고를 뒤바꾼 판결문은 서버가 검사해 다시 쓰게 함 |
+| 비용 · 안정성 | 기본 모델을 `gpt-4o-mini` 로(모델은 설정으로 바꿈), 동시에 여러 재판이 열려도 밀리지 않게, AI 변호사가 상대 편을 들던 문제 수정 |
+| 보안 | 공개된 닉네임만으로 비밀번호를 바꿀 수 있던 문제 수정 |
+
+검증: 백엔드 **109개**, 브라우저 **24개**(실제 백엔드 연결 시나리오 5개 별도) 통과. 아래 화면 22장은 이 버전을 다시 실행해 촬영했습니다. DB 를 새로 만들 때는 [실행 방법 1](#1-db)의 마이그레이션 `20261215_jury_consent.sql` · `20261215_debate_evidence.sql` 을 적용하세요.
+
+<details>
+<summary>이전 변경 · 2026-12-11 (프런트 개편 통합)</summary>
 
 최신 마스터의 법령 RAG·사건 수정·회원 관리 기능과 프런트 개편을 통합했습니다. 기능별 브랜치와 원본 커밋 이력을 유지하며 병합했습니다.
 
@@ -26,7 +47,9 @@
 | 화면 기록 | README 기존 캡처 **18장 전부 교체**, 사건 수정·번호 입장·상담 전용·법령 검색 **4장 추가** |
 | 프런트 배포 | Vercel 프로덕션 공개, 내부 경로 새로고침 지원, REST·SSE API 주소 환경 설정. GitLab CI 설정은 준비되어 있으며 Runner·배포 변수 연결은 추후 진행. 켜는 방법과 백엔드 배포 · 비용은 [CI/CD 와 배포](docs/DEPLOY.md) |
 
-검증: 백엔드 **71개**, 브라우저 **20개** 통과. 실제 API 시나리오와 별도 DB에서 캡처를 확인했습니다. [통합·검증 기록](docs/upgrade/master-integration.md) · [기능별 커밋](docs/upgrade/feature-commits.md) · [캡처 목록](docs/screenshots/capture-manifest.json)
+당시 검증: 백엔드 71개, 브라우저 20개 통과. [통합·검증 기록](docs/upgrade/master-integration.md) · [기능별 커밋](docs/upgrade/feature-commits.md)
+
+</details>
 
 
 > **평가 항목 바로 보기** → [평가 항목 대응표](#평가-항목-대응표) · 필수 F1301 ~ F1310 모두 구현 · 산출물 14종 제출 · [최종 보고서](docs/FINAL_REPORT.md) · [발표 자료](docs/presentation/탕탕_발표자료.pdf)
@@ -56,7 +79,7 @@
 | 심화 기능 F1313 · F1314 | 외부 API 4종(법제처 국가법령정보 포함) + 생성형 AI 데이터 분석(AI 판사, **법령 근거 RAG**) 구현 |
 | 비기능 NF1301 ~ NF1304 | 4 / 4 대응 |
 | 제출 산출물 (명세서 1.6) | **14 / 14 제출** |
-| 검증 | 통합 버전: 백엔드 71건 · 브라우저 20건 통과([기록](docs/upgrade/master-integration.md)). 기존 GMS 실호출·API E2E 28건 및 법령 평가 28질의는 [기존 검증](docs/AI_USAGE.md) · [RAG 4장](docs/RAG.md#4-검색과-평가) 참조 |
+| 검증 | 백엔드 109건 · 브라우저 24건 통과(2026-12-18). 이전 통합 기록은 [여기](docs/upgrade/master-integration.md). 기존 GMS 실호출·API E2E 28건 및 법령 평가 28질의는 [기존 검증](docs/AI_USAGE.md) · [RAG 4장](docs/RAG.md#4-검색과-평가) 참조 |
 
 ### 1. 제출 산출물 (명세서 1.6)
 
@@ -86,7 +109,7 @@
 | 번호 | 요구사항 | 명세서 세부 조건 → 탕탕 구현 | 화면 · API · 코드 | |
 |---|---|---|---|:---:|
 | F1301 | 도메인 데이터 작성 | 입력 화면으로 등록 / **필수(제목 · 분야 · 한 줄 요약) · 선택(상대와의 관계) 구분 표시** / 작성자(원고 회원)와 연결 저장 / 성공 시 사건번호 · 초대 링크 안내, 실패 시 오류 표시 | S03 · `POST /api/access/cases` (이메일 없이 접수), `POST /api/cases` (회원 API) · [CaseNewView.vue](front/src/views/CaseNewView.vue) · [CaseController](back/src/main/java/com/ssafy/court/controller/CaseController.java) | ✅ |
-| F1302 | 도메인 데이터 조회 | **목록(S09)과 상세(S07 법정) 화면 분리** / 상태 · 분야 필터, 검색, 정렬 / 원고 · 피고 닉네임(작성자 정보) 함께 표시 | S09 · S07 · `GET /api/cases`, `GET /api/cases/{id}` · [CaseListView.vue](front/src/views/CaseListView.vue) · [CourtView.vue](front/src/views/CourtView.vue) | ✅ |
+| F1302 | 도메인 데이터 조회 | **목록(S09)과 상세(S07 법정) 화면 분리** / 상태 · 분야 필터, 검색, 정렬 / 원고 · 피고 닉네임(작성자 정보)을 **목록 카드와 법정 화면 모두**에 표시 | S09 · S07 · `GET /api/cases`, `GET /api/cases/{id}` · [CaseListView.vue](front/src/views/CaseListView.vue) · [CourtView.vue](front/src/views/CourtView.vue) | ✅ |
 | F1303 | 도메인 데이터 수정 | **작성자(원고)·관리자** 수정 / 기존 내용을 채운 수정 화면 / 저장 즉시 법정 화면에 반영 / 진술서 확정 후에는 잠금 | S03 수정 (`/cases/:id/edit`) · `PUT /api/cases/{id}` · [CaseService.update](back/src/main/java/com/ssafy/court/service/CaseService.java) | ✅ |
 | F1304 | 도메인 데이터 삭제 | **상대 참여 전 작성자만** 확인 창을 거쳐 삭제 / 삭제된 사건의 목록 · 검색 · 초대 · 재입장 차단 / 상대 참여 후에는 상호 동의로 종료 | 재판 관리 · `DELETE /api/cases/{id}` · [CaseLifecycleService](back/src/main/java/com/ssafy/court/service/CaseLifecycleService.java) | ✅ |
 | F1305 | 회원 작성 | 회원가입 화면 / **필수(이메일 · 닉네임 · 비밀번호) · 선택(한 줄 소개) 구분** / 가입 후 바로 로그인되어 서비스 이용 | S02 · `POST /api/members` · [SignupView.vue](front/src/views/SignupView.vue) | ✅ |
@@ -161,9 +184,9 @@
 
 ## 화면
 
-아래 **22장**은 2026-12-11 통합 버전을 직접 실행해 다시 촬영한 화면입니다. 데스크톱 1440×1000, 모바일 390×844 기준이며 긴 화면은 전체 길이를 담았습니다.
+아래 **22장**은 2026-12-18 화면 개편 버전을 직접 실행해 다시 촬영한 화면입니다([촬영 스크립트](front/scripts/capture-readme.mjs)). 데스크톱 1440×1000, 모바일 390×844 기준이며 긴 화면은 전체 길이를 담았습니다.
 
-캡처에는 분리된 로컬 DB의 가상 사건·전용 계정을 사용했습니다. API 응답을 모킹하지 않았으며, 법령 검색은 저장소의 공식 법령 CSV 스냅샷 127개 조각을 적재해 확인했습니다. 이 촬영 환경은 AI 모델이 꺼져 있어 상담은 대체 응답이며, 실제 모델 호출 검증과 구분됩니다.
+캡처에는 분리된 로컬 DB의 가상 사건 · 전용 계정을 사용했습니다. API 응답을 모킹하지 않았으며, 법령 검색은 공식 법령 조문 127개 조각을 적재해 확인했습니다. 촬영 환경은 AI 모델을 꺼 두어 상담 답은 규칙 기반 대체 응답이고, 재판 없는 상담은 첫 화면을 담았습니다. 실제 모델 호출 결과는 [AI 활용 정리](docs/AI_USAGE.md)에 따로 있습니다.
 
 기존 페르소나 시나리오 44장과 설계 PDF는 **개편 전 기록**으로 [docs/SCENARIOS.md](docs/SCENARIOS.md)에 보존합니다.
 
@@ -336,6 +359,7 @@ mysql -u root -p court < back/db/migrations/20261211_case_access.sql
 mysql -u root -p court < back/db/migrations/20261211_case_lifecycle.sql
 mysql -u root -p court < back/db/migrations/20261211_master_integration.sql
 mysql -u root -p court < back/db/migrations/20261215_jury_consent.sql
+mysql -u root -p court < back/db/migrations/20261215_debate_evidence.sql
 ```
 
 이미 적용한 단계는 건너뜁니다. 스키마·배포 조건은 [통합 기록](docs/upgrade/master-integration.md#데이터베이스)에 있습니다.
@@ -498,7 +522,8 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 | 법령 근거 검색 (RAG) - 국가법령정보 수집 · 임베딩 · 하이브리드 검색 · 인용 검증 · 평가 | 완료 (2026-12-11, [RAG](docs/RAG.md)) |
 | 알고리즘 4종 · 성능 테스트 보고서 | 완료 |
 | 프런트 전면 개편 · 모션 · 상담 전용 · 재판 관리 API | 통합 완료 (2026-12-11) |
-| README 최신 화면 22장 · 기능 변경 기록 | 갱신 (2026-12-11) |
+| 화면 전면 개편 · 변론 근거 · 작전 회의 · 상대 없이 시작 · 배심원 공개 동의 | 완료 (2026-12-15) |
+| README 최신 화면 22장 · 기능 변경 기록 | 갱신 (2026-12-18) |
 | 명세서 필수 보완 (사건 수정 · 취하, 탈퇴 정책, 필수 · 선택 항목) | 완료 |
 | 최종 산출물 (API 명세 · ERD · AI 활용 정리 · 최종 보고서 · 발표 자료) | 완료 |
 | AI 키(SSAFY GMS) 적용 후 E2E · 배치 결과물 다시 생성 | 완료 (2026-12-11, [실행 기록](docs/batch/RUN_LOG.md)) |

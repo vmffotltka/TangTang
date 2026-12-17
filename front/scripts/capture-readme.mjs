@@ -16,7 +16,7 @@ const selected = new Set(
   (process.env.CAPTURE_ONLY || "").split(",").filter(Boolean),
 );
 const browser = await chromium.launch({
-  channel: "chrome",
+  channel: process.env.PW_CHANNEL || "chrome",
   args: ["--disable-gpu"],
 });
 const errors = [];
@@ -71,6 +71,13 @@ async function settle(page) {
   ).toBeLessThanOrEqual(1);
 }
 
+/** 법정은 표지("재판 입장하기")부터 보이므로 들어가서 찍습니다. */
+async function enterCourt(page) {
+  const enter = page.getByRole("button", { name: "재판 입장하기", exact: true });
+  if (await enter.isVisible().catch(() => false)) await enter.click();
+  await page.waitForTimeout(400);
+}
+
 async function shot(name, route, identity, options = {}) {
   if (selected.size && !selected.has(name)) return;
   const { ctx, page } = await context(identity, options.mobile);
@@ -103,14 +110,19 @@ try {
   await shot("01-home-mobile.png", "/", null, { mobile: true });
   await shot("02-cases.png", "/cases");
   await shot("03-case-new.png", "/cases/new", null, {
+    // 한 단계씩 묻는 접수 화면 - 분야 · 사연을 넣고 사건 이름 단계에서 찍습니다.
     prepare: async (page) => {
       await page
-        .getByLabel("사건 제목", { exact: true })
-        .fill(accounts.plaintiff.case.title);
+        .getByRole("button", { name: accounts.plaintiff.case.category })
+        .click();
       await page
         .getByLabel("무슨 일이 있었나요?", { exact: true })
         .fill(accounts.plaintiff.case.summary);
-      await page.getByPlaceholder("예: 룸메이트, 직장 동료").fill("룸메이트");
+      await page.getByRole("button", { name: "다음", exact: true }).click();
+      await page
+        .getByLabel("사건 제목", { exact: true })
+        .fill(accounts.plaintiff.case.title);
+      await page.getByLabel("상대와의 관계 (선택)").fill("룸메이트");
     },
   });
   await shot("03-case-filed.png", `/cases/${caseId}/room`, "plaintiff");
@@ -120,7 +132,7 @@ try {
         accounts.plaintiff.case.title,
       );
       await expect(
-        page.getByPlaceholder("예: 룸메이트, 직장 동료"),
+        page.getByLabel("상대와의 관계 (선택)"),
       ).toHaveValue("룸메이트");
     },
   });
@@ -128,7 +140,6 @@ try {
   await shot("05-consult.png", `/cases/${caseId}/consult`, "plaintiff", {
     prepare: async (page) => {
       await expect(page.locator(".chat-message").first()).toBeVisible();
-      await expect(page.locator(".law-list a").first()).toBeVisible();
     },
   });
   await shot(
@@ -141,10 +152,11 @@ try {
       await expect(page.locator(".statement-item").first()).toBeVisible();
     },
   });
-  await shot("07-court.png", "/cases/900004");
+  await shot("07-court.png", "/cases/900004", null, { prepare: enterCourt });
   await shot("07-court-vote.png", "/cases/900003", "member", {
     prepare: async (page) => {
-      await expect(page.locator(".vote-form")).toBeVisible();
+      await enterCourt(page);
+      await expect(page.locator("#jury form")).toBeVisible();
       await page.getByRole("radio", { name: "화해 권고", exact: true }).check();
       await page
         .getByLabel("판단 이유", { exact: true })
@@ -155,7 +167,8 @@ try {
   });
   await shot("07-court-voted.png", "/cases/900003", "member", {
     prepare: async (page) => {
-      if (await page.locator(".vote-form").count()) {
+      await enterCourt(page);
+      if (await page.locator("#jury form").count()) {
         await page
           .getByRole("radio", { name: "화해 권고", exact: true })
           .check();
