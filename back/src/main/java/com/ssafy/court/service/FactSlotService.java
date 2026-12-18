@@ -88,7 +88,11 @@ public class FactSlotService {
 		item.setStatementId(s.getStatementId());
 		item.setOrderNo(List.copyOf(SLOTS.keySet()).indexOf(key));
 		statementDao.insertItem(item);
-		return note + SLOTS.get(key) + " 항목을 저장했습니다. 남은 슬롯: " + String.join(", ", missingSlots(caseId, side));
+		List<String> left = missingSlots(caseId, side);
+		// 코드 이름(WHEN …)을 돌려주면 모델이 답변에 그대로 옮겨 써서("남은 항목은 WHEN과 WHO"), 한국어 이름만 씁니다
+		return note + "'" + SLOTS.get(key) + "'을(를) 기록했습니다. " + (left.isEmpty()
+				? "더 물어볼 필수 사실은 없습니다. 이미 안내했다면 같은 정리를 되풀이하지 말고 짧게 답하세요."
+				: "아직 모르는 사실: " + left.stream().map(SLOTS::get).collect(java.util.stream.Collectors.joining(", ")));
 	}
 
 	/**

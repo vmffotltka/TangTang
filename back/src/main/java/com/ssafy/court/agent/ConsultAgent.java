@@ -61,7 +61,7 @@ public class ConsultAgent {
 		List<String> missing = factSlotService.missingSlots(c.getCaseId(), side);
 		String relation = factSlotService.knownRelation(c.getCaseId());
 		String instructions = prompts.render("consult", Map.of("side", TrialRecordService.sideLabel(side),
-				"missing", missing.isEmpty() ? "없음 (필수 항목이 모두 채워짐)" : missing.stream().map(FactSlotService.SLOTS::get).collect(Collectors.joining(", ")),
+				"missing", missing.isEmpty() ? "없음" : missing.stream().map(FactSlotService.SLOTS::get).collect(Collectors.joining(", ")),
 				"quote", quoteStatus(factSlotService.filledSlots(c.getCaseId(), side).containsKey("QUOTE"), history),
 				"known", relation == null ? "" : "\n- 상대와의 관계: " + relation + " (사건 접수 때 적은 것. 이미 아는 사실이니 다시 묻지 마세요)"));
 		String system = instructions + legalContext(c, userMessage);
