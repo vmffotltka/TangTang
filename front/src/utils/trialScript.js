@@ -1,10 +1,11 @@
 import { ROUND } from "./format";
+import { stripMarkdown } from "./richText";
 
 /** 변론에 남는 기록용 표시 - [사실1], [추가 진술], [의뢰인 진술서] 같은 것은 화면에서 뺍니다. */
 const MARKS =
   /\s*\[(?:(?:사실|주장|증거)\s*\d*(?:\s*,\s*(?:사실|주장|증거)?\s*\d+)*|추가 진술|(?:의뢰인|상대) 진술서)\]\s*/g;
 export const plainText = (text) =>
-  String(text || "")
+  stripMarkdown(text)
     .replace(MARKS, (m) => (/^\s|\s$/.test(m) ? " " : ""))
     .replace(/ +([.,])/g, "$1");
 
@@ -22,9 +23,10 @@ export function groundFor(line, grounds = []) {
 /** 긴 문단을 말풍선 하나에 담기 좋은 길이로 나눕니다. */
 export function toLines(text, limit = 56) {
   const lines = [];
-  for (const paragraph of String(text || "").split("\n")) {
+  for (const paragraph of stripMarkdown(text).split("\n")) {
     const sentences = paragraph
       .replace(MARKS, " ")
+      .replace(/ +([.,!?])/g, "$1")
       .replace(/^\s*(?:[-•·*]|\d{1,2}[.)](?=\s))\s*/, "")
       .split(/(?<=[.!?])\s+/)
       .filter((s) => s.trim());

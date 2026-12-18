@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import http from "@/api/http";
 import { postStream } from "@/api/sse";
 import LegalReferences from "@/components/LegalReferences.vue";
+import RichText from "@/components/RichText.vue";
 import PageLayout from "@/layouts/PageLayout.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
@@ -254,10 +255,12 @@ onBeforeUnmount(() => controller?.abort());
                   >
                     <i /><i /><i />
                   </div>
-                  <p v-else class="message-text pre">
-                    {{ m.content
-                    }}<span v-if="m.typing" class="typing-cursor">▍</span>
+                  <p v-else-if="m.role === 'USER'" class="message-text pre">
+                    {{ m.content }}
                   </p>
+                  <div v-else class="message-text">
+                    <RichText :text="m.content" :cursor="m.typing" />
+                  </div>
                   <ul
                     v-if="m.laws?.length && !m.typing"
                     class="law-chips"
@@ -527,7 +530,7 @@ onBeforeUnmount(() => controller?.abort());
 .typing-dots i:nth-child(3) {
   animation-delay: 0.4s;
 }
-.typing-cursor {
+.message-text :deep(.typing-cursor) {
   animation: pulse 0.9s infinite;
 }
 .chat-composer {
@@ -669,6 +672,21 @@ onBeforeUnmount(() => controller?.abort());
   }
   .chat-message {
     max-width: 94%;
+  }
+  /* 좁은 화면 - 변호사 얼굴은 상단에 있으니 말풍선 옆 아바타를 줄이고 글 폭을 넓힘 */
+  .from-counsel {
+    max-width: 100%;
+    gap: 6px;
+  }
+  .from-counsel .message-avatar {
+    width: 30px;
+    height: 30px;
+    padding: 3px 2px 0;
+  }
+  .message-text {
+    padding: 12px 15px;
+    font-size: 1rem;
+    line-height: 1.65;
   }
   .chat-composer {
     margin: 0 12px 12px;

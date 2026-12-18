@@ -9,6 +9,7 @@ import PageLayout from "@/layouts/PageLayout.vue";
 import PageHeading from "@/components/ui/PageHeading.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
+import { stripMarkdown as md } from "@/utils/richText";
 const route = useRoute(),
   router = useRouter(),
   tab = ref(
@@ -143,7 +144,7 @@ onMounted(() => {
             ><CategoryMark :name="p.category" />
             <div>
               <h2>{{ p.title }}</h2>
-              <p>{{ p.orderText }}</p>
+              <p>{{ md(p.orderText) }}</p>
             </div>
             <span class="badge">{{ rulingLabel(p.ruling) }}</span></RouterLink
           >

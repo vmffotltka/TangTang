@@ -16,6 +16,7 @@ import { downloadVerdictCard, shareVerdictLink } from "@/utils/shareCard";
 const cases = useCasesStore();
 import CommentSection from "@/components/CommentSection.vue";
 import { formatDate, rulingLabel } from "@/utils/format";
+import { stripMarkdown as md } from "@/utils/richText";
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -123,7 +124,7 @@ async function saveCard() {
         aiRuling: rulingLabel(v.value.ruling),
         juryRuling: rulingLabel(v.value.jury?.result),
         matched: v.value.isMatched,
-        penalty: v.value.penalty,
+        penalty: md(v.value.penalty || ""),
         url: shareUrl().replace(/^https?:\/\//, ""),
       },
       `탕탕-판결-${id}.png`,
@@ -176,19 +177,19 @@ onMounted(load);
               <h2>판결문</h2>
               <span>{{ formatDate(v.createdAt) }} · {{ v.instance }}심</span>
             </header>
-            <p class="judgment-order pre">{{ v.orderText }}</p>
+            <p class="judgment-order pre">{{ md(v.orderText) }}</p>
             <section>
               <h3>왜 이렇게 판단했나요?</h3>
               <ol class="judgment-reasons">
                 <li v-for="(reason, i) in v.reasons" :key="i">
-                  <h4>{{ reason.issue }}</h4>
-                  <p class="pre">{{ reason.judgment }}</p>
+                  <h4>{{ md(reason.issue) }}</h4>
+                  <p class="pre">{{ md(reason.judgment) }}</p>
                 </li>
               </ol>
             </section>
             <section v-if="v.penalty" class="mission">
               <h3>탕탕 미션 🎯</h3>
-              <p class="pre">{{ v.penalty }}</p>
+              <p class="pre">{{ md(v.penalty) }}</p>
             </section>
             <p class="judgment-footnote">
               AI 모의재판의 결과이며 법적 효력이 없습니다.

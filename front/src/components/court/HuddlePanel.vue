@@ -4,6 +4,7 @@ import http from "@/api/http";
 import AppButton from "@/components/ui/AppButton.vue";
 import CourtCharacter from "./CourtCharacter.vue";
 import { ROUND } from "@/utils/format";
+import { stripMarkdown as md } from "@/utils/richText";
 
 /**
  * 작전 회의 - 휴정 때 내 변호사가 판세를 귓속말하고 다음 변론의 작전 3가지를 제안합니다.
@@ -131,7 +132,7 @@ onBeforeUnmount(() => clearInterval(timer));
     </div>
 
     <template v-else-if="plan">
-      <p class="whisper">“{{ plan.read }}”</p>
+      <p class="whisper">“{{ md(plan.read) }}”</p>
       <div class="options" role="radiogroup" aria-label="작전 고르기">
         <button
           v-for="(o, i) in plan.options"
@@ -142,8 +143,8 @@ onBeforeUnmount(() => clearInterval(timer));
           :class="{ picked: picked === i }"
           @click="picked = picked === i ? -1 : i"
         >
-          <b>{{ o.title }}</b>
-          <span>{{ o.order }}</span>
+          <b>{{ md(o.title) }}</b>
+          <span>{{ md(o.order) }}</span>
         </button>
       </div>
       <label class="ask">

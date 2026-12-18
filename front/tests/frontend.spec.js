@@ -166,6 +166,29 @@ test("create case leads to room with actual invite URL and resume navigation", a
   await page.getByRole("link", { name: /테스트 · 새 사건 접수/ }).click();
   await expect(page).toHaveURL("/cases/201/room");
 });
+test("lawyer reply renders lists and bold without markdown symbols or raw tags", async ({
+  page,
+}) => {
+  await authenticate(page);
+  await installApi(page, {
+    messages: [
+      { role: "USER", content: "이직하고 싶어요." },
+      {
+        role: "AI",
+        content:
+          "고려할 사항은 다음과 같습니다:\n\n1. **업계 이해**: 트렌드를 파악하세요.\n\n2. **역량 개발**: 교육을 받으세요.\n\n- 관계: 입사 동기\n\n궁금한 점이 있으신가요? <b>태그</b>",
+      },
+    ],
+  });
+  await page.goto("/cases/201/consult");
+  const reply = page.locator(".from-counsel .message-text").first();
+  await expect(reply.locator("ol > li")).toHaveCount(2);
+  await expect(reply.locator("ul > li")).toHaveText("관계: 입사 동기");
+  await expect(reply.locator("strong").first()).toHaveText("업계 이해");
+  await expect(reply).not.toContainText("**");
+  await expect(reply).toContainText("<b>태그</b>");
+  await expect(reply.locator("b")).toHaveCount(0);
+});
 test("lawyer chat respects IME, renders SSE and creates a statement", async ({
   page,
 }) => {
