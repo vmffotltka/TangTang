@@ -36,6 +36,11 @@ import lombok.extern.slf4j.Slf4j;
  * 각 검색은 최소 점수(관련도 문턱)를 넘은 것만 후보로 삼습니다. 둘 다 못 넘으면 결과가 비고,
  * 그때 판사 · 변호사는 "직접 적용되는 법령은 없다" 고 써야 합니다 (억지로 갖다 붙이지 않음).
  * 임베딩이 꺼져 있거나 호출이 실패하면 키워드 검색만으로 동작합니다.
+ *
+ * <p>엄격 모드(strict) - 상담실 "참고할 만한 조문" 패널처럼 AI 가 다시 고르지 않고 결과를 그대로 보여 주는 곳에 씁니다.
+ * 최소 점수는 잡음만 자르는 낮은 값이라 "커리어 고민" 같은 질의에도 "어떻게 · 고민" 이 겹친 공유물 조문이 나왔습니다.
+ * 그래서 엄격 모드에서는 (1) 질의에서 고민 · 어떻게 같은 군말을 빼고 (2) 키워드와 의미 검색 <b>양쪽에 모두</b> 걸린 덩어리만 남깁니다.
+ * 임베딩이 없으면 교집합을 낼 수 없어 키워드 점수 문턱(strict-sparse-min-score)을 높여 대신합니다.
  */
 @Slf4j
 @Service
@@ -51,10 +56,20 @@ public class LegalSearchService {
 
 	private static final int CANDIDATES = 30;
 
+	/**
+	 * 엄격 모드에서 질의 쪽 키워드로 쓰지 않는 군말 - 이 말로 시작하는 어절은 (글자 2-gram 까지) 뺍니다.
+	 * 상황 설명(gloss)에 "어떻게 나눌지 고민함" 같은 문장이 있어, 고민 상담 질의가 엉뚱한 조문에 닿았습니다.
+	 */
+	static final List<String> QUERY_FILLERS = List.of(
+			"고민", "어떻게", "어떡", "어쩌", "해야", "정해", "모르", "앞으로", "지금", "계속", "요즘", "진짜", "정말", "그냥", "자꾸",
+			"혹시", "상담", "질문", "걱정", "궁금", "얘기", "이야기", "할지", "할까", "될까", "좋을", "좋겠", "싶어", "싶은", "같아",
+			"있어", "없어", "있는", "했어", "해요", "에요", "이에요", "어요", "네요", "세요", "습니", "니다");
+
 	private final LegalDocDao dao;
 	private final EmbeddingGateway embeddings;
 	private final double denseMin;
 	private final double sparseMin;
+	private final double strictSparseMin;
 	private final int rrfK;
 
 	private volatile Index index = Index.EMPTY;
@@ -63,11 +78,21 @@ public class LegalSearchService {
 			@Value("${legal.search.dense-min-score:0.30}") double denseMin,
 			@Value("${legal.search.sparse-min-score:0.05}") double sparseMin,
 			@Value("${legal.search.rrf-k:60}") int rrfK) {
+		this(dao, embeddings, denseMin, sparseMin, rrfK, 0.03);
+	}
+
+	@org.springframework.beans.factory.annotation.Autowired
+	public LegalSearchService(LegalDocDao dao, EmbeddingGateway embeddings,
+			@Value("${legal.search.dense-min-score:0.30}") double denseMin,
+			@Value("${legal.search.sparse-min-score:0.05}") double sparseMin,
+			@Value("${legal.search.rrf-k:60}") int rrfK,
+			@Value("${legal.search.strict-sparse-min-score:0.03}") double strictSparseMin) {
 		this.dao = dao;
 		this.embeddings = embeddings;
 		this.denseMin = denseMin;
 		this.sparseMin = sparseMin;
 		this.rrfK = rrfK;
+		this.strictSparseMin = strictSparseMin;
 	}
 
 	/** 메모리 색인 - 불변 객체로 통째로 바꿔 끼워, 검색 중에 다시 불러와도 안전합니다. */
@@ -116,13 +141,18 @@ public class LegalSearchService {
 	}
 
 	public Result search(String query, int k, Mode mode) {
+		return search(query, k, mode, false);
+	}
+
+	/** strict=true 면 군말을 뺀 키워드와 의미 검색 양쪽에 걸린 것만 (상담 패널용, 위 클래스 설명) */
+	public Result search(String query, int k, Mode mode, boolean strict) {
 		Index idx = index;
 		if (query == null || query.isBlank() || idx.docs().isEmpty()) return new Result(mode.name(), List.of());
 
 		Map<Long, Double> sparseScores = new HashMap<>();
 		List<Long> sparseRank = new ArrayList<>();
 		if (mode != Mode.DENSE) {
-			Map<String, Double> q = TfIdf.vectorize(sparseTokens(query), idf(idx), idx.maxIdf());
+			Map<String, Double> q = TfIdf.vectorize(queryTokens(query, strict), idf(idx), idx.maxIdf());
 			for (TfIdf.Scored s : TfIdf.topK(q, idx.sparseDocs(), CANDIDATES, sparseMin)) {
 				sparseScores.put(s.id(), s.score());
 				sparseRank.add(s.id());
@@ -149,7 +179,7 @@ public class LegalSearchService {
 			}
 			if (mode == Mode.DENSE && denseRank.isEmpty() && used.startsWith("SPARSE")) {
 				// 의미 검색만 요청했는데 임베딩이 없으면 키워드로 대신
-				Map<String, Double> q = TfIdf.vectorize(sparseTokens(query), idf(idx), idx.maxIdf());
+				Map<String, Double> q = TfIdf.vectorize(queryTokens(query, strict), idf(idx), idx.maxIdf());
 				for (TfIdf.Scored s : TfIdf.topK(q, idx.sparseDocs(), CANDIDATES, sparseMin)) {
 					sparseScores.put(s.id(), s.score());
 					sparseRank.add(s.id());
@@ -157,16 +187,26 @@ public class LegalSearchService {
 			}
 		}
 
+		boolean denseRan = mode != Mode.SPARSE && !used.startsWith("SPARSE");
+		if (strict) used += denseRan ? " (엄격: 키워드 ∩ 의미)" : " (엄격: 키워드 " + strictSparseMin + " 이상)";
+
 		// 같은 조문의 항 · 호가 상위를 다 차지하지 않도록 조문마다 가장 높은 덩어리 하나만 (제20조 제1항 · 제2항 · 제4항 → 제20조 제2항)
 		List<Hit> hits = new ArrayList<>();
 		Set<String> articles = new java.util.HashSet<>();
 		for (RankFusion.Fused f : RankFusion.rrf(List.of(sparseRank, denseRank), rrfK)) {
 			if (hits.size() >= k) break;
 			LegalDoc d = idx.docs().get(f.id());
+			if (strict && !passesStrict(sparseScores.get(f.id()), denseScores.get(f.id()), denseRan)) continue;
 			if (!articles.add(articleKey(d.getSourceKey()))) continue;
 			hits.add(new Hit(d, f.score(), sparseScores.get(f.id()), denseScores.get(f.id())));
 		}
 		return new Result(used, hits);
+	}
+
+	/** 의미 검색을 돌렸으면 양쪽 모두에 걸려야 하고, 못 돌렸으면(임베딩 꺼짐) 키워드 점수가 높아야 합니다. */
+	private boolean passesStrict(Double sparse, Double dense, boolean denseRan) {
+		if (sparse == null) return false;
+		return denseRan ? dense != null : sparse >= strictSparseMin;
 	}
 
 	/** 판사 · 변호사 Tool 응답 - 하이브리드 상위 k 개 조문 (본문은 앞 400자) */
@@ -250,6 +290,18 @@ public class LegalSearchService {
 	public static String indexText(LegalDoc d) {
 		String base = d.getRef() + " (" + nullToEmpty(d.getTitle()) + ")\n" + d.getContent();
 		return d.getGloss() == null || d.getGloss().isBlank() ? base : base + "\n[일상 상황] " + d.getGloss();
+	}
+
+	/** 질의 토큰 - 엄격 모드면 군말 어절(과 그 2-gram)을 뺍니다. 색인 쪽 토큰은 그대로입니다. */
+	static List<String> queryTokens(String query, boolean strict) {
+		if (!strict) return sparseTokens(query);
+		List<String> out = new ArrayList<>();
+		for (String t : KoreanTokenizer.tokenize(query)) {
+			if (QUERY_FILLERS.stream().anyMatch(t::startsWith)) continue;
+			out.add(t);
+			if (t.length() >= 3) for (int i = 0; i + 2 <= t.length(); i++) out.add("#" + t.substring(i, i + 2));
+		}
+		return out;
 	}
 
 	/** 어절 토큰 + 3글자 이상 어절의 글자 2-gram */

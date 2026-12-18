@@ -355,7 +355,7 @@ onBeforeUnmount(() => controller?.abort());
           </aside>
         </div>
         <details class="fold">
-          <summary>이 사건과 관련된 법령</summary>
+          <summary>참고할 만한 조문</summary>
           <LegalReferences :query="lawQuery" />
         </details>
         <AccessReceipt v-if="standalone" :case-id="id" consultation-only />
