@@ -37,17 +37,20 @@ onBeforeUnmount(() => {
 <template>
   <a class="skip-link" href="#main-content">본문 바로가기</a>
   <div :class="['route-progress', progress]" aria-hidden="true" />
-  <AppHeader />
+  <AppHeader v-if="!route.meta.bare" />
   <main
     id="main-content"
-    :class="['page', { 'is-home': route.name === 'home' }]"
+    :class="[
+      'page',
+      { 'is-home': route.name === 'home', 'is-bare': route.meta.bare },
+    ]"
   >
     <RouterView v-slot="{ Component, route: current }"
       ><Transition name="route" mode="out-in"
         ><component :is="Component" :key="current.fullPath" /></Transition
     ></RouterView>
   </main>
-  <footer class="site-footer">
+  <footer v-if="!route.meta.bare" class="site-footer">
     <div class="container">
       <div class="footer-top">
         <RouterLink to="/" aria-label="탕탕 홈"><BrandWordmark /></RouterLink>

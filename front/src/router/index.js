@@ -94,6 +94,18 @@ const routes = [
     component: () => import("@/views/PrecedentView.vue"),
   }, // S09 판례 검색 · 주간 판례집
   {
+    path: "/live/:code/screen",
+    name: "live-screen",
+    component: () => import("@/views/LiveScreenView.vue"),
+    meta: { bare: true },
+  }, // 발표 화면 (라이브 배심)
+  {
+    path: "/live/:code",
+    name: "live-join",
+    component: () => import("@/views/LiveJoinView.vue"),
+    meta: { bare: true },
+  }, // 청중 휴대폰
+  {
     path: "/rankings",
     name: "rankings",
     component: () => import("@/views/RankingView.vue"),

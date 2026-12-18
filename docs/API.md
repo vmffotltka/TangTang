@@ -87,6 +87,17 @@
 | GET | `/api/legal/search` | X | `q`\*(300자), `k`(기본 5, 최대 10), `mode`(hybrid / sparse / dense) | 법령 조문 검색. 키워드(TF-IDF) + 의미(임베딩)를 RRF 로 합친 상위 k, 조문당 1개. 관련도가 너무 낮으면 빈 목록 ([RAG](RAG.md)) | F1313 · F1314 |
 | GET | `/api/legal/status` | X | - | 색인된 조문 수, 임베딩 모델 · 사용 여부 | F1313 |
 
+**라이브 배심 (발표장 QR 투표)** - 투표는 위 `POST /api/cases/{id}/votes` 를 그대로 씁니다. 자세한 흐름은 [라이브 배심](LIVE_JURY.md).
+
+| 메서드 | 경로 | 인증 | 요청 | 설명 |
+|---|---|---|---|---|
+| POST | `/api/live` | O (관리자) | - | 세션 만들기 → `code` (6자) |
+| POST | `/api/live/{code}/open` | O (진행자) | `caseId`\* | 심리 중인 공개 사건 띄우기 (세션당 사건마다 한 번) |
+| POST | `/api/live/{code}/close` | O (진행자) | - | 마감 · 공개. 판결(AI 1번)과 Elo 정산은 백그라운드 |
+| POST | `/api/live/{code}/join` | 선택 | `name`(12자) | 입장. 로그인하지 않았으면 손님 토큰 발급 (IP 마다 1분 120번) |
+| GET | `/api/live/{code}` · `/stream` | X | - | 현재 상태 / SSE `state` 이벤트 (공개 전에는 표 수 · 한 줄 의견만) |
+| GET | `/api/live/{code}/me` | O | - | 내 적중 수 · 순위 |
+
 ## 5. 커뮤니티
 
 | 메서드 | 경로 | 인증 | 요청 | 설명 | 요구사항 |

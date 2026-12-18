@@ -6,9 +6,26 @@ import AsyncState from "@/components/ui/AsyncState.vue";
 
 import { computed, onMounted, ref } from "vue";
 import http from "@/api/http";
+import { useRouter } from "vue-router";
+import { createLive } from "@/api/live";
 import { STATUS, formatDate, timeAgo } from "@/utils/format";
 
 const tab = ref("dashboard");
+const router = useRouter();
+const liveBusy = ref(false);
+/** 발표용 라이브 배심 - 새 세션을 만들고 발표 화면을 새 탭으로 엽니다. */
+async function startLive() {
+  liveBusy.value = true;
+  try {
+    const { code } = await createLive();
+    const href = router.resolve({ name: "live-screen", params: { code } }).href;
+    window.open(href, "_blank");
+  } catch (e) {
+    error.value = e.message;
+  } finally {
+    liveBusy.value = false;
+  }
+}
 const dash = ref(null);
 const jobs = ref([]);
 const running = ref("");
@@ -170,6 +187,18 @@ onMounted(load);
       description="사건과 신고를 검토하고 서비스 운영 현황을 확인합니다."
     />
     <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <div class="card live-card">
+      <div>
+        <h2>발표용 라이브 배심</h2>
+        <p class="muted">
+          청중이 QR 로 들어와 심리 중인 공개 사건에 투표하고, 마감하면 AI 판결과
+          함께 공개됩니다. 사건 하나를 마감할 때마다 AI 판결을 한 번 부릅니다.
+        </p>
+      </div>
+      <AppButton :disabled="liveBusy" @click="startLive"
+        >발표 화면 열기</AppButton
+      >
+    </div>
     <AsyncState :loading="loading">
       <div class="tabs">
         <button
@@ -488,6 +517,19 @@ onMounted(load);
 </template>
 
 <style scoped>
+.live-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+.live-card h2 {
+  margin: 0 0 4px;
+}
+.live-card p {
+  margin: 0;
+}
 .issue {
   margin: 16px 0;
 }

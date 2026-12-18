@@ -64,7 +64,7 @@ public interface MemberDao {
 	/** 배심원 논리력 순위 (Elo) - 투표 3회 이상 */
 	@Select("""
 			SELECT m.member_id, m.nickname, m.elo, m.created_at FROM member m
-			WHERE m.role = 'USER' AND m.status = 'ACTIVE' AND (SELECT COUNT(*) FROM jury_vote v WHERE v.member_id = m.member_id) >= 3
+			WHERE m.role = 'USER' AND m.status = 'ACTIVE' AND m.account_type <> 'GUEST' AND (SELECT COUNT(*) FROM jury_vote v WHERE v.member_id = m.member_id) >= 3
 			ORDER BY m.elo DESC, m.member_id LIMIT #{limit}""")
 	List<Member> topJurors(int limit);
 }

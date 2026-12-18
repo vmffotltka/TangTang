@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,11 @@ public class VoteService {
 	private final CaseDao caseDao;
 	private final VoteDao voteDao;
 	private final TrialRecordService recordService;
+	private final ApplicationEventPublisher events;
+
+	/** 표가 들어옴 - 라이브 배심 화면이 투표 수를 갱신합니다 (LiveHub, 커밋 뒤). */
+	public record VoteCast(long caseId) {
+	}
 
 	@Transactional
 	public JuryVote vote(long caseId, AuthMember me, String choice, String opinion) {
@@ -43,6 +49,7 @@ public class VoteService {
 		v.setChoice(choice);
 		v.setOpinion(TextSafety.scrub(TextSafety.mask(opinion.strip())));
 		voteDao.insert(v);
+		events.publishEvent(new VoteCast(caseId));
 		return voteDao.findById(v.getVoteId());
 	}
 
