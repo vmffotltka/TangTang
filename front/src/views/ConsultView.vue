@@ -58,7 +58,9 @@ const lawQuery = computed(() =>
     .join(" ")
     .slice(0, 300),
 );
-const filled = computed(() => checklist.value.filter((c) => c.content).length);
+/** "상대의 말"은 선택 항목이라 진행 수에서 빼고, 채워졌을 때만 함께 보입니다. */
+const required = computed(() => checklist.value.filter((c) => !c.optional));
+const filled = computed(() => required.value.filter((c) => c.content).length);
 const lawyer = computed(() => data.value?.side || "P");
 const standalone = computed(() => data.value?.case.type === "CONSULT");
 const starters = computed(() =>
@@ -326,7 +328,7 @@ onBeforeUnmount(() => controller?.abort());
           </section>
           <aside v-if="!standalone" class="consult-notes">
             <h2>
-              진술서 준비 <b>{{ filled }}/{{ checklist.length }}</b>
+              진술서 준비 <b>{{ filled }}/{{ required.length }}</b>
             </h2>
             <ul>
               <li
@@ -343,7 +345,10 @@ onBeforeUnmount(() => controller?.abort());
                   <p>{{ s.content }}</p>
                 </details>
                 <template v-else
-                  ><span class="fact-check" />{{ s.label }}</template
+                  ><span class="fact-check" />{{ s.label
+                  }}<small v-if="s.optional" class="optional-tag"
+                    >선택</small
+                  ></template
                 >
               </li>
             </ul>
@@ -631,6 +636,16 @@ onBeforeUnmount(() => controller?.abort());
 .complete .fact-check {
   border-color: var(--green);
   background: var(--green);
+}
+.optional-tag {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: 1px;
 }
 .fold {
   margin: 20px 0;

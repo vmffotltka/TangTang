@@ -61,11 +61,13 @@ public class ConsultAgent {
 		List<String> missing = factSlotService.missingSlots(c.getCaseId(), side);
 		String relation = factSlotService.knownRelation(c.getCaseId());
 		String instructions = prompts.render("consult", Map.of("side", TrialRecordService.sideLabel(side),
-				"missing", missing.isEmpty() ? "없음 (모두 채워짐)" : missing.stream().map(FactSlotService.SLOTS::get).collect(Collectors.joining(", ")),
+				"missing", missing.isEmpty() ? "없음 (필수 항목이 모두 채워짐)" : missing.stream().map(FactSlotService.SLOTS::get).collect(Collectors.joining(", ")),
+				"quote", quoteStatus(factSlotService.filledSlots(c.getCaseId(), side).containsKey("QUOTE"), history),
 				"known", relation == null ? "" : "\n- 상대와의 관계: " + relation + " (사건 접수 때 적은 것. 이미 아는 사실이니 다시 묻지 마세요)"));
 		String system = instructions + legalContext(c, userMessage);
+		String hint = missing.contains("WANT") ? wantHint(userMessage) : "";
 		String user = "사건: " + JsonUtil.write(recordService.caseSummaryFor(c.getCaseId(), side))
-				+ "\n\n지금까지의 상담 기록:\n" + transcript(history) + "\n\n의뢰인의 새 메시지: " + userMessage;
+				+ "\n\n지금까지의 상담 기록:\n" + transcript(history) + "\n\n의뢰인의 새 메시지: " + userMessage + hint;
 		try {
 			return ai.stream("CONSULT", c.getCaseId(), client -> client.prompt().system(system).user(user)
 					.toolCallbacks(ToolCallbacks.from(consultTools))
@@ -75,6 +77,31 @@ public class ConsultAgent {
 			log.info("[상담] 규칙 기반 상담으로 대체: {}", e.getMessage());
 			return Flux.just(fallbackReply(c, side, history, userMessage));
 		}
+	}
+
+	/** 상대의 말(선택 항목) 상태 - 이미 한 번 물었으면 다시 묻지 않게 알려 줍니다. */
+	static String quoteStatus(boolean saved, List<ConsultMessage> history) {
+		if (saved) return "저장됨";
+		boolean asked = history.stream().anyMatch(m -> "AI".equals(m.getRole()) && ASKED_QUOTE.matcher(m.getContent()).find());
+		return asked ? "이미 한 번 물었음 - 다시 묻지 마세요" : "아직 묻지 않음";
+	}
+
+	private static final java.util.regex.Pattern ASKED_QUOTE = java.util.regex.Pattern.compile("뭐라고|무슨 말|어떤 말|한 말");
+
+	/** 바람을 나타내는 말 - 한 메시지에 사실과 바람이 함께 오면 모델이 바람을 빠뜨린 적이 있어(“강력한 처벌을 원합니다”) 서버가 짚어 줍니다. */
+	private static final java.util.regex.Pattern WANT_WORDS = java.util.regex.Pattern.compile(
+			"원합니다|원해요|원해|원함|바랍니다|바래요|바라요|했으면|하면 좋겠|면 좋겠|받고 싶|주셨으면|줬으면|처벌|사과(를|받|하)|갚았으면|돌려받");
+
+	static String wantHint(String message) {
+		if (message == null) return "";
+		for (String sentence : message.split("(?<=[.!?。])\\s+|\\n+")) {
+			if (WANT_WORDS.matcher(sentence).find()) {
+				String s = sentence.strip();
+				return "\n(서버 참고: 새 메시지의 \"" + (s.length() > 80 ? s.substring(0, 80) + "…" : s)
+						+ "\" 는 의뢰인이 원하는 결과로 보입니다. 맞으면 다른 사실과 함께 WANT 로 저장하세요.)";
+			}
+		}
+		return "";
 	}
 
 	/** 규칙 기반 상담: 직전에 물은 슬롯에 답을 저장하고 다음 빈 슬롯을 묻습니다. */
@@ -88,7 +115,7 @@ public class ConsultAgent {
 			missing = factSlotService.missingSlots(c.getCaseId(), side);
 		}
 		if (missing.isEmpty()) {
-			return "말씀해 주셔서 감사합니다. 필요한 사실(언제, 누가, 무엇을, 상대의 말, 원하는 결과)이 모두 모였어요. "
+			return "말씀해 주셔서 감사합니다. 필요한 사실(언제, 누가, 무엇을, 원하는 결과)이 모두 모였어요. "
 					+ "오른쪽의 [진술서 만들기] 버튼을 눌러 진술서를 확인해 주세요.";
 		}
 		return "확인했습니다. " + QUESTIONS.get(missing.get(0));

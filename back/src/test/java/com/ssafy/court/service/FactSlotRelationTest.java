@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.ssafy.court.dao.CaseDao;
+import com.ssafy.court.dao.ConsultDao;
 import com.ssafy.court.dao.StatementDao;
 import com.ssafy.court.domain.TrialCase;
 
@@ -21,14 +22,14 @@ class FactSlotRelationTest {
 		c.setCaseId(1L);
 		c.setRelation(relation);
 		when(cases.findById(1L)).thenReturn(c);
-		return new FactSlotService(mock(StatementDao.class), cases);
+		return new FactSlotService(mock(StatementDao.class), cases, mock(ConsultDao.class));
 	}
 
 	@Test
 	void relationFromTheCaseFillsWho() {
 		FactSlotService facts = service("룸메이트");
 		assertThat(facts.knownRelation(1L)).isEqualTo("룸메이트");
-		assertThat(facts.missingSlots(1L, "D")).isEqualTo(List.of("WHEN", "WHAT", "QUOTE", "WANT"));
+		assertThat(facts.missingSlots(1L, "D")).isEqualTo(List.of("WHEN", "WHAT", "WANT")); // 상대의 말은 선택
 	}
 
 	@Test
@@ -40,6 +41,22 @@ class FactSlotRelationTest {
 		assertThat(FactSlotService.clientsOwnWords("룸메이트가 저에게 '내일 줄게'라고 말했다", "룸메이트")).isFalse();
 		assertThat(FactSlotService.clientsOwnWords("내일 준다고 해 놓음", "룸메이트")).isFalse();
 		assertThat(FactSlotService.clientsOwnWords("상대방이 '바빠서 그래'라고 했다", null)).isFalse();
+	}
+
+	@Test
+	void clientsPresentFeelingIsNotTheOpponentsQuote() {
+		// 2026-12-18 졸업식 상담: "기억이 잘 안 나네요. 그냥 말도 섞기 싫습니다" 가 동생의 말로 저장됐습니다.
+		List<String> client = List.of("저랑 동생 관계인데 졸업식 때 동생이 게임하느라 안 왔어요. 강력한 처벌을 원합니다.",
+				"기억이 잘 안 나네요. 그냥 말도 섞기 싫습니다");
+		assertThat(FactSlotService.unattributedClientWords("그냥 말도 섞기 싫습니다.", client)).isTrue();
+		assertThat(FactSlotService.unattributedClientWords("말도 섞기 싫다", client)).isTrue(); // 끝을 바꿔 저장해도
+		assertThat(FactSlotService.unattributedClientWords("강력한 처벌을 원합니다", client)).isTrue();
+		// 상대가 했다고 밝힌 말, 풀어 쓴 말은 그대로 저장
+		List<String> quoted = List.of("동생이 '게임 한 판만 더 하고 갈게'라고 했어요", "걔가 귀찮대요", "룸메가 내일 준다고 하더라고요");
+		assertThat(FactSlotService.unattributedClientWords("게임 한 판만 더 하고 갈게", quoted)).isFalse();
+		assertThat(FactSlotService.unattributedClientWords("귀찮다", quoted)).isFalse();
+		assertThat(FactSlotService.unattributedClientWords("내일 준다", quoted)).isFalse();
+		assertThat(FactSlotService.unattributedClientWords("졸업식은 별거 아니잖아", client)).isFalse();
 	}
 
 	@Test

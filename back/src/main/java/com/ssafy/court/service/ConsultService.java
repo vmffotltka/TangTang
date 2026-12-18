@@ -126,6 +126,7 @@ public class ConsultService {
 			m.put("slot", e.getKey());
 			m.put("label", e.getValue());
 			m.put("content", filled.get(e.getKey()));
+			m.put("optional", FactSlotService.OPTIONAL.contains(e.getKey()));
 			return m;
 		}).toList();
 	}

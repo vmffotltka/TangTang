@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.court.common.TextSafety;
 import com.ssafy.court.dao.StatementDao;
 import com.ssafy.court.dao.CaseDao;
+import com.ssafy.court.dao.ConsultDao;
 import com.ssafy.court.common.ApiException;
 import com.ssafy.court.domain.Statement;
 import com.ssafy.court.domain.StatementItem;
@@ -19,6 +20,9 @@ import lombok.RequiredArgsConstructor;
 /**
  * 상담 슬롯 (언제, 누가, 무엇을, 상대의 말, 원하는 결과) - 상담 변호사의 saveFact Tool 이 여기에 저장합니다.
  * 저장한 사실은 진술서 초안의 항목이 되고, 상담실 화면의 "수집된 사실 체크리스트"가 됩니다.
+ *
+ * <p>"상대의 말"은 선택 항목입니다. 필수였을 때 의뢰인이 "기억 안 나요"라고 해도 빈칸을 채우려고 같은 질문을 되풀이하거나,
+ * 의뢰인이 지금 한 말("그냥 말도 섞기 싫습니다")을 상대의 말로 저장하는 일이 있었습니다 (2026-12-18 졸업식 상담).
  */
 @Service
 @RequiredArgsConstructor
@@ -33,8 +37,12 @@ public class FactSlotService {
 		SLOTS.put("WANT", "원하는 결과");
 	}
 
+	/** 비어 있어도 진술서를 만들 수 있는 슬롯 - 의뢰인이 기억하지 못하면 묻지 않고 넘어갑니다. */
+	public static final java.util.Set<String> OPTIONAL = java.util.Set.of("QUOTE");
+
 	private final StatementDao statementDao;
 	private final CaseDao caseDao;
+	private final ConsultDao consultDao;
 
 	/** 진술서가 없으면 만들고 돌려줍니다. */
 	@Transactional
@@ -60,6 +68,10 @@ public class FactSlotService {
 		if (content == null || content.isBlank()) return "내용이 비어 있습니다.";
 		if (UNSAID.matcher(content).find()) return "의뢰인이 말하지 않은 것은 저장하지 않습니다. 필요하면 물어보세요.";
 		String note = "";
+		if ("QUOTE".equals(key) && unattributedClientWords(content, clientMessages(caseId, side))) {
+			return "저장하지 않았습니다. '" + cut(content.strip(), 40) + "'은(는) 의뢰인이 지금 상담에서 한 말(감정 · 바람)이지 상대가 한 말이 아닙니다. "
+					+ "'상대의 말'에는 의뢰인이 '상대가 ~라고 했다'고 밝힌 말만 넣습니다. 선택 항목이라 비워 둬도 됩니다. 바람이면 WANT 에 저장하세요.";
+		}
 		if ("QUOTE".equals(key) && clientsOwnWords(content, knownRelation(caseId))) {
 			// 의뢰인 본인이 한 말을 "상대의 말"에 넣으면 변론에서 누가 한 말인지 뒤집힙니다 (실제로 있었던 일).
 			String what = filledSlots(caseId, side).get("WHAT");
@@ -105,6 +117,39 @@ public class FactSlotService {
 		return c.matches(".*(" + other + ")(에게|한테).*(말했|했다|했어|약속).*");
 	}
 
+	/** 상대가 한 말임을 밝히는 말 - 인용 바로 뒤에 붙습니다 ("~라고 했어요", "~래요", "~하더라고요", "~그러길래") */
+	private static final java.util.regex.Pattern ATTRIBUTION = java.util.regex.Pattern.compile(
+			"^.{0,3}?(라고|이라고|라며|라면서|고했|고말|고하|고그러|래|대요|댔|랬|더라|그러|그랬|길래|면서|하며|라는|란말)");
+
+	/**
+	 * "상대의 말"로 저장하려는 내용이 의뢰인 메시지에 그대로 있는데, 바로 뒤에 "~라고 했다" 같은 말이 없으면
+	 * 의뢰인이 지금 상담에서 한 말입니다. 모델이 끝을 조금 바꿔 저장하는 경우("싫습니다" → "싫다")도 잡으려고 끝 두 글자를 뺀 앞부분으로도 찾습니다.
+	 * 상대의 말을 풀어 쓴 경우(메시지에 그대로 없음)는 막지 않습니다.
+	 */
+	static boolean unattributedClientWords(String content, List<String> clientMessages) {
+		String q = normalize(content);
+		if (q.length() < 4) return false;
+		for (String probe : q.length() >= 6 ? List.of(q, q.substring(0, q.length() - 2)) : List.of(q)) {
+			for (String message : clientMessages) {
+				String m = normalize(message);
+				int at = m.indexOf(probe);
+				if (at < 0) continue;
+				String after = m.substring(at + probe.length(), Math.min(m.length(), at + probe.length() + 10));
+				return !ATTRIBUTION.matcher(after).find();
+			}
+		}
+		return false;
+	}
+
+	private static String normalize(String s) {
+		return s == null ? "" : s.replaceAll("[\\s'\"“”‘’「」『』.,!?~…·]", "");
+	}
+
+	/** 이 상담에서 의뢰인이 쓴 메시지 (방금 보낸 것 포함 - 상담 서비스가 AI 호출 전에 저장합니다) */
+	private List<String> clientMessages(long caseId, String side) {
+		return consultDao.findBySide(caseId, side).stream().filter(m -> "USER".equals(m.getRole())).map(m -> m.getContent()).toList();
+	}
+
 	/** 슬롯별 저장된 사실 (체크리스트) */
 	public Map<String, String> filledSlots(long caseId, String side) {
 		Map<String, String> filled = new LinkedHashMap<>();
@@ -126,7 +171,8 @@ public class FactSlotService {
 	public List<String> missingSlots(long caseId, String side) {
 		Map<String, String> filled = filledSlots(caseId, side);
 		boolean relationKnown = knownRelation(caseId) != null;
-		return SLOTS.keySet().stream().filter(k -> !filled.containsKey(k) && !("WHO".equals(k) && relationKnown)).toList();
+		return SLOTS.keySet().stream()
+				.filter(k -> !filled.containsKey(k) && !OPTIONAL.contains(k) && !("WHO".equals(k) && relationKnown)).toList();
 	}
 
 	private static String cut(String s, int max) {
