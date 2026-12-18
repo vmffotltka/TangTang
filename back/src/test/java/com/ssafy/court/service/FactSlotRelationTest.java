@@ -60,6 +60,18 @@ class FactSlotRelationTest {
 	}
 
 	@Test
+	void wishMustComeFromTheClient() {
+		// 비교 시험: "케이크를 말없이 먹었어요" 에 모델이 "사과받고 싶다"를 지어 저장
+		List<String> cake = List.of("회사 공용 냉장고에 넣어둔 제 조각 케이크를 옆자리 동료가 말없이 먹었어요. 포장지에 이름도 써 놨는데요.");
+		assertThat(FactSlotService.unstatedWish("사과받고 싶다", cake)).isTrue();
+		assertThat(FactSlotService.unstatedWish("돈을 돌려받고 싶다", List.of("50만원 빌려줬는데 석 달째 '곧 줄게' 소리만 해요"))).isTrue();
+		// 의뢰인이 말한 바람 · 의뢰인 말 그대로(규칙 기반 상담)는 저장
+		assertThat(FactSlotService.unstatedWish("강력한 처벌을 원한다", List.of("졸업식을 안 왔어요. 강력한 처벌을 원합니다."))).isFalse();
+		assertThat(FactSlotService.unstatedWish("돌려줄 생각이 없다", List.of("저는 돌려줄 생각이 없어요."))).isFalse();
+		assertThat(FactSlotService.unstatedWish("커피 한 잔", List.of("커피 한 잔"))).isFalse();
+	}
+
+	@Test
 	void whatKeepsEarlierFactsWhenTheModelOverwrites() {
 		String first = "야근 때문에 깜빡했다. 상대방에게 '내일 준다'고 말했다.";
 		assertThat(FactSlotService.accumulate(first, "이번 주말에 돌려주겠다고 했다.")).isEqualTo(first + " 이번 주말에 돌려주겠다고 했다.");

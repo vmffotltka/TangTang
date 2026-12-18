@@ -68,6 +68,9 @@ public class FactSlotService {
 		if (content == null || content.isBlank()) return "내용이 비어 있습니다.";
 		if (UNSAID.matcher(content).find()) return "의뢰인이 말하지 않은 것은 저장하지 않습니다. 필요하면 물어보세요.";
 		String note = "";
+		if ("WANT".equals(key) && unstatedWish(content, clientWords(trial, side))) {
+			return "저장하지 않았습니다. 의뢰인은 아직 원하는 결과를 말하지 않았습니다. 짐작해서 '~원하시는 거죠?'라고 하지 말고 '어떻게 되길 바라세요?'처럼 물어보세요.";
+		}
 		if ("QUOTE".equals(key) && unattributedClientWords(content, clientMessages(caseId, side))) {
 			return "저장하지 않았습니다. '" + cut(content.strip(), 40) + "'은(는) 의뢰인이 지금 상담에서 한 말(감정 · 바람)이지 상대가 한 말이 아닙니다. "
 					+ "'상대의 말'에는 의뢰인이 '상대가 ~라고 했다'고 밝힌 말만 넣습니다. 선택 항목이라 비워 둬도 됩니다. 바람이면 WANT 에 저장하세요.";
@@ -109,7 +112,19 @@ public class FactSlotService {
 	}
 
 	/** "말하지 않았음", "모름" 같은 빈 사실 - 저장하면 진술서에 의미 없는 줄이 생깁니다. */
-	private static final java.util.regex.Pattern UNSAID = java.util.regex.Pattern.compile("말하지 않았|언급하지 않았|알 수 없|확인되지 않|기억나지 않음|모름");
+	private static final java.util.regex.Pattern UNSAID = java.util.regex.Pattern.compile(
+			"말하지 않았|언급하지 않았|언급되지 않|언급이 없|알 수 없|알려지지 않|확인되지 않|기억나지 않음|모름|구체적인 (날짜|시점|시기)[은는]");
+
+	/** 바람을 나타내는 말 - 의뢰인 메시지에 하나도 없으면 "원하는 결과"는 모델의 짐작입니다 (비교 시험에서 "사과받고 싶다"를 지어냄). */
+	private static final java.util.regex.Pattern WISH = java.util.regex.Pattern.compile(
+			"원해|원합|원함|원하|원치|바라|바래|바람|했으면|좋겠|싶|사과|처벌|돌려받|돌려줘|돌려주|갚|받아야|그만|말았으면|않았으면|되면|됐으면|면 돼|면 됩니다|해 ?줘|해 ?주세요|하라고|생각이 없|요구");
+
+	/** 원하는 결과를 의뢰인이 말한 적이 없는데 저장하려는지 - 의뢰인 말을 그대로 저장하는 경우(AI 없는 규칙 기반 상담)는 막지 않습니다. */
+	static boolean unstatedWish(String content, List<String> clientMessages) {
+		if (clientMessages.stream().anyMatch(m -> WISH.matcher(m).find())) return false;
+		String c = normalize(content);
+		return clientMessages.stream().noneMatch(m -> normalize(m).contains(c));
+	}
 
 	/**
 	 * "상대의 말"에 들어온 내용이 사실은 의뢰인 본인의 말인지 - 주어가 의뢰인이거나("제가 ~라고 했다"),
@@ -154,6 +169,13 @@ public class FactSlotService {
 	/** 이 상담에서 의뢰인이 쓴 메시지 (방금 보낸 것 포함 - 상담 서비스가 AI 호출 전에 저장합니다) */
 	private List<String> clientMessages(long caseId, String side) {
 		return consultDao.findBySide(caseId, side).stream().filter(m -> "USER".equals(m.getRole())).map(m -> m.getContent()).toList();
+	}
+
+	/** 의뢰인이 한 말 전부 - 원고라면 사건 접수 때 직접 쓴 사건 요약도 포함합니다 (피고에게 요약은 상대의 글). */
+	private List<String> clientWords(com.ssafy.court.domain.TrialCase trial, String side) {
+		List<String> words = new java.util.ArrayList<>(clientMessages(trial.getCaseId(), side));
+		if ("P".equals(side) && trial.getSummary() != null) words.add(trial.getSummary());
+		return words;
 	}
 
 	/** 슬롯별 저장된 사실 (체크리스트) */
