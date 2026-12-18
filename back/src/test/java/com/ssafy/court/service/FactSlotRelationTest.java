@@ -66,6 +66,8 @@ class FactSlotRelationTest {
 		assertThat(FactSlotService.accumulate(first, first + " 주말에 준다.")).isEqualTo(first + " 주말에 준다.");
 		assertThat(FactSlotService.accumulate(first, "내일 준다")).isEqualTo(first);
 		assertThat(FactSlotService.accumulate(null, "처음")).isEqualTo("처음");
+		// 원하는 결과도 같은 방식 - 나중 감정이 앞의 바람을 지우지 않음
+		assertThat(FactSlotService.accumulate("강력한 처벌을 원한다", "말도 섞기 싫다")).isEqualTo("강력한 처벌을 원한다. 말도 섞기 싫다");
 	}
 
 	@Test

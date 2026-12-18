@@ -81,7 +81,8 @@ public class FactSlotService {
 		}
 		Statement s = ensureStatement(caseId, side);
 		if (s.isConfirmed()) return "이미 확정된 진술서라 수정할 수 없습니다.";
-		if ("WHAT".equals(key) && note.isEmpty()) content = accumulate(filledSlots(caseId, side).get("WHAT"), content);
+		// "무엇을" · "원하는 결과"는 대화가 이어지며 쌓입니다 - 재현 시험에서 "말도 섞기 싫다"가 "강력한 처벌을 원한다"를 덮어썼습니다
+		if (("WHAT".equals(key) && note.isEmpty()) || "WANT".equals(key)) content = accumulate(filledSlots(caseId, side).get(key), content);
 		if (filledSlots(caseId, side).containsKey(key)) statementDao.deleteSlot(s.getStatementId(), key); // 빈 구간 잠금(교착) 방지
 		StatementItem item = StatementItem.of("WANT".equals(key) ? "CLAIM" : "FACT", key, cut(TextSafety.mask(content.strip()), 480));
 		item.setStatementId(s.getStatementId());
@@ -99,7 +100,8 @@ public class FactSlotService {
 		String b = before.replaceAll("[\\s.,]", ""), n = now.replaceAll("[\\s.,]", "");
 		if (n.contains(b)) return now;
 		if (b.contains(n)) return before;
-		return before.strip() + " " + now.strip();
+		String head = before.strip();
+		return head + (head.matches(".*[.!?。]$") ? " " : ". ") + now.strip();
 	}
 
 	/** "말하지 않았음", "모름" 같은 빈 사실 - 저장하면 진술서에 의미 없는 줄이 생깁니다. */
