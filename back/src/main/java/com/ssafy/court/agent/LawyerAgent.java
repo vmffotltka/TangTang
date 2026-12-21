@@ -64,9 +64,18 @@ public class LawyerAgent {
 
 	static final Map<Integer, String> TASKS = Map.of(
 			1, "모두진술 - 이 다툼이 무엇에 관한 것인지 의뢰인 눈으로 한 문장에 정리하고, 의뢰인이 옳은 이유 2~3가지를 근거와 함께 세웁니다.",
-			2, "반박 - 상대의 모두진술에서 가장 중요한 주장 1~2개를 골라 \"상대방은 ~라고 했습니다\"로 정확히 옮긴 뒤, 사실 · 법령 · 논리로 왜 무너지는지 보입니다. 우리 주장을 되풀이하는 데 그치지 않습니다.",
-			3, "최종변론 - 여기까지 드러난 것 중 승부를 가를 쟁점 하나를 짚고, 상대가 끝내 답하지 못한 점을 지적한 뒤, 원하는 판결을 구체적으로(무엇을 언제까지 어떻게) 요청합니다.");
+			2, "반박 - 첫 문단은 상대의 모두진술에서 가장 센 주장 하나를 \"상대방은 ~라고 했습니다\"로 정확히 옮기며 시작하고, 사실 · 법령 · 논리로 왜 무너지는지 보입니다. "
+					+ "다음 문단은 상대 진술서의 빈틈(밝히지 않은 것, 스스로 인정한 것)을 짚습니다. 1라운드에 쓴 우리 주장은 다시 설명하지 않습니다.",
+			3, "최종변론 - 1 · 2라운드에서 아직 꺼내지 않은 각도 하나(상대가 끝내 답하지 못한 질문, 두 사람 행동의 결정적 차이)로 시작해 승부를 가를 쟁점 하나만 짚고, "
+					+ "원하는 판결을 구체적으로(무엇을 언제까지 어떻게) 요청합니다. 앞 라운드 요약이 아닙니다.");
 	private static final Pattern CASE_NO = Pattern.compile("\\d{4}가소\\d+");
+	private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?。])\\s+|\\n+");
+	/** 앞 라운드 문장과 글자 짝(2글자)이 이만큼 겹치면 같은 말을 되풀이한 것으로 봅니다 (실제 변론으로 맞춘 값). */
+	static final double REPEAT_SIMILARITY = 0.6;
+	/** 되풀이한 문장이 이만큼이면 한 번 고쳐 쓰게 합니다. */
+	static final int REPEAT_LIMIT = 2;
+	/** 진술 항목이 이보다 적으면 변론 분량을 줄입니다 (쓸 사실이 없는데 늘리면 같은 말을 되풀이합니다). */
+	static final int THIN_RECORD = 8;
 
 	private final AiGateway ai;
 	private final Prompts prompts;
@@ -84,6 +93,11 @@ public class LawyerAgent {
 	/** 변론 확인(LAWYER_CHECK) - 호출이 두 배라 크레딧이 빠듯할 때는 끕니다. 작은 모델은 편을 잘못 판정해 멀쩡한 변론을 다시 쓰기도 합니다. */
 	@Value("${court.ai.lawyer-check:false}")
 	private boolean checkEnabled = true;
+	/** 같은 낱말 · 표현을 되풀이하지 않게 하는 OpenAI 옵션 (0 이면 보내지 않음) */
+	@Value("${court.ai.lawyer-frequency-penalty:0.4}")
+	private double frequencyPenalty = 0.4;
+	@Value("${court.ai.lawyer-presence-penalty:0.3}")
+	private double presencePenalty = 0.3;
 
 	/** 양측이 동시에 쓰기 전에 근거를 한 번만 준비합니다. */
 	public void prepare(TrialCase c) {
@@ -98,6 +112,7 @@ public class LawyerAgent {
 				"round", String.valueOf(round),
 				"roundName", TrialRecordService.ROUND_NAMES.get(round),
 				"task", TASKS.get(round),
+				"length", thinRecord(c) ? "300~500자. 2~3개 문단" : "500~800자. 2~4개 문단",
 				"defenderNote", publicDefender ? "당신은 AI 국선변호인입니다. 피고가 응하지 않았으므로 원고 진술에서 피고에게 유리한 해석을 찾아라.\n" : "",
 				"instruction", instruction == null || instruction.isBlank() ? ""
 						: "\n의뢰인이 휴정 때 정한 작전 - 이번 변론의 중심에 둡니다. 새 사실을 알려 준 것이면 [추가 진술]로 근거 삼고, 방향을 부탁한 것이면 그 방향으로 씁니다:\n"
@@ -111,16 +126,17 @@ public class LawyerAgent {
 		context.put(ToolContexts.LAW_REFS, laws);
 		String request = brief(c, side, round, evidence);
 		String record = record(c, side, round, instruction);
+		List<String> spoken = ownEarlierArguments(c, side, round);
 
 		String feedback = null;
 		Draft rough = null;
+		boolean repeatChecked = false;
 		for (int attempt = 0; attempt < 3; attempt++) {
 			try {
-				String user = feedback == null ? request
-						: request + "\n\n[먼저 쓴 변론]\n" + rough.content() + "\n\n[사실 확인관의 지적 - 이 부분만 빼거나 기록에 맞게 고치고, 나머지 논리 · 길이 · 근거는 유지합니다]\n" + feedback;
+				String user = feedback == null ? request : request + "\n\n[먼저 쓴 변론]\n" + rough.content() + "\n\n" + feedback;
 				String answer = ai.call("LAWYER", c.getCaseId(), client -> client.prompt().system(system).user(user)
 						.toolCallbacks(ToolCallbacks.from(lawyerTools)).toolContext(context)
-						.options(AiGateway.options(model, temperature, maxTokens)).call().content());
+						.options(options()).call().content());
 				Draft draft = verify(parse(answer), laws, evidence);
 				if (TextSafety.isToxic(draft.content() + draft.summary())) {
 					log.warn("[변론] 유해 표현 감지 - 재생성 ({}번째)", attempt + 1);
@@ -128,6 +144,16 @@ public class LawyerAgent {
 					continue;
 				}
 				if (feedback != null) return draft; // 지적 받은 곳을 고친 글
+				// 앞 라운드에서 한 말을 되풀이했으면 그 문장을 짚어 한 번만 고쳐 쓰게 합니다 (작은 모델은 "되풀이 금지"만으로는 잘 지키지 않습니다).
+				List<String> repeated = repeatChecked ? List.of() : repeatedSentences(draft.content(), spoken);
+				repeatChecked = true;
+				if (repeated.size() >= REPEAT_LIMIT) {
+					log.info("[변론] 사건 {} {}라운드 {} 측 - 앞 라운드와 같은 문장 {}개를 고쳐 씁니다", c.getCaseNo(), round, side, repeated.size());
+					rough = draft;
+					feedback = "[되풀이 지적 - 아래 문장은 당신이 앞 라운드에서 이미 한 말과 거의 같습니다. 이 문장들을 빼고, 그 자리를 아직 꺼내지 않은 사실 · 상대 주장의 빈틈 · 구체적인 요청으로 채웁니다. "
+							+ "편 · 근거 규칙 · 길이 · JSON 형식은 그대로 지킵니다]\n- " + String.join("\n- ", repeated);
+					continue;
+				}
 				Check check = checkEnabled ? check(c, side, draft, record) : null;
 				if (check != null && TrialRecordService.opposite(side).equals(check.side())) {
 					log.warn("[변론] 사건 {} {}라운드 {} 측이 상대 편을 들어 재생성 ({}번째)", c.getCaseNo(), round, side, attempt + 1);
@@ -136,7 +162,7 @@ public class LawyerAgent {
 				if (check == null || check.unsupported().isEmpty()) return draft;
 				log.info("[변론] 사건 {} {}라운드 {} 측 - 기록에 없는 말 {}개를 고쳐 씁니다", c.getCaseNo(), round, side, check.unsupported().size());
 				rough = draft;
-				feedback = "- " + String.join("\n- ", check.unsupported());
+				feedback = "[사실 확인관의 지적 - 이 부분만 빼거나 기록에 맞게 고치고, 나머지 논리 · 길이 · 근거는 유지합니다]\n- " + String.join("\n- ", check.unsupported());
 			} catch (AiException e) {
 				log.info("[변론] 규칙 기반 변론으로 대체: {}", e.getMessage());
 				break;
@@ -149,11 +175,12 @@ public class LawyerAgent {
 	String brief(TrialCase c, String side, int round, EvidenceDesk.Evidence evidence) {
 		String me = TrialRecordService.sideLabel(side);
 		String other = TrialRecordService.sideLabel(TrialRecordService.opposite(side));
+		String opposite = TrialRecordService.opposite(side);
 		StringBuilder sb = new StringBuilder("사건: 「").append(c.getTitle()).append("」 ").append(c.getSummary())
-				.append("\n(사건 요약은 원고가 접수하며 쓴 글입니다.)")
-				.append("\n\n[의뢰인(").append(me).append(") 진술서]\n").append(String.join("\n", recordService.statementLines(c.getCaseId(), side)))
+				.append("\n(사건 요약은 원고가 접수하며 쓴 글입니다. 요약의 \"나 · 내\"는 원고입니다.)")
+				.append("\n\n[의뢰인(").append(me).append(") 진술서]\n").append(String.join("\n", named(recordService.statementLines(c.getCaseId(), side), side)))
 				.append("\n\n[상대(").append(other).append(") 진술서]\n")
-				.append(String.join("\n", recordService.statementLines(c.getCaseId(), TrialRecordService.opposite(side))));
+				.append(String.join("\n", named(recordService.statementLines(c.getCaseId(), opposite), opposite)));
 		List<String> told = new ArrayList<>();
 		for (Argument a : recordService.arguments(c.getCaseId())) {
 			if (a.getSide().equals(side) && a.getInstruction() != null) told.add(a.getInstruction());
@@ -172,6 +199,88 @@ public class LawyerAgent {
 			sb.append(a.getContent());
 		}
 		return sb.append("\n\n").append(me).append(" 측 ").append(round).append("라운드 변론을 쓰세요.").toString();
+	}
+
+	/**
+	 * 진술서는 "본인 · 상대방" 시점으로 쓰여 있어 모델이 누가 한 일인지 자주 뒤바꿉니다 (판사 쪽 anonymize 와 같은 문제).
+	 * 변호사에게는 "원고 · 피고" 한 가지 이름으로 바꿔 건넵니다. writer 는 그 진술서를 낸 쪽입니다.
+	 */
+	static List<String> named(List<String> lines, String writer) {
+		String self = TrialRecordService.sideLabel(writer);
+		String other = TrialRecordService.sideLabel(TrialRecordService.opposite(writer));
+		return lines.stream().map(l -> {
+			Matcher m = PERSON.matcher(l);
+			StringBuilder sb = new StringBuilder();
+			while (m.find()) {
+				String name = "본인".equals(m.group(1)) ? self : other;
+				m.appendReplacement(sb, Matcher.quoteReplacement(name + particle(name, m.group(2))));
+			}
+			return m.appendTail(sb).toString();
+		}).toList();
+	}
+
+	private static final Pattern PERSON = Pattern.compile("(본인|상대방|상대 측)(이|가|은|는|을|를|과|와)?");
+
+	/** 바꾼 이름의 받침에 맞춰 조사를 고릅니다 ("본인이" → "원고가"). */
+	private static String particle(String name, String josa) {
+		if (josa == null) return "";
+		char last = name.charAt(name.length() - 1);
+		boolean batchim = last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 != 0;
+		return switch (josa) {
+		case "이", "가" -> batchim ? "이" : "가";
+		case "은", "는" -> batchim ? "은" : "는";
+		case "을", "를" -> batchim ? "을" : "를";
+		default -> batchim ? "과" : "와";
+		};
+	}
+
+	/** 진술 항목이 적은 사건 - 양측 진술서와 재판 중에 알려 준 것을 합쳐 셉니다. */
+	boolean thinRecord(TrialCase c) {
+		long items = recordService.statementLines(c.getCaseId(), "P").stream().filter(l -> l.startsWith("[")).count()
+				+ recordService.statementLines(c.getCaseId(), "D").stream().filter(l -> l.startsWith("[")).count()
+				+ recordService.arguments(c.getCaseId()).stream().filter(a -> a.getInstruction() != null).count();
+		return items < THIN_RECORD;
+	}
+
+	private List<String> ownEarlierArguments(TrialCase c, String side, int round) {
+		return recordService.arguments(c.getCaseId()).stream().filter(a -> a.getSide().equals(side) && a.getRound() < round).map(Argument::getContent).toList();
+	}
+
+	/** 새 변론에서 앞 라운드 문장과 거의 같은 문장 (2글자 짝 겹침 비율 - 짧은 쪽 기준). */
+	static List<String> repeatedSentences(String draft, List<String> earlier) {
+		List<java.util.Set<String>> before = earlier.stream().flatMap(t -> sentences(t).stream()).map(LawyerAgent::bigrams).toList();
+		if (before.isEmpty()) return List.of();
+		List<String> repeated = new ArrayList<>();
+		for (String s : sentences(draft)) {
+			Set<String> mine = bigrams(s);
+			for (Set<String> old : before) {
+				long shared = mine.stream().filter(old::contains).count();
+				if (shared >= REPEAT_SIMILARITY * Math.max(1, Math.min(mine.size(), old.size()))) {
+					repeated.add(s);
+					break;
+				}
+			}
+		}
+		return repeated;
+	}
+
+	private static List<String> sentences(String text) {
+		if (text == null) return List.of();
+		return java.util.Arrays.stream(SENTENCE_END.split(text)).map(String::strip).filter(s -> s.length() >= 15).toList();
+	}
+
+	private static Set<String> bigrams(String s) {
+		String t = s.replaceAll("\\s+", "");
+		Set<String> grams = new java.util.HashSet<>();
+		for (int i = 0; i + 1 < t.length(); i++) grams.add(t.substring(i, i + 2));
+		return grams;
+	}
+
+	private org.springframework.ai.openai.OpenAiChatOptions.Builder options() {
+		var builder = AiGateway.options(model, temperature, maxTokens);
+		if (frequencyPenalty != 0) builder.frequencyPenalty(frequencyPenalty);
+		if (presencePenalty != 0) builder.presencePenalty(presencePenalty);
+		return builder;
 	}
 
 	/** 사실 확인관에게 줄 기록 - 양측 진술서, 지금까지 의뢰인이 알려 준 것, 상대가 변론에서 한 말 */

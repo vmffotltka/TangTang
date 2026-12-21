@@ -110,6 +110,37 @@ class LawyerSideTest {
 	}
 
 	@Test
+	void statementsReachTheLawyerWithPartyNamesInsteadOfSelfAndOther() {
+		when(records.statementLines(1L, "P")).thenReturn(List.of("[사실1] 본인이 선물을 당근에 팔았다."));
+		when(records.statementLines(1L, "D")).thenReturn(List.of("[사실1] 본인은 상대방에게 중고 선물을 줬다."));
+		String brief = lawyer.brief(c, "D", 1, evidence.of(c));
+		assertTrue(brief.contains("[사실1] 원고가 선물을 당근에 팔았다."), brief);
+		assertTrue(brief.contains("[사실1] 피고는 원고에게 중고 선물을 줬다."), brief);
+		assertFalse(brief.contains("본인"));
+	}
+
+	@Test
+	void aDraftThatRepeatsTheEarlierRoundIsRewrittenOnce() {
+		var d1 = new com.ssafy.court.domain.Argument();
+		d1.setSide("D"); d1.setRound(1);
+		d1.setContent("선물은 관계의 상징이므로 이를 판매하는 것은 의미를 훼손하는 행동입니다. 원고는 선물을 팔기 전 피고에게 알리지 않았습니다.");
+		when(records.arguments(1L)).thenReturn(List.of(d1));
+		String parrot = "{\"content\":\"선물은 관계의 상징이므로 이를 판매하는 것은 그 의미를 훼손하는 행동입니다. 원고는 선물을 팔기 전에 피고에게 알리지 않았습니다.\",\"speech\":[\"알리지 않았습니다.\"]}";
+		String fresh = "{\"content\":\"상대방은 조용히 판 것이 배려였다고 했습니다. 그러나 원고는 판 사실을 끝까지 말하지 않았습니다.\",\"speech\":[\"배려였을까요?\"]}";
+		when(ai.call(eq("LAWYER"), any(), any())).thenReturn(parrot, fresh);
+		assertTrue(lawyer.argue(c, "D", 2, null, false).content().startsWith("상대방은 조용히"));
+		verify(ai, times(2)).call(eq("LAWYER"), any(), any());
+	}
+
+	@Test
+	void onlyNearCopiesCountAsRepetition() {
+		List<String> earlier = List.of("선물은 관계의 상징이므로 이를 판매하는 것은 의미를 훼손하는 행동입니다.");
+		assertEquals(1, LawyerAgent.repeatedSentences("선물은 관계의 상징이라서 이를 판매하는 것은 그 의미를 훼손하는 행동입니다.", earlier).size());
+		assertEquals(0, LawyerAgent.repeatedSentences("상대방은 조용히 판 것이 배려였다고 했지만 판 사실을 끝까지 숨겼습니다.", earlier).size());
+		assertTrue(LawyerAgent.repeatedSentences("아무 문장이나 충분히 길게 써 봅니다.", List.of()).isEmpty());
+	}
+
+	@Test
 	void speechLinesAreDroppedWholeWhenTheyDoNotFit() {
 		String line = "가".repeat(100);
 		assertEquals(3, LawyerAgent.lines(List.of(line, line, line, line, line), 390).split("\n").length);
