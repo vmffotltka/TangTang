@@ -305,7 +305,9 @@ export async function installApi(page, overrides = {}) {
         }
         if (action === "")
           return json({
-            case: c,
+            case: state.voteDeadline
+              ? { ...c, voteDeadline: state.voteDeadline }
+              : c,
             mySide: id === 201 ? "P" : null,
             jury: id === 201 ? state.jury : undefined,
             statements: [
@@ -353,7 +355,9 @@ export async function installApi(page, overrides = {}) {
                   ],
             myVote: state.myVote,
             canVote:
-              c.status === "DELIBERATING" && !!req.headers().authorization,
+              id !== 201 &&
+              c.status === "DELIBERATING" &&
+              !!req.headers().authorization,
             verdicts: id === 301 ? [verdict] : [],
             myReaction: null,
             huddle: id === 201 ? state.huddle : undefined,
@@ -455,6 +459,25 @@ export async function installApi(page, overrides = {}) {
           if (state.jury.published && !body.open)
             Object.assign(state.jury, { published: false, canChange: false });
           return json(state.jury);
+        }
+        if (action === "/jurors" && method === "POST")
+          return json(
+            {
+              accessToken: "test-juror-token",
+              member: {
+                memberId: 87,
+                nickname: "라면물조절사",
+                accountType: "GUEST",
+                role: "USER",
+              },
+            },
+            201,
+          );
+        if (action === "/votes/close") {
+          const delay =
+            url.searchParams.get("lastMinute") === "true" ? 60000 : 0;
+          c.voteDeadline = new Date(Date.now() + delay).toISOString();
+          return json({ voteDeadline: c.voteDeadline });
         }
         if (action === "/votes") {
           if (method === "POST") {

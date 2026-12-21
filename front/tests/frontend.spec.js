@@ -283,6 +283,22 @@ test("statement review checks the latest jury request without losing edits", asy
   expect(state.items[0].content).toBe("수정한 내용");
   expect(state.jury.mine).toBe(false);
 });
+test("creator can shorten and close voting while staying public", async ({
+  page,
+}) => {
+  await authenticate(page);
+  const state = await installApi(page);
+  state.jury.published = true;
+  Object.assign(state.privateCase, { type: "PUBLIC", status: "DELIBERATING" });
+  await page.goto("/cases/201");
+  await page.getByRole("button", { name: "1분 뒤 마감" }).click();
+  await page.getByRole("button", { name: "마감 확정" }).click();
+  await expect(page.locator("#jury .deadline")).toContainText("초 남음");
+  await page.getByRole("button", { name: "지금 투표 마감" }).click();
+  await page.getByRole("button", { name: "마감 확정" }).click();
+  await expect(page.locator("#jury")).toContainText("판결을 기다립니다");
+  expect(state.jury.published).toBe(true);
+});
 test("parties agree to open a trial and either one can take it back", async ({
   page,
 }) => {

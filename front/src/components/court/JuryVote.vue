@@ -10,10 +10,13 @@ const props = defineProps({
   trial: { type: Object, required: true },
   closed: Boolean,
   loggedIn: Boolean,
+  nickname: String,
   busy: Boolean,
   now: Number,
+  urgent: Boolean,
+  seconds: Number,
 });
-const emit = defineEmits(["submit", "login"]);
+const emit = defineEmits(["submit", "join", "close"]);
 const choice = ref(""),
   opinion = ref("");
 const CHOICES = {
@@ -23,7 +26,11 @@ const CHOICES = {
 };
 const c = computed(() => props.trial.case);
 const open = computed(() => c.value.status === "DELIBERATING" && !props.closed);
-const left = computed(() => props.now && remaining(c.value.voteDeadline));
+const left = computed(() =>
+  props.seconds > 0 && props.seconds <= 60
+    ? `${props.seconds}초 남음`
+    : props.now && remaining(c.value.voteDeadline),
+);
 const waiting = computed(() => {
   if (c.value.status === "SENTENCED") return "배심원 투표가 종료되었습니다.";
   if (c.value.status === "CLOSED") return "판결 없이 종료된 재판입니다.";
@@ -34,16 +41,19 @@ const waiting = computed(() => {
     return "변론이 끝나면 배심원 투표가 열립니다.";
   return props.loggedIn
     ? "이 재판의 배심원 투표에는 참여할 수 없습니다."
-    : "로그인하면 배심원으로 참여할 수 있습니다.";
+    : "참여하면 별명이 자동으로 정해져요. 같은 별명으로 투표하고 글을 쓸 수 있어요.";
 });
 </script>
 
 <template>
-  <section id="jury" class="jury">
+  <section id="jury" class="jury" :class="{ urgent }">
     <header>
       <div>
         <h2>배심원의 판단</h2>
-        <p v-if="trial.canVote && open && !trial.myVote">
+        <p v-if="nickname" class="juror-name">
+          <strong>{{ nickname }}</strong> 배심원으로 참여 중
+        </p>
+        <p v-if="!trial.mySide && trial.canVote && open && !trial.myVote">
           당신이라면 누구의 손을 들어주시겠어요?
         </p>
       </div>
@@ -63,7 +73,7 @@ const waiting = computed(() => {
       </div>
     </div>
     <form
-      v-else-if="trial.canVote && open"
+      v-else-if="!trial.mySide && trial.canVote && open"
       @submit.prevent="emit('submit', { choice, opinion })"
     >
       <fieldset>
@@ -119,12 +129,27 @@ const waiting = computed(() => {
     </form>
     <div v-else class="waiting">
       <p>{{ waiting }}</p>
+      <div
+        v-if="trial.mySide === 'P' && open && c.type === 'PUBLIC'"
+        class="row"
+      >
+        <AppButton
+          v-if="seconds > 60"
+          variant="secondary"
+          size="sm"
+          :disabled="busy"
+          @click="emit('close', true)"
+          >1분 뒤 마감</AppButton
+        >
+        <AppButton size="sm" :disabled="busy" @click="emit('close', false)"
+          >지금 투표 마감</AppButton
+        >
+      </div>
       <AppButton
         v-if="open && !loggedIn && !trial.mySide"
-        variant="secondary"
-        size="sm"
-        @click="emit('login')"
-        >로그인하고 참여하기</AppButton
+        :loading="busy"
+        @click="emit('join')"
+        >로그인 없이 배심원 참여</AppButton
       >
     </div>
   </section>
@@ -138,8 +163,17 @@ const waiting = computed(() => {
   border-radius: var(--radius);
   padding: 28px 32px;
 }
+.jury.urgent {
+  border-color: #c62630;
+  box-shadow: 0 0 0 4px #c6263026;
+}
+.urgent .deadline {
+  color: #fff;
+  background: #ae2026;
+}
 header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 14px;
@@ -169,6 +203,7 @@ form {
   margin-top: 20px;
 }
 fieldset {
+  min-width: 0;
   border: 0;
   padding: 0;
   margin: 0;

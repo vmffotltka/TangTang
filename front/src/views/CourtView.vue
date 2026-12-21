@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import http from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
 import PageLayout from "@/layouts/PageLayout.vue";
+import AppDialog from "@/components/ui/AppDialog.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 import ReportDialog from "@/components/ReportDialog.vue";
@@ -33,9 +34,30 @@ const data = ref(null),
 const requestedRound = ref(0),
   requestedAt = ref(0),
   clock = ref(Date.now());
+const closing = ref(false),
+  lastMinute = ref(false);
+const seconds = computed(() =>
+  Math.ceil((new Date(c.value?.voteDeadline).getTime() - clock.value) / 1000),
+);
+const guestEntry = computed(
+  () =>
+    !auth.loggedIn &&
+    c.value?.type === "PUBLIC" &&
+    c.value.status === "DELIBERATING" &&
+    !voteClosed.value,
+);
+const urgent = computed(
+  () =>
+    c.value?.status === "DELIBERATING" &&
+    !isParty.value &&
+    (data.value.canVote || guestEntry.value) &&
+    !data.value.myVote &&
+    seconds.value > 0 &&
+    seconds.value <= 60,
+);
 const openedAt = Date.now();
 let timer,
-  fetching = false,
+  revision = 0,
   entered = false;
 const c = computed(() => data.value?.case);
 const isParty = computed(() => !!data.value?.mySide);
@@ -96,14 +118,17 @@ const plain = (line) => line.replace(/^\[[^\]]{1,6}\d*\]\s*/, "");
 const statementOf = (side) =>
   data.value?.statements?.find((s) => s.side === side);
 async function load() {
-  if (fetching) return;
-  fetching = true;
+  const current = ++revision;
   try {
     const [detail, opinions] = await Promise.all([
       cases.fetchCase(id),
       http.get(`/cases/${id}/votes`),
     ]);
+    if (current !== revision || gone) return;
+    if (data.value?.case.status === "DELIBERATING" && !picked.value)
+      picked.value = "jury";
     data.value = detail;
+    clock.value = Date.now();
     if (detail.case.type === "CONSULT") {
       await router.replace(`/consultations/${id}`);
       return;
@@ -118,10 +143,9 @@ async function load() {
       router.replace(`/cases/${id}/verdict`);
     entered = true;
   } catch (e) {
-    error.value = e.message;
+    if (current === revision) error.value = e.message;
   } finally {
-    loading.value = false;
-    fetching = false;
+    if (current === revision) loading.value = false;
   }
 }
 async function juryChanged(jury) {
@@ -148,11 +172,35 @@ async function act(fn, message) {
     busy.value = false;
   }
 }
+async function enterAsGuest() {
+  if (!guestEntry.value || busy.value) return;
+  await act(async () => {
+    const result = await http.post(`/cases/${id}/jurors`);
+    if (!auth.loggedIn && !gone) auth.save(result.accessToken, result.member);
+  }, "");
+  return auth.loggedIn && !gone;
+}
+async function joinJury() {
+  if (await enterAsGuest()) await goJury();
+}
 const submitVote = (vote) =>
   act(
     () => http.post(`/cases/${id}/votes`, vote),
     "의견을 제출했습니다. 배심원의 선택은 선고 후 공개됩니다.",
   );
+async function closeVote() {
+  await act(
+    async () => {
+      const result = await http.post(`/cases/${id}/votes/close`, null, {
+        params: { lastMinute: lastMinute.value },
+      });
+      c.value.voteDeadline = result.voteDeadline;
+      clock.value = Date.now();
+    },
+    lastMinute.value ? "1분 뒤에 투표를 마감합니다." : "투표를 마감했습니다.",
+  );
+  closing.value = false;
+}
 const nextRound = () =>
   act(async () => {
     const res = await http.post(`/cases/${id}/arguments/next`);
@@ -175,10 +223,14 @@ const groundsOf = (a) =>
     url: g.url,
     content: g.plain || g.text,
   }));
-const login = () =>
-  router.push({ name: "login", query: { redirect: route.fullPath } });
+async function readyToReact() {
+  if (auth.loggedIn) return true;
+  if (guestEntry.value) return enterAsGuest();
+  await router.push({ name: "login", query: { redirect: route.fullPath } });
+  return false;
+}
 async function react(up) {
-  if (!auth.loggedIn) return login();
+  if (!(await readyToReact())) return;
   await act(async () => {
     const next = data.value.myReaction === up ? null : up;
     const res = await http.post(`/cases/${id}/like`, { up: next });
@@ -188,7 +240,7 @@ async function react(up) {
   }, "의견을 반영했습니다.");
 }
 async function likeVote(v, up) {
-  if (!auth.loggedIn) return login();
+  if (!(await readyToReact())) return;
   await act(
     () => http.post(`/votes/${v.voteId}/like`, { up }),
     "배심원 의견에 반응을 남겼습니다.",
@@ -213,13 +265,19 @@ function schedule() {
     live ? 3000 : 10000,
   );
 }
-let gone = false;
+let gone = false,
+  tick;
 onMounted(async () => {
+  tick = setInterval(() => {
+    if (!document.hidden && c.value?.status === "DELIBERATING")
+      clock.value = Date.now();
+  }, 1000);
   await load();
   if (!gone) schedule();
 });
 onBeforeUnmount(() => {
   gone = true;
+  clearInterval(tick);
   clearTimeout(timer);
 });
 </script>
@@ -275,8 +333,11 @@ onBeforeUnmount(() => {
                 !voteClosed
               "
               trailing="arrow"
-              @click="goJury"
-              >배심원석으로 가기</AppButton
+              :loading="busy"
+              @click="guestEntry ? joinJury() : goJury()"
+              >{{
+                guestEntry ? "로그인 없이 배심원 참여" : "배심원석으로 가기"
+              }}</AppButton
             ><AppButton
               v-else-if="isParty && ['FILED', 'CONSULTING'].includes(c.status)"
               :to="`/cases/${id}/room`"
@@ -291,6 +352,9 @@ onBeforeUnmount(() => {
           ></CourtStage
         >
 
+        <button v-if="urgent" class="vote-alert" @click="goJury">
+          투표하기 · {{ seconds }}초 남음
+        </button>
         <div class="tabs court-tabs">
           <button
             v-for="[key, label] in [
@@ -315,16 +379,25 @@ onBeforeUnmount(() => {
             :status="c.status"
             @changed="juryChanged"
           />
-          <JuryVote
-            v-if="!data.jury || data.jury.published || votes.length"
-            :trial="data"
-            :closed="!!voteClosed"
-            :logged-in="auth.loggedIn"
-            :busy="busy"
-            :now="clock"
-            @submit="submitVote"
-            @login="login"
-          />
+          <div class="jury-layout">
+            <JuryVote
+              v-if="!data.jury || data.jury.published || votes.length"
+              :trial="data"
+              :closed="!!voteClosed"
+              :logged-in="auth.loggedIn"
+              :busy="busy"
+              :now="clock"
+              :seconds="seconds"
+              :urgent="urgent"
+              @close="
+                lastMinute = $event;
+                closing = true;
+              "
+              @submit="submitVote"
+              :nickname="!isParty && auth.isGuest ? auth.member?.nickname : ''"
+              @join="joinJury"
+            />
+          </div>
           <section v-if="votes.length" class="opinions">
             <h2>배심원 의견 {{ votes.length }}</h2>
             <article v-for="v in votes" :key="v.voteId" class="jury-opinion">
@@ -351,6 +424,18 @@ onBeforeUnmount(() => {
               </div>
             </article>
           </section>
+          <AppDialog
+            v-model="closing"
+            :title="
+              lastMinute ? '1분 뒤에 마감할까요?' : '지금 투표를 마감할까요?'
+            "
+            confirm-label="마감 확정"
+            :busy="busy"
+            @confirm="closeVote"
+          >
+            재판은 계속 공개됩니다. 마감 시점까지 들어온 표로 판결하며 다시
+            투표를 열 수 없습니다.
+          </AppDialog>
         </div>
 
         <div v-if="tab === 'record'" class="records">
@@ -482,7 +567,28 @@ onBeforeUnmount(() => {
 .court-tabs {
   margin: 28px auto 20px;
 }
-.consent + .jury {
+.vote-alert {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  z-index: 20;
+  border: none;
+  border-radius: 30px;
+  padding: 12px 20px;
+  color: white;
+  background: #ae2026;
+  font-weight: 700;
+  box-shadow: 0 4px 16px #87182036;
+}
+.jury-layout > * {
+  min-width: 0;
+}
+.jury-layout {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.consent + .jury-layout {
   margin-top: 14px;
 }
 .opinions {
