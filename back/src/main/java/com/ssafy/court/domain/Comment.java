@@ -15,4 +15,5 @@ public class Comment {
 	private String content;
 	private boolean blinded;
 	private LocalDateTime createdAt;
+	private Long createdAtMillis;
 }

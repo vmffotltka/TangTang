@@ -15,6 +15,7 @@ public class JuryVote {
 	private int dislikeCount;
 	private double wilsonScore;
 	private LocalDateTime createdAt;
+	private Long createdAtMillis;
 	private String nickname;
 	private Integer elo;
 }

@@ -28,7 +28,7 @@ public interface VoteDao {
 
 	/** 한 줄 의견 (Wilson score 순) - 투표 선택은 선고 전까지 가립니다(서비스에서 처리) */
 	@Select("""
-			SELECT v.*, m.nickname, m.elo FROM jury_vote v JOIN member m ON m.member_id = v.member_id
+			SELECT v.*, UNIX_TIMESTAMP(v.created_at) * 1000 AS created_at_millis, m.nickname, m.elo FROM jury_vote v JOIN member m ON m.member_id = v.member_id
 			WHERE v.case_id = #{caseId} ORDER BY v.wilson_score DESC, v.vote_id""")
 	List<JuryVote> findByCase(long caseId);
 

@@ -17,7 +17,7 @@ import com.ssafy.court.domain.Comment;
 public interface CommentDao {
 
 	@Select("""
-			SELECT cm.*, m.nickname FROM comment cm LEFT JOIN member m ON m.member_id = cm.member_id
+			SELECT cm.*, UNIX_TIMESTAMP(cm.created_at) * 1000 AS created_at_millis, m.nickname FROM comment cm LEFT JOIN member m ON m.member_id = cm.member_id
 			WHERE cm.target_type = #{type} AND cm.target_id = #{id} AND cm.blinded = 0 ORDER BY cm.comment_id""")
 	List<Comment> findByTarget(@Param("type") String type, @Param("id") long id);
 

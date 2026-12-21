@@ -38,11 +38,12 @@ const auth = useAuthStore(),
   notice = ref("");
 const list = ref(null),
   unread = ref(false);
+const postedAt = (item) => item.createdAtMillis ?? Date.parse(item.createdAt);
 const messages = computed(() => {
   if (!props.discussion) return comments.value;
   return [...comments.value, ...props.opinions].sort(
     (a, b) =>
-      (b.createdAt || "").localeCompare(a.createdAt || "") ||
+      postedAt(b) - postedAt(a) ||
       (b.commentId ?? b.voteId) - (a.commentId ?? a.voteId),
   );
 });
@@ -245,7 +246,9 @@ onBeforeUnmount(() => {
               (comment.nickname || "익명").slice(0, 1)
             }}</span><b>{{ comment.nickname || "탈퇴한 회원" }}</b>
             <slot v-if="comment.voteId" name="opinion" :vote="comment" />
-            <time>{{ timeAgo(comment.createdAt) }}</time>
+            <time>{{
+              timeAgo(comment.createdAtMillis ?? comment.createdAt)
+            }}</time>
             <template v-if="!comment.voteId"
               ><AppButton
                 v-if="

@@ -422,6 +422,67 @@ test("full-width jury ballot sits above chat and the shared message list", async
     1,
   );
 });
+test("guest can resume a previous case after switching identities", async ({
+  page,
+}) => {
+  await installApi(page);
+  await page.goto("/enter");
+  await page.evaluate(() => {
+    const previous = {
+      entryNumber: "9876543210",
+      caseId: 100,
+      caseNo: "2026가소100",
+      side: "D",
+    };
+    localStorage.setItem("court.entries", JSON.stringify([previous]));
+  });
+  await page.reload();
+  await page.getByLabel("입장번호", { exact: true }).fill("12345 67890");
+  await page.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
+  await page.getByRole("button", { name: "입장하기", exact: true }).click();
+  await expect(page).toHaveURL("/cases/201/room");
+  await page.getByRole("link", { name: "내 재판", exact: true }).click();
+  await page.getByRole("link", { name: /2026가소100/ }).click();
+  await expect(page.getByLabel("입장번호", { exact: true })).toHaveValue(
+    "9876543210",
+  );
+  await expect(page.getByLabel("비밀번호 4자리", { exact: true })).toHaveValue(
+    "",
+  );
+  expect(page.url()).not.toContain("9876543210");
+});
+
+test("jury time uses absolute timestamps and newest first in Seoul", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({ timezoneId: "Asia/Seoul" });
+  const now = Date.now();
+  await installApi(page, {
+    comments: [
+      {
+        commentId: 21,
+        content: "이전 글",
+        createdAt: new Date(now - 120000).toISOString(),
+        createdAtMillis: now - 120000,
+      },
+      {
+        commentId: 22,
+        content: "지금 쓴 글",
+        createdAt: new Date(now).toISOString().slice(0, -1),
+        createdAtMillis: now,
+      },
+    ],
+  });
+  await page.goto("/cases/101");
+  const rows = page.locator(".discussion .comment-list li");
+  await expect(rows.first()).toContainText("지금 쓴 글");
+  await expect(rows.first().locator("time")).toHaveText("방금");
+  await expect(rows.filter({ hasText: "이전 글" }).locator("time")).toHaveText(
+    "2분 전",
+  );
+  await page.close();
+});
+
 test("a guest juror gets one nickname for comments and voting without login", async ({
   page,
 }) => {
