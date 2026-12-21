@@ -35,6 +35,12 @@ public class LiveController {
 
 	private final LiveJuryService live;
 
+	@PostMapping("/api/cases/{id}/jurors")
+	@ResponseStatus(HttpStatus.CREATED)
+	public Map<String, Object> joinCase(@PathVariable long id, @Login(required = false) AuthMember viewer, HttpServletRequest request) {
+		return live.joinCase(id, viewer, request.getRemoteAddr());
+	}
+
 	@PostMapping("/api/live")
 	@ResponseStatus(HttpStatus.CREATED)
 	public Map<String, Object> create(@Login AuthMember me) {

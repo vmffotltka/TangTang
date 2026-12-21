@@ -26,6 +26,7 @@ import com.ssafy.court.dao.LiveDao;
 import com.ssafy.court.dao.MemberDao;
 import com.ssafy.court.dao.VerdictDao;
 import com.ssafy.court.domain.LiveSession;
+import com.ssafy.court.domain.Member;
 import com.ssafy.court.domain.TrialCase;
 
 /** 라이브 배심 - 입장 제한, 전송 묶음, 진행 순서 규칙 */
@@ -34,6 +35,7 @@ class LiveJuryTest {
 	private static final AuthMember ADMIN = new AuthMember(1, "관리자", "ADMIN");
 	private static final AuthMember USER = new AuthMember(2, "청중", "USER");
 
+	private final MemberDao members = mock(MemberDao.class);
 	private final LiveDao live = mock(LiveDao.class);
 	private final CaseDao cases = mock(CaseDao.class);
 	private final VerdictService verdicts = mock(VerdictService.class);
@@ -41,7 +43,7 @@ class LiveJuryTest {
 	private final LiveHub hub = mock(LiveHub.class);
 
 	private LiveJuryService service(int maxJurors) {
-		return new LiveJuryService(live, cases, mock(MemberDao.class), mock(VerdictDao.class), verdicts, ranking, hub,
+		return new LiveJuryService(live, cases, members, mock(VerdictDao.class), verdicts, ranking, hub,
 				new LiveJoinLimiter(120), mock(JwtProvider.class), mock(PinHasher.class), Runnable::run, maxJurors, 30);
 	}
 
@@ -194,8 +196,40 @@ class LiveJuryTest {
 	}
 
 	@Test
+	void onlyOpenPublicTrialsAcceptNewGuestJurors() {
+		LiveJuryService service = service(500);
+		TrialCase c = trial("DELIBERATING");
+		assertThatThrownBy(() -> service.joinCase(9L, USER, "ip")).isInstanceOf(ApiException.class);
+		c.setType("PRIVATE");
+		assertThatThrownBy(() -> service.joinCase(9L, null, "ip")).isInstanceOf(ApiException.class);
+		c.setType("PUBLIC");
+		c.setBlinded(true);
+		assertThatThrownBy(() -> service.joinCase(9L, null, "ip")).isInstanceOf(ApiException.class);
+		c.setBlinded(false);
+		c.setVoteDeadline(LocalDateTime.now().minusMinutes(1));
+		assertThatThrownBy(() -> service.joinCase(9L, null, "ip")).isInstanceOf(ApiException.class);
+		verify(members, never()).insertGuest(any());
+	}
+
+	@Test
+	void duplicateNicknameIsRetriedWithoutExposingCredentials() {
+		trial("DELIBERATING");
+		when(members.insertGuest(any())).thenThrow(new org.springframework.dao.DuplicateKeyException("nickname")).thenAnswer(call -> {
+			Member m = call.getArgument(0);
+			m.setMemberId(42L);
+			return 1;
+		});
+		var result = service(500).joinCase(9L, null, "ip");
+		assertThat(result).containsOnlyKeys("accessToken", "member");
+		Map<?, ?> member = (Map<?, ?>) result.get("member");
+		assertThat(member.get("nickname").toString()).matches("[가-힣0-9]{2,12}");
+		assertThat(member.get("accountType")).isEqualTo("GUEST");
+		assertThat(member.get("password")).isNull();
+	}
+
+	@Test
 	void displayNamesAreCheckedAndMasked() {
-		assertThat(LiveJuryService.displayName("  ")).startsWith("배심원 ");
+		assertThat(LiveJuryService.displayName("  ")).matches("[가-힣0-9]{2,12}");
 		assertThat(LiveJuryService.displayName("김민지 씨")).isEqualTo("김OO 씨");
 		assertThatThrownBy(() -> LiveJuryService.displayName("열세글자가넘는아주긴이름입니다")).isInstanceOf(ApiException.class);
 		assertThat(LiveJuryService.randomCode()).matches("[A-HJ-NP-Z2-9]{6}");
