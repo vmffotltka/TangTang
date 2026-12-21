@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import com.ssafy.court.agent.IssueExtractor.Issue;
 import com.ssafy.court.algorithm.RankFusion;
 import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.legal.GiftEvidence;
 import com.ssafy.court.legal.LegalCitations;
 import com.ssafy.court.tool.JudgeTools;
 
@@ -81,6 +82,8 @@ public class JudgePlanner {
 		}
 		List<Map<String, Object>> precedents = precedentById.values().stream()
 				.sorted(Comparator.comparingDouble((Map<String, Object> p) -> (Double) p.get("similarity")).reversed()).limit(3).toList();
+		boolean gift = GiftEvidence.matches(c.getTitle() + " " + c.getSummary() + " " + results.get("getStatement"));
+		if (gift) precedents = List.of(GiftEvidence.RULING);
 		results.put("searchPrecedents", precedents);
 		trace.add("3. searchPrecedents x" + issues.size() + " → 판례 " + precedents.size() + "건");
 
@@ -91,7 +94,7 @@ public class JudgePlanner {
 		List<String> lawQueries = new ArrayList<>();
 		lawQueries.add(c.getTitle() + " " + (c.getSummary() == null ? "" : c.getSummary()));
 		issues.stream().map(Issue::lawQuery).filter(q -> q != null && !q.isBlank()).distinct().forEach(lawQueries::add);
-		List<Map<String, Object>> laws = searchLawsFused(lawQueries, 5);
+		List<Map<String, Object>> laws = gift ? GiftEvidence.laws() : searchLawsFused(lawQueries, 5);
 		results.put("searchLaws", laws);
 		trace.add("3-1. searchLaws x" + lawQueries.size() + " " + lawQueries.stream().skip(1).map(q -> "\"" + q + "\"").toList()
 				+ " → 조문 " + laws.size() + "건 " + laws.stream().map(l -> l.get("ref")).toList());

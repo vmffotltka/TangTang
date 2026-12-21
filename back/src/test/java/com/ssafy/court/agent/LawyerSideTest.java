@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.ssafy.court.ai.AiException;
 import com.ssafy.court.ai.AiGateway;
 import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.legal.GiftEvidence;
 import com.ssafy.court.legal.LegalSearchService;
 import com.ssafy.court.service.TrialRecordService;
 import com.ssafy.court.tool.LawyerTools;
@@ -45,6 +46,39 @@ class LawyerSideTest {
 				List.of(Map.of("ref", "민법 제609조", "title", "사용대차의 의의", "plain", "빌린 물건은 돌려줘야 합니다.", "content", "제609조(사용대차의 의의) ...")),
 				List.of(Map.of("caseNo", "2026가소7", "caseId", 7, "title", "우산", "plain", "빌린 우산은 돌려줘야 한다고 판결했습니다."))));
 		lawyer = new LawyerAgent(ai, new Prompts(), mock(LawyerTools.class), records, laws, evidence);
+	}
+
+	@Test
+	void giftResaleShowsTheActualRulingForEitherSideEvenOffline() {
+		EvidenceDesk desk = new EvidenceDesk(mock(com.ssafy.court.dao.CaseDao.class), records, mock(IssueExtractor.class),
+				laws, mock(com.ssafy.court.service.PrecedentService.class), ai, new Prompts());
+		assertEquals(EvidenceDesk.Evidence.NONE, desk.of(c));
+		c.setTitle("생일 선물");
+		when(records.statementLines(1L, "P")).thenReturn(List.of("[사실1] 이미 있어서 중고마켓에 팔았다."));
+		when(records.statementLines(1L, "D")).thenReturn(List.of("[사실1] 사용감 있는 물건을 선물했다."));
+		EvidenceDesk.Evidence found = desk.of(c);
+		when(evidence.of(c)).thenReturn(found);
+		when(ai.call(eq("LAWYER"), any(), any())).thenThrow(new AiException("오프라인"));
+		for (String side : List.of("P", "D")) {
+			LawyerAgent.Draft draft = lawyer.argue(c, side, 1, null, false);
+			assertTrue(draft.summary().contains(GiftEvidence.NUMBER));
+			assertTrue(draft.content().contains("민법 제211조"));
+			assertEquals(List.of("LAW", "COURT"), draft.grounds().stream().map(g -> g.get("type")).toList());
+			assertEquals(GiftEvidence.RULING.get("url"), draft.grounds().get(1).get("url"));
+		}
+	}
+
+	@Test
+	void verifiedRulingIsNotConfusedWithMadeUpNumbers() {
+		when(evidence.of(c)).thenReturn(new EvidenceDesk.Evidence(GiftEvidence.laws(), List.of(GiftEvidence.RULING)));
+		when(ai.call(eq("LAWYER"), any(), any())).thenReturn("{\"content\":\"대법원 2010다5878, 2010다58789, 2023 다 1234\",\"speech\":[\"원고입니다.\"]}");
+		when(ai.call(eq("LAWYER_CHECK"), any(), any())).thenReturn(check("P"));
+		LawyerAgent.Draft draft = lawyer.argue(c, "P", 1, null, false);
+		assertTrue(draft.aiUsed());
+		assertFalse(draft.content().contains("58789"));
+		assertFalse(draft.content().contains("1234"));
+		assertTrue(draft.summary().contains(GiftEvidence.NUMBER));
+		assertFalse(GiftEvidence.matches("중고로 산 생일 선물이 마음에 들지 않는다"));
 	}
 
 	private static String check(String side, String... unsupported) {

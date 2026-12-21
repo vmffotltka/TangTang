@@ -15,6 +15,7 @@ import com.ssafy.court.algorithm.RankFusion;
 import com.ssafy.court.common.JsonUtil;
 import com.ssafy.court.dao.CaseDao;
 import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.legal.GiftEvidence;
 import com.ssafy.court.legal.LegalSearchService;
 import com.ssafy.court.service.PrecedentService;
 import com.ssafy.court.service.TrialRecordService;
@@ -61,9 +62,13 @@ public class EvidenceDesk {
 	public Evidence of(TrialCase c) {
 		Evidence saved = read(caseDao.findEvidence(c.getCaseId()));
 		if (saved != null) return saved;
-		if (!ai.isAvailable()) return Evidence.NONE;
 		try {
-			Evidence found = select(c, lawCandidates(c), precedentCandidates(c));
+			List<String> p = recordService.statementLines(c.getCaseId(), "P"), d = recordService.statementLines(c.getCaseId(), "D");
+			String facts = c.getTitle() + " " + c.getSummary() + " " + plainText(p) + " " + plainText(d);
+			boolean gift = GiftEvidence.matches(facts);
+			if (!gift && !ai.isAvailable()) return Evidence.NONE;
+			Evidence found = gift ? new Evidence(GiftEvidence.laws(), List.of(GiftEvidence.RULING))
+					: select(c, lawCandidates(c, p, d), precedentCandidates(c));
 			caseDao.saveEvidence(c.getCaseId(), JsonUtil.write(found));
 			log.info("[변론 근거] 사건 {} 법령 {} · 판례 {}", c.getCaseNo(), refs(found.laws(), "ref"), refs(found.precedents(), "caseNo"));
 			return found;
@@ -73,8 +78,7 @@ public class EvidenceDesk {
 		}
 	}
 
-	private List<Map<String, Object>> lawCandidates(TrialCase c) {
-		List<String> p = recordService.statementLines(c.getCaseId(), "P"), d = recordService.statementLines(c.getCaseId(), "D");
+	private List<Map<String, Object>> lawCandidates(TrialCase c, List<String> p, List<String> d) {
 		List<String> queries = new ArrayList<>();
 		queries.add(c.getTitle() + " " + (c.getSummary() == null ? "" : c.getSummary()));
 		queries.add(plainText(p) + " " + plainText(d));

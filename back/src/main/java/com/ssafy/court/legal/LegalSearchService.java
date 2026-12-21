@@ -147,7 +147,13 @@ public class LegalSearchService {
 	/** strict=true 면 군말을 뺀 키워드와 의미 검색 양쪽에 걸린 것만 (상담 패널용, 위 클래스 설명) */
 	public Result search(String query, int k, Mode mode, boolean strict) {
 		Index idx = index;
-		if (query == null || query.isBlank() || idx.docs().isEmpty()) return new Result(mode.name(), List.of());
+		if (query == null || query.isBlank()) return new Result(mode.name(), List.of());
+		if (idx.docs().isEmpty()) {
+			if (mode != Mode.DENSE && GiftEvidence.matches(query)) {
+				return new Result("CURATED", GiftEvidence.articles().stream().limit(k).map(d -> new Hit(d, 1, null, null)).toList());
+			}
+			return new Result(mode.name(), List.of());
+		}
 
 		Map<Long, Double> sparseScores = new HashMap<>();
 		List<Long> sparseRank = new ArrayList<>();
@@ -216,7 +222,7 @@ public class LegalSearchService {
 		m.put("query", query);
 		m.put("laws", r.hits().stream().map(h -> view(h, 400)).toList());
 		m.put("note", r.hits().isEmpty() ? "관련 조문을 찾지 못했습니다. 법령을 인용하지 마세요."
-				: "국가법령정보센터 현행 조문입니다. 이 사건에 실제로 들어맞는 조문만 '법령명 제N조' 형태로 인용하세요. 생활 분쟁이므로 법적 판단이 아니라 '취지' 참고입니다.");
+				: "국가법령정보센터 조문 또는 요지입니다. 이 사건에 실제로 들어맞는 조문만 '법령명 제N조' 형태로 인용하세요. 생활 분쟁이므로 법적 판단이 아니라 '취지' 참고입니다.");
 		return m;
 	}
 
@@ -268,6 +274,7 @@ public class LegalSearchService {
 	public Set<String> lawNames() {
 		Set<String> names = new TreeSet<>();
 		index.docs().values().forEach(d -> names.add(d.getLawName()));
+		names.add("민법");
 		return names;
 	}
 

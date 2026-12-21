@@ -22,6 +22,7 @@ import com.ssafy.court.common.TextSafety;
 import com.ssafy.court.domain.Argument;
 import com.ssafy.court.domain.StatementItem;
 import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.legal.GiftEvidence;
 import com.ssafy.court.legal.LegalCitations;
 import com.ssafy.court.legal.LegalSearchService;
 import com.ssafy.court.service.TrialRecordService;
@@ -68,7 +69,7 @@ public class LawyerAgent {
 					+ "다음 문단은 상대 진술서의 빈틈(밝히지 않은 것, 스스로 인정한 것)을 짚습니다. 1라운드에 쓴 우리 주장은 다시 설명하지 않습니다.",
 			3, "최종변론 - 1 · 2라운드에서 아직 꺼내지 않은 각도 하나(상대가 끝내 답하지 못한 질문, 두 사람 행동의 결정적 차이)로 시작해 승부를 가를 쟁점 하나만 짚고, "
 					+ "원하는 판결을 구체적으로(무엇을 언제까지 어떻게) 요청합니다. 앞 라운드 요약이 아닙니다.");
-	private static final Pattern CASE_NO = Pattern.compile("\\d{4}가소\\d+");
+	private static final Pattern CASE_NO = Pattern.compile("(?<!\\d)\\d{4}\\s*(?:가소|가단|가합|나|다|도|므|마|두|헌바|헌마)\\s*\\d+");
 	private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?。])\\s+|\\n+");
 	/** 앞 라운드 문장과 글자 짝(2글자)이 이만큼 겹치면 같은 말을 되풀이한 것으로 봅니다 (실제 변론으로 맞춘 값). */
 	static final double REPEAT_SIMILARITY = 0.6;
@@ -137,7 +138,7 @@ public class LawyerAgent {
 				String answer = ai.call("LAWYER", c.getCaseId(), client -> client.prompt().system(system).user(user)
 						.toolCallbacks(ToolCallbacks.from(lawyerTools)).toolContext(context)
 						.options(options()).call().content());
-				Draft draft = verify(parse(answer), laws, evidence);
+				Draft draft = opening(parse(answer), round, evidence, laws);
 				if (TextSafety.isToxic(draft.content() + draft.summary())) {
 					log.warn("[변론] 유해 표현 감지 - 재생성 ({}번째)", attempt + 1);
 					feedback = null;
@@ -168,7 +169,32 @@ public class LawyerAgent {
 				break;
 			}
 		}
-		return rough != null ? rough : fallback(c, side, round, instruction, publicDefender);
+		if (rough != null) return rough;
+		Draft draft = fallback(c, side, round, instruction, publicDefender);
+		return opening(draft, round, evidence, laws);
+	}
+
+	/** 모델이 인용을 생략하거나 응답하지 않아도 모두진술과 법정 말풍선에서 근거를 확인할 수 있게 합니다. */
+	private Draft opening(Draft input, int round, EvidenceDesk.Evidence evidence, Map<String, Map<String, Object>> laws) {
+		Draft draft = verify(input, laws, evidence);
+		if (round != 1 || !evidence.precedents().contains(GiftEvidence.RULING)) return draft;
+		String content = draft.content(), speech = draft.summary();
+		String law = "민법 제211조에 따르면 소유자는 법률의 범위에서 선물을 처분할 수 있습니다.";
+		String precedent = "대법원 " + GiftEvidence.NUMBER + "은 상속세 사건에서 별도 의무를 주장하는 쪽이 합의를 증명해야 한다고 봤습니다.";
+		if (!content.contains("민법 제")) content += "\n\n" + law;
+		if (!content.contains(GiftEvidence.NUMBER)) content += "\n" + precedent + " 선물을 보관하기로 한 합의와 판매 전에 상의하는 배려는 구별해 주십시오.";
+		List<String> lines = new ArrayList<>(speech.lines().toList());
+		if (!speech.contains("민법 제")) lines.add(law);
+		if (!speech.contains(GiftEvidence.NUMBER)) {
+			lines.add(precedent);
+			lines.add("보관 약속이 있었는지와 서로 충분히 배려했는지를 나눠 봐 주십시오.");
+		}
+		while (String.join("\n", lines).length() > 390) {
+			String removable = lines.stream().filter(s -> !s.contains("민법 제") && !s.contains(GiftEvidence.NUMBER)).findFirst().orElse(null);
+			if (removable == null) break;
+			lines.remove(removable);
+		}
+		return verify(new Draft(content, cut(String.join("\n", lines), 390), draft.aiUsed()), laws, evidence);
 	}
 
 	/** 이번 라운드에 필요한 자료를 누구의 글인지 표시해 한 번에 건넵니다. 같은 라운드 상대 변론은 주지 않습니다 (양측이 동시에 씀). */
@@ -188,9 +214,9 @@ public class LawyerAgent {
 		if (!told.isEmpty()) sb.append("\n\n[의뢰인이 재판 중에 알려 준 것]\n").append(String.join("\n", told));
 		sb.append("\n\n[법령]\n").append(evidence.laws().isEmpty() ? "없음 - 이 다툼에 들어맞는 조문을 찾지 못했습니다. 법령 없이 상식과 관례로 설득합니다."
 				: String.join("\n", evidence.laws().stream().map(l -> "- " + l.get("ref") + " (" + l.get("title") + ")"
-						+ (l.get("chapter") == null ? "" : " [chapter: " + l.get("chapter") + "]") + "\n  쉬운 말: " + l.get("plain") + "\n  원문: " + l.get("content")).toList()));
+						+ (l.get("chapter") == null ? "" : " [chapter: " + l.get("chapter") + "]") + "\n  쉬운 말: " + l.get("plain") + "\n  자료: " + l.get("content")).toList()));
 		sb.append("\n\n[판례]\n").append(evidence.precedents().isEmpty() ? "없음 - 판례나 \"비슷한 사건의 관례\"를 언급하지 않습니다."
-				: String.join("\n", evidence.precedents().stream().map(p -> "- " + p.get("caseNo") + " 「" + p.get("title") + "」 " + p.get("plain")).toList()));
+				: String.join("\n", evidence.precedents().stream().map(p -> (GiftEvidence.RULING.equals(p) ? "- [대법원 유사 판례] " : "- [탕탕 모의재판] ") + p.get("caseNo") + " 「" + p.get("title") + "」 " + p.get("plain")).toList()));
 		for (Argument a : recordService.arguments(c.getCaseId())) {
 			if (a.getRound() >= round) continue;
 			if (a.getSide().equals(side)) sb.append("\n\n[당신(").append(me).append(" 측)이 ").append(a.getRound()).append("라운드에 한 변론 - 같은 말을 되풀이하지 마세요]\n");
@@ -355,7 +381,9 @@ public class LawyerAgent {
 			grounds.add(ground("LAW", law.get("ref"), law.get("title"), law.get("plain"), law.get("content"), law.get("url"), null));
 		}
 		cases.forEach((no, p) -> {
-			if (all.contains(no)) grounds.add(ground("CASE", no, p.get("title"), p.get("plain"), p.get("orderText"), null, p.get("caseId")));
+			if (!all.contains(no)) return;
+			if (GiftEvidence.RULING.equals(p)) grounds.add(ground("COURT", no, p.get("title"), p.get("plain"), null, p.get("url"), null));
+			else grounds.add(ground("CASE", no, p.get("title"), p.get("plain"), p.get("orderText"), null, p.get("caseId")));
 		});
 		return new Draft(content, summary, d.aiUsed(), grounds);
 	}
@@ -363,7 +391,10 @@ public class LawyerAgent {
 	private static String unknownCases(String text, Set<String> allowed) {
 		Matcher m = CASE_NO.matcher(text);
 		StringBuilder sb = new StringBuilder();
-		while (m.find()) m.appendReplacement(sb, allowed.contains(m.group()) ? m.group() : "비슷한 사건");
+		while (m.find()) {
+			String no = m.group().replaceAll("\\s+", "");
+			m.appendReplacement(sb, allowed.contains(no) ? no : "비슷한 사건");
+		}
 		return m.appendTail(sb).toString();
 	}
 
