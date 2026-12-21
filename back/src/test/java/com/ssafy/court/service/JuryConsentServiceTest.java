@@ -119,6 +119,41 @@ class JuryConsentServiceTest {
 		assertEquals(false, JuryConsentService.view(trial, "P", List.of(p, d)).get("opponentAgreed"));
 	}
 
+	@Test
+	void creatorClosesVotingWithoutRevokingPublication() {
+		trial.setType("PUBLIC");
+		trial.setStatus("DELIBERATING");
+		trial.setVoteDeadline(LocalDateTime.now().plusHours(24));
+		assertEquals(403, assertThrows(ApiException.class, () -> service.closeVote(1L, new AuthMember(2, "피고", "USER"), false)).getStatus());
+		assertEquals(403, assertThrows(ApiException.class, () -> service.closeVote(1L, OUTSIDER, false)).getStatus());
+		LocalDateTime soon = service.closeVote(1L, PLAINTIFF, true);
+		assertTrue(soon.isAfter(LocalDateTime.now().plusSeconds(55)) && !soon.isAfter(LocalDateTime.now().plusMinutes(1)));
+		trial.setVoteDeadline(soon);
+		assertEquals(soon, service.closeVote(1L, PLAINTIFF, true));
+		verify(events).publishEvent(new JuryConsentService.VoteClosing(1L, soon, true));
+		verifyNoMoreInteractions(events);
+		LocalDateTime end = service.closeVote(1L, PLAINTIFF, false);
+		assertFalse(end.isAfter(LocalDateTime.now()));
+		verify(cases).updateVoteDeadline(1L, end);
+		verify(cases, never()).unpublish(1L);
+		trial.setVoteDeadline(end);
+		assertEquals(409, assertThrows(ApiException.class, () -> service.closeVote(1L, PLAINTIFF, false)).getStatus());
+		verify(events).publishEvent(new JuryConsentService.JudgeNow(1L));
+	}
+
+	@Test
+	void scheduledJudgmentOnlyRunsForTheSameExpiredVote() {
+		trial.setStatus("DELIBERATING");
+		LocalDateTime end = LocalDateTime.now().minusSeconds(1);
+		var event = new JuryConsentService.VoteClosing(1L, end, true);
+		trial.setVoteDeadline(end.plusDays(1));
+		service.judgeIfDue(event);
+		verifyNoInteractions(events);
+		trial.setVoteDeadline(end);
+		service.judgeIfDue(event);
+		verify(events).publishEvent(new JuryConsentService.JudgeNow(1L));
+	}
+
 	private LocalDateTime deadline() {
 		ArgumentCaptor<LocalDateTime> at = ArgumentCaptor.forClass(LocalDateTime.class);
 		verify(cases).startDeliberation(eq(1L), at.capture());

@@ -215,6 +215,11 @@ public class CaseController {
 		return juryConsent.change(id, me, req.open());
 	}
 
+	@PostMapping("/api/cases/{id}/votes/close")
+	public Map<String, Object> closeVote(@PathVariable long id, @Login AuthMember me, @RequestParam(defaultValue = "false") boolean lastMinute) {
+		return Map.of("voteDeadline", juryConsent.closeVote(id, me, lastMinute));
+	}
+
 	@PostMapping("/api/cases/{id}/votes")
 	@ResponseStatus(HttpStatus.CREATED)
 	public JuryVote vote(@PathVariable long id, @Login AuthMember me, @Valid @RequestBody VoteRequest req) {

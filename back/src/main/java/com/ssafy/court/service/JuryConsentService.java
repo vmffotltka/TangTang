@@ -4,11 +4,14 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.ssafy.court.auth.AuthMember;
 import com.ssafy.court.common.ApiException;
@@ -30,6 +33,9 @@ public class JuryConsentService {
 
 	/** 배심원을 기다리지 않고 바로 판결할 사건 - 커밋된 뒤 VerdictService 가 받습니다. */
 	public record JudgeNow(long caseId) {
+	}
+
+	public record VoteClosing(long caseId, LocalDateTime deadline, boolean lastMinute) {
 	}
 
 	private static final List<String> BEFORE_JURY = List.of("FILED", "CONSULTING", "ARGUING");
@@ -74,6 +80,35 @@ public class JuryConsentService {
 			statementDao.updateOpenToJury(caseId, side, open);
 		}
 		return view(caseDao.findById(caseId), side, statementDao.findByCase(caseId));
+	}
+
+	/** 재판 공개 여부는 그대로 두고 마감 시각만 앞당깁니다. */
+	@Transactional
+	public LocalDateTime closeVote(long caseId, AuthMember me, boolean lastMinute) {
+		TrialCase c = caseDao.lockById(caseId);
+		if (c == null) throw ApiException.notFound("사건");
+		if (!"P".equals(c.sideOf(me.memberId()))) throw ApiException.forbidden("재판을 연 원고만 투표를 마감할 수 있습니다.");
+		LocalDateTime now = LocalDateTime.now();
+		if (!c.isPublicCase() || !"DELIBERATING".equals(c.getStatus()) || c.getVoteDeadline() == null || !c.getVoteDeadline().isAfter(now))
+			throw ApiException.conflict("진행 중인 배심원 투표가 없습니다.");
+		LocalDateTime deadline = (lastMinute ? now.plusMinutes(1) : now).withNano(0);
+		if (!deadline.isBefore(c.getVoteDeadline())) return c.getVoteDeadline();
+		caseDao.updateVoteDeadline(caseId, deadline);
+		events.publishEvent(new VoteClosing(caseId, deadline, lastMinute));
+		if (!lastMinute) events.publishEvent(new JudgeNow(caseId));
+		return deadline;
+	}
+
+	/** 마감 예약은 커밋 후 실행합니다. 서버가 재시작되면 정기 판결 작업이 이어받습니다. */
+	@TransactionalEventListener
+	public void scheduleJudgment(VoteClosing event) {
+		if (event.lastMinute()) CompletableFuture.delayedExecutor(1, TimeUnit.MINUTES).execute(() -> judgeIfDue(event));
+	}
+
+	void judgeIfDue(VoteClosing event) {
+		TrialCase c = caseDao.findById(event.caseId());
+		if (c != null && "DELIBERATING".equals(c.getStatus()) && event.deadline().equals(c.getVoteDeadline())
+				&& !event.deadline().isAfter(LocalDateTime.now())) events.publishEvent(new JudgeNow(event.caseId()));
 	}
 
 	private boolean agreed(long caseId, String side) {

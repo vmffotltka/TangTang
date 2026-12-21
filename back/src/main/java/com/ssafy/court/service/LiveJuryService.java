@@ -90,8 +90,10 @@ public class LiveJuryService {
 		if (c == null || !c.isPublicCase() || c.isBlinded()) throw ApiException.badRequest("공개된 사건만 띄울 수 있습니다.");
 		if (!"DELIBERATING".equals(c.getStatus())) throw ApiException.conflict("배심원 심리 중인 사건만 띄울 수 있습니다.");
 		if (liveDao.roundCount(s.getSessionId(), caseId) > 0) throw ApiException.conflict("이 세션에서 이미 띄운 사건입니다.");
-		LocalDateTime until = LocalDateTime.now().plusMinutes(voteMinutes);
-		if (c.getVoteDeadline() == null || c.getVoteDeadline().isBefore(until)) caseDao.updateVoteDeadline(caseId, until);
+		LocalDateTime now = LocalDateTime.now();
+		if (c.getVoteDeadline() != null && !c.getVoteDeadline().isAfter(now)) throw ApiException.conflict("이미 투표가 마감된 사건입니다.");
+		LocalDateTime until = now.plusMinutes(voteMinutes);
+		if (c.getVoteDeadline() == null || (c.getVoteDeadline().isAfter(now.plusMinutes(1)) && c.getVoteDeadline().isBefore(until))) caseDao.updateVoteDeadline(caseId, until);
 		liveDao.open(s.getSessionId(), caseId);
 		liveDao.insertRound(s.getSessionId(), caseId);
 		failures.remove(code);
@@ -221,6 +223,7 @@ public class LiveJuryService {
 			cm.put("title", c.getTitle());
 			cm.put("category", c.getCategory());
 			cm.put("summary", c.getSummary());
+			cm.put("voteDeadline", c.getVoteDeadline());
 			m.put("case", cm);
 			m.put("votes", liveDao.liveVotes(sid, c.getCaseId()));
 			m.put("opinions", liveDao.recentOpinions(sid, c.getCaseId(), 6));

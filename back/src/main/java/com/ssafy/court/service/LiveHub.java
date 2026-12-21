@@ -90,8 +90,17 @@ public class LiveHub {
 	/** 표가 저장(커밋)된 뒤 - 그 사건을 띄운 세션만 표시 */
 	@TransactionalEventListener(fallbackExecution = true)
 	public void onVote(VoteService.VoteCast event) {
+		touchCase(event.caseId());
+	}
+
+	@TransactionalEventListener
+	public void onDeadline(JuryConsentService.VoteClosing event) {
+		touchCase(event.caseId());
+	}
+
+	private void touchCase(long id) {
 		caseOf.forEach((code, caseId) -> {
-			if (caseId == event.caseId()) dirty.add(code);
+			if (caseId == id) dirty.add(code);
 		});
 	}
 
