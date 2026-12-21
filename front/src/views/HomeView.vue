@@ -49,18 +49,18 @@ onMounted(() => {
 const steps = [
   {
     role: "P",
-    title: "사연을 적고",
-    description: "상대에게 초대 링크를 보내요",
+    title: "할 말은 많은데",
+    description: "사연을 적고 상대를 법정에 불러요",
   },
   {
     role: "D",
-    title: "변호사와 준비하면",
-    description: "AI 변호사가 내 편에서 정리해요",
+    title: "내 편이 대신 따지고",
+    description: "변호사가 내 얘기를 듣고 대신 싸워 줘요",
   },
   {
     role: "J",
     title: "탕탕, 판결!",
-    description: "변론을 보고 결과를 확인해요",
+    description: "누가 더 잘못했는지 딱 정리해 드려요",
   },
 ];
 </script>
@@ -70,16 +70,17 @@ const steps = [
       <div class="backdrop" aria-hidden="true" />
       <div class="container hero-copy">
         <h1 id="hero-title" class="enter">
-          억울한 일, <em>탕탕</em> 가려드려요
+          <span class="kicker">미안하다고 하려 했는데…</span>
+          근데 <em>걔가 먼저</em> 잘못했잖아!
         </h1>
         <p class="enter" style="--i: 1">
-          AI 변호사가 대신 싸우고, AI 판사가 판결합니다.
+          누가 더 잘못했는지, 법정에서 탕탕 가려 드릴게요.
         </p>
         <div class="hero-actions enter" style="--i: 2">
           <AppButton to="/cases/new" variant="gold" size="lg" trailing="arrow"
             >재판 열기</AppButton
           ><AppButton to="/consultations/new" variant="on-dark" size="lg"
-            >AI 변호사 상담</AppButton
+            >일단 하소연부터</AppButton
           >
         </div>
       </div>
@@ -113,7 +114,7 @@ const steps = [
         :loading="loading"
         :error="error"
         :empty="!cases.length"
-        title="아직 공개된 재판이 없습니다"
+        title="아직 법정이 조용해요"
         retry
         @retry="load"
         ><div class="grid grid-3">
@@ -176,6 +177,14 @@ const steps = [
   font-weight: 900;
   letter-spacing: -0.055em;
   line-height: 1.2;
+}
+.hero-copy .kicker {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.42em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #dbe7e0;
 }
 .hero-copy em {
   font-style: normal;
