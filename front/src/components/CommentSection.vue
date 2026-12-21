@@ -59,7 +59,7 @@ watch(messages, async (rows, previous) => {
   if (anchor?.parentElement === el) el.scrollTop += anchor.offsetTop - offset;
   if (rows.length > previous.length) unread.value = true;
 });
-const POLL_INTERVAL = 5000;
+const POLL_INTERVAL = 3000;
 let timer,
   fetching = false,
   request = 0,

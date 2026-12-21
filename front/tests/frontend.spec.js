@@ -337,7 +337,7 @@ test("jury polling keeps both drafts and the final countdown", async ({
     createdAt: new Date().toISOString(),
   });
   const latest = page.getByRole("button", { name: /새 글 보기/ });
-  await expect(latest).toBeVisible({ timeout: 8000 });
+  await expect(latest).toBeVisible({ timeout: 4500 });
   expect(Math.abs((await position()) - offset)).toBeLessThanOrEqual(1);
   await latest.click();
   expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
