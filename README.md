@@ -31,7 +31,7 @@
 | 비용 · 안정성 | 기본 모델을 `gpt-4o-mini` 로(모델은 설정으로 바꿈), 동시에 여러 재판이 열려도 밀리지 않게, AI 변호사가 상대 편을 들던 문제 수정 |
 | 보안 | 공개된 닉네임만으로 비밀번호를 바꿀 수 있던 문제 수정 |
 
-검증: 백엔드 **131개**, 브라우저 **27개**(실제 백엔드 연결 시나리오 5개 별도) 통과. 아래 화면 22장은 이 버전을 다시 실행해 촬영했습니다. DB 를 새로 만들 때는 [실행 방법 1](#1-db)의 마이그레이션 `20261215_jury_consent.sql` · `20261215_debate_evidence.sql` · `20261218_live_jury.sql` 을 적용하세요.
+검증: 백엔드 **129개**, 브라우저 **27개**(실제 백엔드 연결 시나리오 5개 별도) 통과. 아래 화면 22장은 이 버전을 다시 실행해 촬영했습니다. DB 를 새로 만들 때는 [실행 방법 1](#1-db)의 마이그레이션 `20261215_jury_consent.sql` · `20261215_debate_evidence.sql` · `20261218_live_jury.sql` 을 적용하세요.
 
 <details>
 <summary>이전 변경 · 2026-12-11 (프런트 개편 통합)</summary>
@@ -89,7 +89,7 @@
 |---|---|---|:---:|
 | 설계 문서 | 요구사항 정의서 | [planning/docs/요구사항-명세서.md](planning/docs/요구사항-명세서.md) (명세서 번호 대응표 6장) | ✅ |
 | 〃 | Use-Case Diagram | [planning/docs/images/usecase.png](planning/docs/images/usecase.png) | ✅ |
-| 〃 | ER Diagram | [docs/ERD.md](docs/ERD.md) · [erd.png](docs/images/erd.png) - 기존 설계·정규화 설명. 통합 스키마는 25개 테이블 | ✅ |
+| 〃 | ER Diagram | [docs/ERD.md](docs/ERD.md) · [erd.png](docs/images/erd.png) - 기존 설계·정규화 설명. 통합 스키마는 28개 테이블 | ✅ |
 | 〃 | WBS | [planning/docs/WBS.md](planning/docs/WBS.md) | ✅ |
 | 〃 | Gantt Chart | [planning/docs/images/gantt.png](planning/docs/images/gantt.png) | ✅ |
 | 〃 | 화면 설계서 | [planning/docs/화면설계서.pdf](planning/docs/화면설계서.pdf) (화면 15개) · 구현 화면 [docs/SCENARIOS.md](docs/SCENARIOS.md) (44장) | ✅ |
@@ -162,7 +162,7 @@
 | Vue.js SPA, REST API 호출 | Vue 3 + Axios, 재판·상담·관리 화면 | [front/src/](front/src) | ✅ |
 | Vue Router 로 화면 전환 · 접근 흐름 | `meta.auth` / `meta.admin` / `meta.guest` 라우터 가드 | [router/index.js](front/src/router/index.js) | ✅ |
 | Pinia 전역 상태 | 로그인 상태 · 사용자 정보(`auth` 스토어), 도메인 데이터(`cases` 스토어 - 사건 목록 · 상세 캐시, 접수 · 수정 · 취하 후 목록과 법정 화면에 즉시 반영, 로그아웃 시 초기화) | [stores/auth.js](front/src/stores/auth.js) · [stores/cases.js](front/src/stores/cases.js) | ✅ |
-| MySQL, ERD · 정규화 기반 테이블 | MySQL 8, 25개 테이블, PK · FK · INDEX · UNIQUE | [schema.sql](back/db/schema.sql) · [ERD](docs/ERD.md) | ✅ |
+| MySQL, ERD · 정규화 기반 테이블 | MySQL 8, 28개 테이블, PK · FK · INDEX · UNIQUE | [schema.sql](back/db/schema.sql) · [ERD](docs/ERD.md) | ✅ |
 | 사용 데이터 | 공공 · 외부 데이터(RSS · KOSIS · 국가법령정보 현행 조문), 합성 데이터(data.sql 생성기), 회원 · 기능별 관리 데이터 | [docs/batch/](docs/batch/RUN_LOG.md) | ✅ |
 | Git 형상 관리 · 역할 분담 | 팀장 유현서 · 팀원 김보빈, WBS 로 역할 분담 | [WBS](planning/docs/WBS.md) | ✅ |
 
@@ -308,7 +308,7 @@
 ```
 .
 ├─ back/                         Spring Boot (포트 8080)
-│  ├─ db/schema.sql              DDL - 25개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
+│  ├─ db/schema.sql              DDL - 28개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
 │  ├─ db/data.sql                시연 데이터 (회원 41, 사건 22, 투표 335) - db/tools/generate-data.js 로 생성
 │  └─ src/main/java/com/ssafy/court
 │     ├─ batch/                  ★ Spring Batch
@@ -427,12 +427,12 @@ curl -X POST "localhost:8080/api/admin/batch/legalCorpusJob/run" -H "Authorizati
 
 ```bash
 # 저장소 루트에서
-bash back/mvnw -f back/pom.xml test                # 백엔드 87개
+bash back/mvnw -f back/pom.xml test                # 백엔드 129개
 npm --prefix front run build
 npm --prefix front run format:check
 cd front
-npm run test:e2e                                 # 브라우저 계약 테스트 19개
-LIVE_API=1 PREVIEW_URL=http://127.0.0.1:5175 npm run test:e2e  # 실제 API 5개 포함 총 24개
+npm run test:e2e                                 # 브라우저 계약 테스트 27개 (실제 API 5개는 건너뜀)
+LIVE_API=1 PREVIEW_URL=http://127.0.0.1:5175 npm run test:e2e  # 실제 API 5개 포함 총 32개
 ```
 
 실제 API 테스트는 새 가상 사건을 생성하므로 별도 DB·API에서 실행합니다. 프런트가 5175에서 실행되면 백엔드 `CORS_ORIGINS`에도 `http://127.0.0.1:5175`를 넣어야 합니다. 캡처 재현 방법은 [통합 기록](docs/upgrade/master-integration.md#화면-캡처)에 있습니다.
