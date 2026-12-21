@@ -63,11 +63,27 @@ backend_verify:
     - cd back
     - printf '\ncourt.revision=%s\n' "$CI_COMMIT_SHA" >> src/main/resources/application.properties
     - mvn -B -ntp -Dmaven.repo.local="$CI_PROJECT_DIR/.m2" verify
+    - |
+      # GitLab 아티팩트 한도를 넘는 JAR은 분할 게시하고 배포 정보만 다음 작업으로 넘깁니다.
+      if [ "$CI_COMMIT_BRANCH" = master ] && [ "$CI_COMMIT_REF_PROTECTED" = true ]; then
+        set -eu
+        : "${COURT_RELEASE_KEY:?Missing release key}"
+        version="1.0.$CI_JOB_ID"
+        registry="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/tangtang/$version"
+        digest=$(openssl dgst -sha256 -hmac "$COURT_RELEASE_KEY" -r target/court.jar | cut -d' ' -f1)
+        test "${#digest}" -eq 64
+        split -b 8M -d target/court.jar target/part-
+        set -- target/part-*
+        for part in "$@"; do
+          curl -fsS --max-time 180 --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$part" "$registry/${part##*/}" --output /dev/null
+        done
+        printf '%s %s %s\n' "$version" "$digest" "$#" > target/release.txt
+      fi
   artifacts:
     when: on_success
     expire_in: 1 day
     paths:
-      - back/target/court.jar
+      - back/target/release.txt
     reports:
       junit: back/target/surefire-reports/TEST-*.xml
 
@@ -122,17 +138,7 @@ backend_deploy:
       set -eu
       : "${COURT_RELEASE_KEY:?Missing release key}" "${RENDER_DEPLOY_HOOK:?Missing Render hook}" "${RENDER_API_URL:?Missing API URL}"
       registry="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/tangtang"
-      jar=back/target/court.jar
-      # 검증한 JAR을 먼저 올리고 서명한 배포 정보를 마지막에 갱신합니다.
-      publish() {
-        curl -fsS --max-time 180 --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$1" "$registry/$2" --output /dev/null
-      }
-      version="1.0.$CI_JOB_ID"
-      digest=$(openssl dgst -sha256 -hmac "$COURT_RELEASE_KEY" -r "$jar" | cut -d' ' -f1)
-      test "${#digest}" -eq 64
-      printf '%s %s\n' "$version" "$digest" > release.txt
-      publish "$jar" "$version/court.jar"
-      publish release.txt 1.0.0/release.txt
+      curl -fsS --max-time 30 --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file back/target/release.txt "$registry/1.0.0/release.txt" --output /dev/null
       curl -fsS --max-time 30 -X POST "$RENDER_DEPLOY_HOOK" --output /dev/null
       for i in $(seq 1 60); do
         if [ "$(curl -fsS --max-time 5 "$RENDER_API_URL/api/health" || true)" = "$CI_COMMIT_SHA" ]; then
