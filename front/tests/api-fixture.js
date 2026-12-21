@@ -444,6 +444,7 @@ export async function installApi(page, overrides = {}) {
                   side: "P",
                   statement: { items: state.items, confirmed: state.confirmed },
                   otherConfirmed: true,
+                  opponentAgreed: state.jury.opponentAgreed,
                 }
               : { items: state.items, confirmed: state.confirmed },
           );

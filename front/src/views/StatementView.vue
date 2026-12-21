@@ -81,6 +81,39 @@ async function save() {
     busy.value = false;
   }
 }
+const juryChoices = computed(() =>
+  data.value?.opponentAgreed
+    ? [
+        [
+          true,
+          "동의해요",
+          "변론이 끝나면 재판을 공개하고 배심원 투표를 받아요.",
+        ],
+        [false, "동의하지 않아요", "재판은 비공개로 유지하고 바로 판결해요."],
+      ]
+    : [
+        [
+          true,
+          "배심원도 부르기",
+          "상대도 동의하면 변론 뒤에 모두가 보고 투표해요.",
+        ],
+        [false, "우리끼리만", "AI 판사가 바로 판결해요."],
+      ],
+);
+async function reviewStatement() {
+  busy.value = true;
+  error.value = "";
+  try {
+    const latest = await http.get(`/cases/${id}/statement`);
+    data.value.opponentAgreed = latest.opponentAgreed;
+    openToJury.value = null;
+    confirmOpen.value = true;
+  } catch (e) {
+    error.value = e.message;
+  } finally {
+    busy.value = false;
+  }
+}
 async function confirmStatement() {
   if (busy.value) return;
   busy.value = true;
@@ -204,7 +237,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
                 size="lg"
                 :disabled="busy || !hasContent"
                 trailing="arrow"
-                @click="confirmOpen = true"
+                @click="reviewStatement"
                 >진술서 제출하기</AppButton
               ></template
             ><AppButton
@@ -218,7 +251,11 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
         </div>
         <AppDialog
           v-model="confirmOpen"
-          title="누가 판단하면 좋을까요?"
+          :title="
+            data.opponentAgreed
+              ? '상대가 배심원 투표를 선택했어요. 동의하시나요?'
+              : '누가 판단하면 좋을까요?'
+          "
           confirm-label="확인하고 제출"
           :busy="busy"
           :disabled="openToJury === null"
@@ -226,14 +263,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
           ><fieldset class="jury-choice">
             <legend class="sr-only">재판 공개 여부</legend>
             <label
-              v-for="[open, label, hint] in [
-                [
-                  true,
-                  '배심원도 부르기',
-                  '상대도 동의하면 변론 뒤에 모두가 보고 투표해요.',
-                ],
-                [false, '우리끼리만', 'AI 판사가 바로 판결해요.'],
-              ]"
+              v-for="[open, label, hint] in juryChoices"
               :key="label"
               :class="{ selected: openToJury === open }"
               ><input

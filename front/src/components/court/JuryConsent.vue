@@ -11,6 +11,7 @@ const props = defineProps({
   status: { type: String, required: true },
 });
 const emit = defineEmits(["changed"]);
+const declined = ref(false);
 const busy = ref(false),
   error = ref(""),
   asking = ref(false);
@@ -39,9 +40,14 @@ const message = computed(() => {
       title: "상대의 동의를 기다려요",
       text: "변론이 끝날 때까지 동의하지 않으면 우리끼리만 봐요.",
     };
+  if (declined.value)
+    return {
+      title: "배심원 투표에 동의하지 않았어요",
+      text: "변론이 끝날 때까지 바꿀 수 있어요.",
+    };
   return {
     title: opponentAgreed
-      ? "상대가 배심원을 부르고 싶어 해요"
+      ? "상대가 배심원 투표를 선택했어요. 동의하시나요?"
       : "배심원을 불러볼까요?",
     text: "둘 다 동의하면 다른 사람들이 보고 투표할 수 있어요.",
   };
@@ -52,6 +58,7 @@ async function change(open) {
   error.value = "";
   try {
     emit("changed", await http.put(`/cases/${props.id}/jury`, { open }));
+    declined.value = !open && props.jury.opponentAgreed;
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -83,7 +90,20 @@ async function change(open) {
         :loading="busy"
         @click="change(false)"
         >동의 취소</AppButton
-      ><AppButton v-else size="sm" :loading="busy" @click="change(true)"
+      >
+      <div v-else-if="jury.opponentAgreed && !declined" class="row">
+        <AppButton size="sm" :loading="busy" @click="change(true)"
+          >동의해요</AppButton
+        >
+        <AppButton
+          size="sm"
+          variant="secondary"
+          :disabled="busy"
+          @click="change(false)"
+          >동의하지 않아요</AppButton
+        >
+      </div>
+      <AppButton v-else size="sm" :loading="busy" @click="change(true)"
         >배심원 부르기</AppButton
       >
     </template>

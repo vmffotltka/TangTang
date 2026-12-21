@@ -244,6 +244,7 @@ test("statement confirm is reviewable, saves edits and enters courtroom", async 
 }) => {
   await authenticate(page);
   const state = await installApi(page);
+  state.jury.opponentAgreed = false;
   await page.goto("/cases/201/statement");
   await page
     .getByRole("textbox", { name: "사실 1" })
@@ -262,6 +263,26 @@ test("statement confirm is reviewable, saves edits and enters courtroom", async 
     openToJury: false,
   });
 });
+test("statement review checks the latest jury request without losing edits", async ({
+  page,
+}) => {
+  await authenticate(page);
+  const state = await installApi(page);
+  state.jury.opponentAgreed = false;
+  await page.goto("/cases/201/statement");
+  await page.getByRole("textbox", { name: "사실 1" }).fill("수정한 내용");
+  state.jury.opponentAgreed = true;
+  await page.getByRole("button", { name: "진술서 제출하기" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "상대가 배심원 투표를 선택했어요",
+  );
+  await expect(page.getByRole("radio", { name: "우리끼리만" })).toHaveCount(0);
+  await page.getByRole("radio", { name: "동의하지 않아요" }).check();
+  await page.getByRole("button", { name: "확인하고 제출" }).click();
+  await expect(page).toHaveURL("/cases/201");
+  expect(state.items[0].content).toBe("수정한 내용");
+  expect(state.jury.mine).toBe(false);
+});
 test("parties agree to open a trial and either one can take it back", async ({
   page,
 }) => {
@@ -272,8 +293,8 @@ test("parties agree to open a trial and either one can take it back", async ({
   await page.goto("/cases/201");
   await page.getByRole("button", { name: "배심원석", exact: true }).click();
   const consent = page.getByRole("region", { name: "공개 설정" });
-  await expect(consent).toContainText("상대가 배심원을 부르고 싶어 해요");
-  await consent.getByRole("button", { name: "배심원 부르기" }).click();
+  await expect(consent).toContainText("상대가 배심원 투표를 선택했어요");
+  await consent.getByRole("button", { name: "동의해요" }).click();
   await expect(consent).toContainText("변론이 끝나면 배심원이 와요");
   expect(state.jury.mine).toBe(true);
 
