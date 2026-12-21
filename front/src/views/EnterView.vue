@@ -11,22 +11,25 @@ const router = useRouter(),
   route = useRoute(),
   auth = useAuthStore();
 const entryNumber = ref(
-    String(route.query.number || "")
+    String(window.history.state?.entryNumber || route.query.number || "")
       .replace(/\D/g, "")
       .slice(0, 10),
   ),
   pin = ref(""),
   busy = ref(false),
   error = ref("");
+const number = computed(() => entryNumber.value.replace(/\s+/g, ""));
 const valid = computed(
-  () => /^[0-9]{10}$/.test(entryNumber.value) && /^[0-9]{4}$/.test(pin.value),
+  () =>
+    /^(?:[0-9]{10}|[0-9]{4}가소[0-9]{1,14})$/.test(number.value) &&
+    /^[0-9]{4}$/.test(pin.value),
 );
 async function enter() {
   if (!valid.value || busy.value) return;
   busy.value = true;
   error.value = "";
   try {
-    const result = await auth.enter(entryNumber.value, pin.value);
+    const result = await auth.enter(number.value, pin.value);
     pin.value = "";
     const redirect = String(route.query.redirect || "");
     // Resume only a path within the case just authenticated, never an external URL or another case.
@@ -50,7 +53,7 @@ async function enter() {
   <PageLayout>
     <AskScene
       title="어느 재판으로 들어갈까요?"
-      hint="입장번호와 비밀번호를 알려주세요."
+      hint="재판 번호 또는 개인 입장번호와 비밀번호 4자리를 입력하세요."
     >
       <div v-if="auth.entries.length" class="remembered">
         <button
@@ -64,7 +67,7 @@ async function enter() {
           "
         >
           <small
-            >최근 ·
+            >{{ entry.caseNo || "최근" }} ·
             {{
               entry.type === "CONSULT"
                 ? "상담"
@@ -77,20 +80,20 @@ async function enter() {
       </div>
       <form class="entry-form" @submit.prevent="enter">
         <label class="field"
-          ><span>입장번호</span
-          ><input
-            :value="entryNumber"
-            @input="
-              entryNumber = $event.target.value.replace(/\D/g, '').slice(0, 10)
-            "
+          ><span>재판 번호 또는 개인 입장번호</span>
+          <input
+            v-model="entryNumber"
+            aria-label="입장번호"
             class="input entry-number"
-            inputmode="numeric"
             autocomplete="username"
-            pattern="[0-9]{10}"
-            maxlength="10"
-            placeholder="입장번호 10자리"
+            maxlength="30"
+            placeholder="예) 2026가소23 또는 입장번호 10자리"
             required
         /></label>
+        <p class="muted small">
+          상담 기록을 열거나 두 사람의 비밀번호가 같을 때는 개인 입장번호
+          10자리를 사용하세요.
+        </p>
         <PinField v-model="pin" autocomplete="current-password" />
         <p v-if="error" role="alert" class="error">{{ error }}</p>
         <AppButton

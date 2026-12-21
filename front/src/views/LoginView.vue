@@ -33,8 +33,18 @@ async function submit() {
 <template>
   <AuthLayout
     title="다시 만나서 반가워요"
-    description="회원이라면 이메일로 들어오세요."
-    ><form @submit.prevent="submit">
+    description="비회원은 재판 번호와 비밀번호 4자리로 이어갈 수 있어요."
+  >
+    <AppButton
+      :to="{ name: 'enter', query: route.query }"
+      variant="secondary"
+      class="block"
+      size="lg"
+      trailing="arrow"
+      >재판 번호로 로그인</AppButton
+    >
+    <h2 class="email-title">이메일 로그인</h2>
+    <form @submit.prevent="submit">
       <label class="field"
         ><span>이메일</span
         ><input
@@ -75,3 +85,9 @@ async function submit() {
     </p></AuthLayout
   >
 </template>
+<style scoped>
+.email-title {
+  margin: 28px 0 16px;
+  font-size: 1rem;
+}
+</style>

@@ -18,7 +18,7 @@ public class CaseAccessController {
     public record CreateRequest(@NotBlank @Size(max=40) String title, @NotBlank String category,
             @NotBlank @Size(max=200) String summary, @Size(max=20) String relation, @NotNull @Pattern(regexp="[0-9]{4}", message="비밀번호는 숫자 4자리입니다.") String pin) {}
     public record JoinRequest(@NotNull @Pattern(regexp="[0-9]{4}", message="비밀번호는 숫자 4자리입니다.") String pin) {}
-    public record LoginRequest(@NotNull @Pattern(regexp="[0-9]{10}", message="입장번호 10자리를 입력하세요.") String entryNumber,
+    public record LoginRequest(@NotNull @Pattern(regexp="[0-9]{10}|[0-9]{4}가소[0-9]{1,14}", message="재판 번호 또는 개인 입장번호 10자리를 입력하세요.") String entryNumber,
             @NotNull @Pattern(regexp="[0-9]{4}", message="비밀번호는 숫자 4자리입니다.") String pin) {}
 
     @PostMapping("/cases") @ResponseStatus(HttpStatus.CREATED)

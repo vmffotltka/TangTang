@@ -46,7 +46,7 @@ export const useAuthStore = defineStore("auth", {
     },
     saveAccess(result) {
       this.save(result.accessToken, result.member);
-      this.access = result.access;
+      this.access = { ...result.access, caseNo: result.case.caseNo };
       localStorage.setItem("court.access", JSON.stringify(this.access));
       this.entries = [
         this.access,

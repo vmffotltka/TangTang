@@ -61,7 +61,8 @@ public class CaseAccessService {
     @Transactional(noRollbackFor = ApiException.class)
     public Map<String, Object> login(String number, String pin) {
         validatePin(pin);
-        if (number == null || !number.matches("[0-9]{10}")) throw ApiException.badRequest("입장번호 10자리를 입력하세요.");
+        if (number != null && number.matches("[0-9]{4}가소[0-9]{1,14}")) return loginByCaseNo(number, pin);
+        if (number == null || !number.matches("[0-9]{10}")) throw ApiException.badRequest("재판 번호 또는 개인 입장번호 10자리를 입력하세요.");
         CaseAccess access = accessDao.lock(number);
         if (access == null) {
             hasher.matches(number, pin, dummyHash);
@@ -71,12 +72,44 @@ public class CaseAccessService {
         if (access.getLockedUntil() != null && access.getLockedUntil().isAfter(now)) throw locked();
         if (access.getLockedUntil() != null) access.setFailedAttempts(0);
         if (!hasher.matches(number, pin, access.getPinHash())) {
-            access.setFailedAttempts(access.getFailedAttempts() + 1);
-            access.setLockedUntil(access.getFailedAttempts() >= 5 ? now.plusMinutes(5) : null);
-            accessDao.updateAttempts(access);
+            fail(access, now);
             if (access.getLockedUntil() != null) throw locked();
             throw invalid();
         }
+        return resume(access);
+    }
+
+    // 공개 사건번호는 양측이 공유합니다. 한 쪽만 일치할 때만 해당 당사자로 복귀합니다.
+    private Map<String, Object> loginByCaseNo(String number, String pin) {
+        var entries = accessDao.lockByCaseNo(number);
+        LocalDateTime now = LocalDateTime.now();
+        CaseAccess match = null;
+        int matches = 0;
+        for (CaseAccess entry : entries) {
+            if (entry.getLockedUntil() != null && entry.getLockedUntil().isAfter(now)) throw locked();
+        }
+        for (CaseAccess entry : entries) {
+            if (hasher.matches(entry.getEntryNumber(), pin, entry.getPinHash())) {
+                matches++;
+                match = entry;
+            }
+        }
+        for (int i = entries.size(); i < 2; i++) hasher.matches(number, pin, dummyHash);
+        if (matches == 1) return resume(match);
+        if (matches > 1) throw ApiException.conflict("양측 비밀번호가 같습니다. 본인의 개인 입장번호 10자리로 들어가세요.");
+        for (CaseAccess entry : entries) fail(entry, now);
+        if (entries.stream().anyMatch(a -> a.getLockedUntil() != null)) throw locked();
+        throw invalid();
+    }
+
+    private void fail(CaseAccess access, LocalDateTime now) {
+        int count = access.getLockedUntil() == null ? access.getFailedAttempts() + 1 : 1;
+        access.setFailedAttempts(count);
+        access.setLockedUntil(count >= 5 ? now.plusMinutes(5) : null);
+        accessDao.updateAttempts(access);
+    }
+
+    private Map<String, Object> resume(CaseAccess access) {
         Member member = memberDao.findById(access.getMemberId());
         TrialCase trial = caseDao.findById(access.getCaseId());
         if (member == null || !"ACTIVE".equals(member.getStatus()) || trial == null || !access.getSide().equals(trial.sideOf(member.getMemberId()))) throw invalid();
@@ -125,6 +158,6 @@ public class CaseAccessService {
     private void validatePin(String pin) {
         if (pin == null || !pin.matches("[0-9]{4}")) throw ApiException.badRequest("비밀번호는 숫자 4자리입니다.");
     }
-    private ApiException invalid() { return new ApiException(401, "입장번호 또는 비밀번호가 일치하지 않습니다."); }
+    private ApiException invalid() { return new ApiException(401, "번호 또는 비밀번호가 일치하지 않습니다."); }
     private ApiException locked() { return new ApiException(429, "비밀번호 입력 횟수를 초과했습니다. 5분 후 다시 시도하세요."); }
 }

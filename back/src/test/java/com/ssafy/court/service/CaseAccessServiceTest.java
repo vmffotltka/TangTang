@@ -7,6 +7,7 @@ import com.ssafy.court.domain.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -58,6 +59,26 @@ class CaseAccessServiceTest {
         members.findById(10).setStatus("WITHDRAWN");
         assertEquals(401, assertThrows(ApiException.class, () -> service.login("1234567890", "0042")).getStatus());
     }
+    @Test void caseNumberRestoresOnlyTheMatchingSide() {
+        CaseAccess other = new CaseAccess();
+        other.setEntryNumber("9876543210"); other.setSide("D"); other.setMemberId(11); other.setCaseId(100);
+        other.setPinHash(hasher.hash(other.getEntryNumber(), "0312"));
+        when(access.lockByCaseNo("2026가소100")).thenReturn(List.of(other, credential));
+        assertEquals(members.findById(10), service.login("2026가소100", "0042").get("member"));
+        assertEquals(0, other.getFailedAttempts());
+        other.setPinHash(hasher.hash(other.getEntryNumber(), "0042"));
+        assertEquals(409, assertThrows(ApiException.class, () -> service.login("2026가소100", "0042")).getStatus());
+        assertNotNull(service.login("1234567890", "0042").get("accessToken"));
+    }
+
+    @Test void caseNumberCannotBypassFailureLimit() {
+        when(access.lockByCaseNo("2026가소100")).thenReturn(List.of(credential));
+        credential.setFailedAttempts(4);
+        assertEquals(429, assertThrows(ApiException.class, () -> service.login("2026가소100", "1111")).getStatus());
+        assertEquals(429, assertThrows(ApiException.class, () -> service.login("2026가소100", "0042")).getStatus());
+        assertEquals(429, assertThrows(ApiException.class, () -> service.login("1234567890", "0042")).getStatus());
+    }
+
     @Test void malformedPinNeverTouchesDatabase() {
         assertEquals(400, assertThrows(ApiException.class, () -> service.login("1234567890", "42")).getStatus());
         verify(access, never()).lock(anyString());

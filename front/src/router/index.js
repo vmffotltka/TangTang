@@ -223,7 +223,7 @@ router.beforeEach((to) => {
     };
   if (to.name === "me" && auth.isGuest) return { name: "my-cases" };
   if (to.meta.admin && !auth.isAdmin) return { name: "home" };
-  if (to.meta.guest && auth.loggedIn) return { name: "home" };
+  if (to.meta.guest && auth.loggedIn && !auth.isGuest) return { name: "home" };
 });
 
 export default router;

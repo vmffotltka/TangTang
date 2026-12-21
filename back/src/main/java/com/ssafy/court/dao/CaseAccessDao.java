@@ -1,5 +1,6 @@
 package com.ssafy.court.dao;
 
+import java.util.List;
 import com.ssafy.court.domain.CaseAccess;
 import org.apache.ibatis.annotations.*;
 
@@ -16,6 +17,12 @@ public interface CaseAccessDao {
 
     @Select("SELECT * FROM case_access WHERE entry_number = #{entryNumber} FOR UPDATE")
     CaseAccess lock(String entryNumber);
+
+    @Select("""
+        SELECT a.* FROM case_access a JOIN trial_case c ON c.case_id = a.case_id
+        WHERE c.case_no = #{caseNo} AND c.deleted_at IS NULL ORDER BY a.entry_number FOR UPDATE
+        """)
+    List<CaseAccess> lockByCaseNo(String caseNo);
 
     @Select("SELECT * FROM case_access WHERE member_id = #{memberId}")
     CaseAccess findByMember(long memberId);

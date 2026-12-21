@@ -47,8 +47,12 @@ async function copy() {
         }}
       </p>
       <strong>{{ number }}</strong>
+      <p v-if="!isConsultation && access.caseNo" class="small">
+        재판 번호 {{ access.caseNo }}
+      </p>
       <p class="muted small">
-        비밀번호와 함께 쓰면 다시 들어올 수 있어요. 나만 알고 있어야 해요.
+        로그인 화면에서 이 입장번호와 비밀번호 4자리로 다시 들어올 수 있어요.
+        개인 입장번호는 공유하지 마세요.
       </p>
       <p v-if="message" class="small" role="status">{{ message }}</p>
     </div>

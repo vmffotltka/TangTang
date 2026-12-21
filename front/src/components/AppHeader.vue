@@ -19,9 +19,10 @@ const dark = computed(
 const links = computed(() => [
   { to: "/cases", label: "재판 구경" },
   { to: "/consultations/new", label: "AI 상담" },
-  auth.loggedIn
-    ? { to: "/my-cases", label: "내 기록" }
-    : { to: "/enter", label: "이어가기" },
+  {
+    to: "/my-cases",
+    label: auth.loggedIn && !auth.isGuest ? "내 기록" : "내 재판",
+  },
 ]);
 const extras = [
   { to: "/precedents", label: "판결 기록" },
@@ -84,7 +85,7 @@ async function logout() {
           }}</RouterLink>
         </nav>
         <RouterLink
-          v-if="!auth.loggedIn && route.name !== 'login'"
+          v-if="(!auth.loggedIn || auth.isGuest) && route.name !== 'login'"
           to="/login"
           class="account-link"
           >로그인</RouterLink
@@ -147,7 +148,8 @@ async function logout() {
           <RouterLink v-if="auth.loggedIn && !auth.isGuest" to="/me"
             >내 정보</RouterLink
           ><RouterLink v-if="auth.isAdmin" to="/admin">관리</RouterLink
-          ><RouterLink v-if="!auth.loggedIn" to="/login">로그인</RouterLink
+          ><RouterLink v-if="!auth.loggedIn || auth.isGuest" to="/login"
+            >로그인</RouterLink
           ><button v-if="auth.loggedIn" @click="logout">로그아웃</button>
         </div>
       </nav>

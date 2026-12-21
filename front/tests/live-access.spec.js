@@ -36,6 +36,28 @@ test("real API: email-free creation, separate invite identity, fresh-browser ree
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
   expect(stored).not.toContain("0042");
 
+  const caseNo = (await page.locator(".access-receipt").innerText()).match(
+    /[0-9]{4}가소[0-9]+/,
+  )[0];
+  await page.getByRole("link", { name: "내 재판", exact: true }).click();
+  await expect(page).toHaveURL("/my-cases");
+  await page
+    .getByRole("link", { name: /브라우저 검증 · 공동 구매 물품의 정산/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(room + "$"));
+  const returning = await browser.newPage();
+  await returning.goto("/login");
+  await returning.getByRole("link", { name: "재판 번호로 로그인" }).click();
+  await returning.getByLabel("입장번호", { exact: true }).fill(caseNo);
+  await returning.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
+  await returning
+    .getByRole("button", { name: "입장하기", exact: true })
+    .click();
+  await expect(returning).toHaveURL(new RegExp(room + "$"));
+  await expect(returning.locator(".access-receipt")).toContainText("원고");
+  await returning.close();
+
   const defendant = await browser.newContext();
   const other = await defendant.newPage();
   await other.goto(invite);
@@ -55,6 +77,10 @@ test("real API: email-free creation, separate invite identity, fresh-browser ree
   const fresh = await browser.newContext();
   const resumed = await fresh.newPage();
   await resumed.goto(new URL("/enter", test.info().project.use.baseURL).href);
+  await resumed.getByLabel("입장번호", { exact: true }).fill(caseNo);
+  await resumed.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
+  await resumed.getByRole("button", { name: "입장하기", exact: true }).click();
+  await expect(resumed.getByRole("alert")).toContainText("개인 입장번호");
   await resumed.getByLabel("입장번호", { exact: true }).fill(number);
   await resumed.getByLabel("비밀번호 4자리", { exact: true }).fill("0042");
   await resumed.getByRole("button", { name: "입장하기", exact: true }).click();
