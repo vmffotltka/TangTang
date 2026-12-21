@@ -49,18 +49,18 @@ onMounted(() => {
 const steps = [
   {
     role: "P",
-    title: "할 말은 많은데",
-    description: "사연을 적고 상대를 법정에 불러요",
+    title: "사연을 적고",
+    description: "상대에게 초대 링크를 보내요",
   },
   {
     role: "D",
-    title: "내 편이 대신 따지고",
-    description: "변호사가 내 얘기를 듣고 대신 싸워 줘요",
+    title: "변호사와 준비하면",
+    description: "AI 변호사가 내 편에서 정리해요",
   },
   {
     role: "J",
     title: "탕탕, 판결!",
-    description: "누가 더 잘못했는지 딱 정리해 드려요",
+    description: "변론을 보고 결과를 확인해요",
   },
 ];
 </script>
@@ -114,7 +114,7 @@ const steps = [
         :loading="loading"
         :error="error"
         :empty="!cases.length"
-        title="아직 법정이 조용해요"
+        title="아직 공개된 재판이 없습니다"
         retry
         @retry="load"
         ><div class="grid grid-3">

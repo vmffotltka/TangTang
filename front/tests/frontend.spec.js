@@ -87,7 +87,7 @@ test("empty and failure states are distinct and retry recovers", async ({
 }) => {
   const state = await installApi(page, { empty: true });
   await page.goto("/");
-  await expect(page.getByText("아직 법정이 조용해요")).toBeVisible();
+  await expect(page.getByText("아직 공개된 재판이 없습니다")).toBeVisible();
   state.empty = false;
   state.failList = true;
   await page.reload();
