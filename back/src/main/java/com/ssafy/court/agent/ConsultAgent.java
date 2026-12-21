@@ -1,8 +1,12 @@
 package com.ssafy.court.agent;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.springframework.ai.support.ToolCallbacks;
@@ -147,13 +151,34 @@ public class ConsultAgent {
 	public List<StatementItem> draftStatement(TrialCase c, String side, List<ConsultMessage> history) {
 		Map<String, String> slots = factSlotService.filledSlots(c.getCaseId(), side);
 		try {
-			String answer = ai.call("STATEMENT", c.getCaseId(), client -> client.prompt()
-					.system(prompts.render("statement", Map.of("side", TrialRecordService.sideLabel(side))))
-					.user("사건: " + JsonUtil.write(recordService.caseSummaryFor(c.getCaseId(), side)) + "\n저장된 사실 슬롯: " + JsonUtil.write(slots)
-							+ "\n상담 기록:\n" + transcript(history))
-					.options(AiGateway.options(writerModel, 0.2, 700)).call().content());
-			List<StatementItem> items = parseItems(answer);
-			if (c.getRelation() != null) items.forEach(it -> it.setContent(relationToOther(it.getContent(), c.getRelation())));
+			Map<String, Object> summary = recordService.caseSummaryFor(c.getCaseId(), side);
+			String request = "사건: " + JsonUtil.write(summary) + "\n저장된 사실 슬롯: " + JsonUtil.write(slots)
+					+ "\n" + PRONOUN_NOTE + "\n상담 기록:\n" + transcript(history);
+			// 의뢰인이 실제로 한 말 - 진술서 항목의 근거 발언(quote)이 여기 있어야 합니다. 원고에게는 직접 쓴 사건 요약도 의뢰인의 말입니다.
+			List<String> said = new ArrayList<>(history.stream().filter(m -> !"AI".equals(m.getRole())).map(ConsultMessage::getContent).toList());
+			if ("P".equals(side) && summary.get("summary") != null) said.add(String.valueOf(summary.get("summary")));
+			List<StatementItem> items = List.of();
+			int fewest = Integer.MAX_VALUE;
+			String feedback = "";
+			for (int attempt = 0; attempt < 2; attempt++) {
+				String user = request + feedback;
+				String answer = ai.call("STATEMENT", c.getCaseId(), client -> client.prompt()
+						.system(prompts.render("statement", Map.of("side", TrialRecordService.sideLabel(side))))
+						.user(user)
+						.options(AiGateway.options(writerModel, 0.2, 900)).call().content());
+				List<StatementItem> drafted = parseItems(answer);
+				List<String> problems = statementProblems(answer, said);
+				// 고쳐 쓴 글이 더 나빠질 때도 있어서 (실행 중 있었음) 문제가 적은 쪽을 씁니다.
+				if (!drafted.isEmpty() && problems.size() < fewest) {
+					items = drafted;
+					fewest = problems.size();
+				}
+				if (problems.isEmpty() || attempt == 1) break;
+				log.info("[진술서] 사건 {} {} 측 - 주체가 뒤바뀌거나 의뢰인이 하지 않은 말 {}개를 고쳐 씁니다", c.getCaseNo(), side, problems.size());
+				feedback = "\n\n[먼저 쓴 진술서]\n" + answer + "\n\n[고칠 곳 - 아래 항목만 근거 발언에 맞게 고치거나 빼고, 나머지는 그대로 둡니다]\n- " + String.join("\n- ", problems);
+			}
+			items = new ArrayList<>(items);
+			for (String relation : relationNames(c.getRelation())) items.forEach(it -> it.setContent(relationToOther(it.getContent(), relation)));
 			items.removeIf(it -> saysNothing(it.getContent()));
 			if (!items.isEmpty()) return items;
 		} catch (AiException | IllegalArgumentException e) {
@@ -163,6 +188,62 @@ public class ConsultAgent {
 		slots.forEach((slot, content) -> items.add(StatementItem.of("WANT".equals(slot) ? "CLAIM" : "FACT", slot, content)));
 		if (items.isEmpty()) items.add(StatementItem.of("CLAIM", null, c.getSummary()));
 		return items;
+	}
+
+	/** 상담 기록의 1인칭 · 호칭을 진술서의 두 낱말로 옮기는 기준 (실제 사건에서 "내가 준 선물을 남자친구가 팔았다"가 "본인이 팔았다"로 뒤집힌 일이 있었습니다) */
+	static final String PRONOUN_NOTE = "(상담 기록에서 \"의뢰인(본인):\" 줄은 모두 본인이 한 말입니다. 그 말 속 \"나 · 내가 · 제가 · 저는 · 저도\"는 본인, "
+			+ "\"남자친구 · 여자친구 · 친구 · 룸메이트 · 걔 · 그 사람\"처럼 다툼 상대를 가리키는 말은 상대방입니다.)";
+
+	/**
+	 * 진술서 확인 - 항목마다 적게 한 근거 발언(quote)과 행동한 사람(actor)으로 두 가지를 봅니다.
+	 * 1) 문장의 주어(처음 나오는 본인 · 상대방)가 actor 와 다르면 누가 한 일인지 뒤바뀐 것입니다.
+	 * 2) FACT 의 근거 발언이 의뢰인이 한 말 어디에도 없으면, 상대 요약이나 짐작을 사실로 옮긴 것입니다.
+	 */
+	static List<String> statementProblems(String json, List<String> said) {
+		List<String> problems = new ArrayList<>();
+		JsonNode root;
+		try {
+			root = JsonUtil.tree(json);
+		} catch (IllegalArgumentException e) {
+			return problems;
+		}
+		for (JsonNode n : root.path("items")) {
+			String content = n.path("content").asText("").strip();
+			String actor = n.path("actor").asText("").strip();
+			String quote = n.path("quote").asText("").strip();
+			if (content.isEmpty()) continue;
+			// 주어 없이 "여자친구가 준 에어팟을 팔았다"처럼 쓰면 호칭을 상대방으로 바꾼 뒤 판 사람이 뒤바뀝니다 - 문장은 반드시 actor 로 시작합니다.
+			Matcher m = SUBJECT.matcher(content);
+			String subject = m.lookingAt() ? m.group() : null;
+			if (("본인".equals(actor) || "상대방".equals(actor)) && !actor.equals(subject)) {
+				problems.add("\"" + content + "\" - 근거 발언 \"" + quote + "\"에서 그 일을 한 사람은 " + actor + "입니다. 문장을 \"" + actor + "\"(으)로 시작합니다.");
+			}
+			if ("FACT".equalsIgnoreCase(n.path("type").asText("FACT")) && !quote.isEmpty() && !saidBy(quote, said)) {
+				problems.add("\"" + content + "\" - 근거 발언 \"" + quote + "\"은 의뢰인이 한 말에 없습니다. 의뢰인 말에서 근거를 찾거나 항목을 뺍니다.");
+			}
+		}
+		return problems;
+	}
+
+	private static final Pattern SUBJECT = Pattern.compile("본인|상대방");
+
+	/** 근거 발언이 의뢰인 말 가운데 하나에 들어 있는지 - 띄어쓰기 · 어미가 조금 달라도 2글자 짝의 70%가 겹치면 같은 말로 봅니다. */
+	static boolean saidBy(String quote, List<String> said) {
+		Set<String> q = bigrams(quote);
+		if (q.size() < 3) return true;
+		for (String s : said) {
+			Set<String> g = bigrams(s);
+			long shared = q.stream().filter(g::contains).count();
+			if (shared >= 0.7 * q.size()) return true;
+		}
+		return false;
+	}
+
+	private static Set<String> bigrams(String s) {
+		String t = s == null ? "" : s.replaceAll("[\\s\"'“”‘’.,!?~]", "");
+		Set<String> grams = new HashSet<>();
+		for (int i = 0; i + 1 < t.length(); i++) grams.add(t.substring(i, i + 2));
+		return grams;
 	}
 
 	/**
@@ -184,6 +265,14 @@ public class ConsultAgent {
 			}
 		}
 		return out.append(content.substring(from)).toString();
+	}
+
+	/** 관계 칸이 "연인"이어도 의뢰인은 "남자친구 · 여자친구"라고 말합니다 - 이런 호칭도 상대방으로 바꿉니다. */
+	static List<String> relationNames(String relation) {
+		if (relation == null || relation.isBlank()) return List.of();
+		List<String> names = new ArrayList<>(List.of(relation.strip()));
+		if (relation.matches(".*(연인|커플|애인).*")) names.addAll(List.of("남자친구", "여자친구", "남친", "여친", "애인"));
+		return names;
 	}
 
 	/** 관계 호칭을 지운 뒤 "상대방은 본인의 상대방이다"처럼 아무 사실도 남지 않은 항목 */
@@ -212,7 +301,7 @@ public class ConsultAgent {
 
 	static String transcript(List<ConsultMessage> history) {
 		if (history.isEmpty()) return "(없음)";
-		return history.stream().map(m -> ("AI".equals(m.getRole()) ? "변호사: " : "의뢰인: ") + m.getContent())
+		return history.stream().map(m -> ("AI".equals(m.getRole()) ? "변호사: " : "의뢰인(본인): ") + m.getContent())
 				.collect(Collectors.joining("\n"));
 	}
 }
