@@ -61,15 +61,19 @@ backend_verify:
       - .m2/
   script:
     - cd back
+    - printf '\ncourt.revision=%s\n' "$CI_COMMIT_SHA" >> src/main/resources/application.properties
     - mvn -B -ntp -Dmaven.repo.local="$CI_PROJECT_DIR/.m2" verify
   artifacts:
-    when: always
-    expire_in: 7 days
+    when: on_success
+    expire_in: 1 day
+    paths:
+      - back/target/court.jar
     reports:
       junit: back/target/surefire-reports/TEST-*.xml
 
 frontend_deploy:
   stage: deploy
+  dependencies: []
   interruptible: false
   resource_group: vercel-production
   rules:
@@ -98,3 +102,47 @@ frontend_deploy:
     expire_in: 7 days
     paths:
       - front/deployment-url.txt
+
+backend_deploy:
+  stage: deploy
+  image: maven:3.9-eclipse-temurin-21
+  interruptible: false
+  resource_group: render-production
+  cache: []
+  dependencies:
+    - backend_verify
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_COMMIT_BRANCH == "master" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - back/**/*
+        - .gitlab-ci.yml
+  script:
+    - |
+      set -eu
+      : "${COURT_RELEASE_KEY:?Missing release key}" "${RENDER_DEPLOY_HOOK:?Missing Render hook}" "${RENDER_API_URL:?Missing API URL}"
+      registry="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/tangtang"
+      jar=back/target/court.jar
+      # 검증한 JAR을 먼저 올리고 서명한 배포 정보를 마지막에 갱신합니다.
+      publish() {
+        curl -fsS --max-time 180 --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$1" "$registry/$2" --output /dev/null
+      }
+      version="1.0.$CI_JOB_ID"
+      digest=$(openssl dgst -sha256 -hmac "$COURT_RELEASE_KEY" -r "$jar" | cut -d' ' -f1)
+      test "${#digest}" -eq 64
+      printf '%s %s\n' "$version" "$digest" > release.txt
+      publish "$jar" "$version/court.jar"
+      publish release.txt 1.0.0/release.txt
+      curl -fsS --max-time 30 -X POST "$RENDER_DEPLOY_HOOK" --output /dev/null
+      for i in $(seq 1 60); do
+        if [ "$(curl -fsS --max-time 5 "$RENDER_API_URL/api/health" || true)" = "$CI_COMMIT_SHA" ]; then
+          curl -fsS --max-time 20 "$RENDER_API_URL/api/home" --output /dev/null
+          exit 0
+        fi
+        sleep 10
+      done
+      echo "Render did not serve the expected revision."
+      exit 1
+  environment:
+    name: production/backend
+    deployment_tier: production
