@@ -8,7 +8,7 @@ test("standalone consultation starts privately, resumes by PIN and keeps finishe
   await page.goto("/");
   await page
     .locator(".hero-actions")
-    .getByRole("link", { name: "일단 하소연부터" })
+    .getByRole("link", { name: "AI 변호사 상담" })
     .click();
   await page.getByRole("button", { name: "돈", exact: true }).click();
   await page

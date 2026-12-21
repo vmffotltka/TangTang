@@ -74,13 +74,13 @@ const steps = [
           근데 <em>걔가 먼저</em> 잘못했잖아!
         </h1>
         <p class="enter" style="--i: 1">
-          누가 더 잘못했는지, 법정에서 탕탕 가려 드릴게요.
+          AI 변호사가 대신 싸우고, AI 판사가 판결합니다.
         </p>
         <div class="hero-actions enter" style="--i: 2">
           <AppButton to="/cases/new" variant="gold" size="lg" trailing="arrow"
             >재판 열기</AppButton
           ><AppButton to="/consultations/new" variant="on-dark" size="lg"
-            >일단 하소연부터</AppButton
+            >AI 변호사 상담</AppButton
           >
         </div>
       </div>
