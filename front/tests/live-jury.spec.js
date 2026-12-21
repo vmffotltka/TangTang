@@ -94,7 +94,11 @@ test("live screen keeps votes blind, then shows the verdict bars and top jurors"
 test("audience phone joins with a name, votes once and sees its own result", async ({
   page,
 }) => {
-  const seen = await installLive(page, VOTING, async (route, url, req, s) => {
+  const voting = {
+    ...VOTING,
+    case: { ...CASE, voteDeadline: new Date(Date.now() + 55000).toISOString() },
+  };
+  const seen = await installLive(page, voting, async (route, url, req, s) => {
     if (url.pathname === `/api/live/${CODE}/join`) {
       await route.fulfill({
         json: {
@@ -125,6 +129,8 @@ test("audience phone joins with a name, votes once and sees its own result", asy
   await expect(page.getByText("발표 듣는 중", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: CASE.title })).toBeVisible();
 
+  await expect(page.getByRole("timer")).toContainText("투표 마감까지");
+  await expect(page.getByText(/취소한 사람이 내야죠/)).toBeVisible();
   await page.getByRole("radio", { name: "피고 승" }).click();
   await expect(page.getByLabel("한 줄 의견")).toHaveValue(
     "피고 쪽 사정이 더 이해돼요",

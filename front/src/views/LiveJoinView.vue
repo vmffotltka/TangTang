@@ -95,6 +95,13 @@ const current = computed(() => state.value?.case || null);
 const myChoice = computed(() =>
   current.value ? me.votes[current.value.caseId] : null,
 );
+const now = ref(Date.now());
+const seconds = computed(() =>
+  Math.ceil(
+    (new Date(current.value?.voteDeadline).getTime() - now.value) / 1000,
+  ),
+);
+let tick;
 const phase = computed(() => state.value?.phase || "LOBBY");
 const result = computed(() => state.value?.result || null);
 const hit = computed(
@@ -150,9 +157,13 @@ watch(
 );
 
 onMounted(() => {
+  tick = setInterval(() => (now.value = Date.now()), 1000);
   if (me.joined) listen();
 });
-onBeforeUnmount(() => stop?.());
+onBeforeUnmount(() => {
+  clearInterval(tick);
+  stop?.();
+});
 </script>
 
 <template>
@@ -172,13 +183,13 @@ onBeforeUnmount(() => stop?.());
         배심원"이 됩니다.
       </p>
       <form @submit.prevent="join">
-        <label for="live-name">화면에 보일 이름 (12자 이내, 비워도 돼요)</label>
+        <label for="live-name">화면에 보일 이름 (선택, 12자 이내)</label>
         <input
           id="live-name"
           v-model="nameInput"
           maxlength="12"
           autocomplete="nickname"
-          placeholder="예: 3열 정의의 사도"
+          placeholder="비워 두면 별명이 자동으로 정해져요"
         />
         <button class="btn primary big" :disabled="busy">
           {{ busy ? "입장 중…" : "배심원석에 앉기" }}
@@ -220,35 +231,45 @@ onBeforeUnmount(() => stop?.());
         </article>
 
         <!-- 투표 -->
-        <section v-if="phase === 'VOTING' && !myChoice" class="panel vote">
-          <h2>누구 손을 들어 줄까요?</h2>
-          <div class="choices" role="radiogroup" aria-label="평결">
-            <button
-              v-for="c in CHOICES"
-              :key="c.key"
-              type="button"
-              role="radio"
-              :aria-checked="pick === c.key"
-              :class="['choice', c.key.toLowerCase(), { on: pick === c.key }]"
-              @click="choose(c.key)"
+        <section
+          v-if="phase === 'VOTING' && !myChoice"
+          class="panel vote"
+          :class="{ urgent: seconds > 0 && seconds <= 60 }"
+        >
+          <p v-if="seconds <= 0" role="status">투표가 마감됐어요.</p>
+          <template v-else>
+            <strong v-if="seconds <= 60" role="timer"
+              >투표 마감까지 {{ seconds }}초</strong
             >
-              {{ c.label }}
+            <h2>누구 손을 들어 줄까요?</h2>
+            <div class="choices" role="radiogroup" aria-label="평결">
+              <button
+                v-for="c in CHOICES"
+                :key="c.key"
+                type="button"
+                role="radio"
+                :aria-checked="pick === c.key"
+                :class="['choice', c.key.toLowerCase(), { on: pick === c.key }]"
+                @click="choose(c.key)"
+              >
+                {{ c.label }}
+              </button>
+            </div>
+            <label for="live-opinion">한 줄 의견</label>
+            <input
+              id="live-opinion"
+              v-model="opinion"
+              maxlength="100"
+              placeholder="고르면 채워져요. 고쳐 써도 됩니다"
+            />
+            <button
+              class="btn primary big"
+              :disabled="!pick || busy"
+              @click="submit"
+            >
+              {{ busy ? "보내는 중…" : "이 평결로 투표" }}
             </button>
-          </div>
-          <label for="live-opinion">한 줄 의견</label>
-          <input
-            id="live-opinion"
-            v-model="opinion"
-            maxlength="100"
-            placeholder="고르면 채워져요. 고쳐 써도 됩니다"
-          />
-          <button
-            class="btn primary big"
-            :disabled="!pick || busy"
-            @click="submit"
-          >
-            {{ busy ? "보내는 중…" : "이 평결로 투표" }}
-          </button>
+          </template>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
         </section>
 
@@ -308,6 +329,16 @@ onBeforeUnmount(() => stop?.());
         <section v-else class="panel wait">
           <h2>판결을 다시 내리는 중이에요</h2>
           <p class="lead">잠시만 기다려 주세요.</p>
+        </section>
+
+        <section
+          v-if="phase === 'VOTING' && state.opinions?.length"
+          class="panel opinions"
+        >
+          <h2>배심원의 이야기</h2>
+          <p v-for="item in state.opinions" :key="item.name">
+            <strong>{{ item.name }}</strong> {{ item.opinion }}
+          </p>
         </section>
       </template>
     </template>
@@ -387,6 +418,17 @@ h2 {
   display: inline-block;
   margin-top: 10px;
   font-size: 0.9rem;
+}
+.opinions p {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.vote.urgent {
+  outline: 2px solid #c62630;
+  box-shadow: 0 0 0 6px #c6263026;
+}
+.vote [role="timer"] {
+  color: #ae2026;
 }
 form,
 .vote {
