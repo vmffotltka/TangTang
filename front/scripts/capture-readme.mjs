@@ -73,7 +73,10 @@ async function settle(page) {
 
 /** 법정은 표지("재판 입장하기")부터 보이므로 들어가서 찍습니다. */
 async function enterCourt(page) {
-  const enter = page.getByRole("button", { name: "재판 입장하기", exact: true });
+  const enter = page.getByRole("button", {
+    name: "재판 입장하기",
+    exact: true,
+  });
   if (await enter.isVisible().catch(() => false)) await enter.click();
   await page.waitForTimeout(400);
 }
@@ -131,9 +134,9 @@ try {
       await expect(page.getByLabel("사건 제목", { exact: true })).toHaveValue(
         accounts.plaintiff.case.title,
       );
-      await expect(
-        page.getByLabel("상대와의 관계 (선택)"),
-      ).toHaveValue("룸메이트");
+      await expect(page.getByLabel("상대와의 관계 (선택)")).toHaveValue(
+        "룸메이트",
+      );
     },
   });
   await shot("04-enter.png", "/enter");

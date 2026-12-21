@@ -39,7 +39,9 @@ export function richBlocks(text) {
   const close = () => {
     para = null;
   };
-  for (const raw of String(text || "").replace(/\r/g, "").split("\n")) {
+  for (const raw of String(text || "")
+    .replace(/\r/g, "")
+    .split("\n")) {
     const line = raw.trimEnd();
     if (!line.trim()) {
       close();

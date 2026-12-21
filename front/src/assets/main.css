@@ -359,14 +359,9 @@ summary {
 /* 법정 저울 · 명패와 같은 황동 */
 .btn.gold {
   --edge: #7a5523;
-  --brass-shine: inset 0 1px 0 #fffbeacc, inset 0 -1px 0 #8a5f2a66,
-    inset 0 0 0 1px #a77b3c80;
-  background: linear-gradient(
-    #fbefcd,
-    #e8cb8c 46%,
-    #d2a95f 54%,
-    #e3c27f
-  );
+  --brass-shine:
+    inset 0 1px 0 #fffbeacc, inset 0 -1px 0 #8a5f2a66, inset 0 0 0 1px #a77b3c80;
+  background: linear-gradient(#fbefcd, #e8cb8c 46%, #d2a95f 54%, #e3c27f);
   color: #2e1c0b;
   text-shadow: 0 1px 0 #fff7;
   box-shadow:
@@ -375,12 +370,7 @@ summary {
     0 10px 20px #0000004d;
 }
 .btn.gold:hover {
-  background: linear-gradient(
-    #fff6dc,
-    #f0d699 46%,
-    #ddb46b 54%,
-    #ebcb8a
-  );
+  background: linear-gradient(#fff6dc, #f0d699 46%, #ddb46b 54%, #ebcb8a);
 }
 .btn.gold:active:not(:disabled) {
   box-shadow:

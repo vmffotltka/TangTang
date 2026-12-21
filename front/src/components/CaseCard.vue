@@ -62,7 +62,8 @@ const meta = computed(() => {
       <template v-for="([role, name], i) in parties" :key="role"
         ><i v-if="i" aria-hidden="true">vs</i
         ><span :class="['party', role === '피고' ? 'd' : 'p']"
-          ><small>{{ role }}</small><b>{{ name }}</b></span
+          ><small>{{ role }}</small
+          ><b>{{ name }}</b></span
         ></template
       >
     </p>

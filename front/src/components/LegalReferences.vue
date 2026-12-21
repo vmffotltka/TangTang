@@ -33,8 +33,8 @@ onMounted(load);
   <section class="legal-references">
     <header>
       <p class="muted small">
-        상담 내용과 키워드 · 뜻이 함께 겹치는 조문만 보여 드려요. 실제 적용 여부는
-        변호사 답변에서 확인하세요.
+        상담 내용과 키워드 · 뜻이 함께 겹치는 조문만 보여 드려요. 실제 적용
+        여부는 변호사 답변에서 확인하세요.
       </p>
       <AppButton variant="ghost" size="sm" :loading="loading" @click="load"
         >다시 찾기</AppButton
