@@ -69,10 +69,7 @@ const steps = [
     <section class="court-hero" aria-labelledby="hero-title">
       <div class="backdrop" aria-hidden="true" />
       <div class="container hero-copy">
-        <h1 id="hero-title" class="enter">
-          <span class="kicker">우리끼리 하면 싸움,</span>
-          여기서 하면 <em>재판</em>
-        </h1>
+        <h1 id="hero-title" class="enter"><em>법대로</em> 하자, 법대로!</h1>
         <p class="enter" style="--i: 1">
           AI 변호사가 대신 싸우고, AI 판사가 판결합니다.
         </p>
@@ -177,14 +174,6 @@ const steps = [
   font-weight: 900;
   letter-spacing: -0.055em;
   line-height: 1.2;
-}
-.hero-copy .kicker {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 0.42em;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: #dbe7e0;
 }
 .hero-copy em {
   font-style: normal;
