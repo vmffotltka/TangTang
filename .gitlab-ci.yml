@@ -27,7 +27,7 @@ variables:
 frontend_verify:
   stage: verify
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE =~ /^(web|api)$/'
     - changes:
         - front/**/*
         - .gitlab-ci.yml
@@ -49,7 +49,7 @@ backend_verify:
   stage: verify
   image: maven:3.9-eclipse-temurin-21
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE =~ /^(web|api)$/'
     - changes:
         - back/**/*
         - .gitlab-ci.yml
@@ -93,7 +93,7 @@ frontend_deploy:
   interruptible: false
   resource_group: vercel-production
   rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web" && $VERCEL_TOKEN && $VERCEL_ORG_ID && $VERCEL_PROJECT_ID'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && $VERCEL_TOKEN && $VERCEL_ORG_ID && $VERCEL_PROJECT_ID'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $VERCEL_TOKEN && $VERCEL_ORG_ID && $VERCEL_PROJECT_ID'
       changes:
         - front/**/*
@@ -128,7 +128,7 @@ backend_deploy:
   dependencies:
     - backend_verify
   rules:
-    - if: '$CI_COMMIT_BRANCH == "master" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_COMMIT_BRANCH == "master" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE =~ /^(web|api)$/'
     - if: '$CI_COMMIT_BRANCH == "master" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "push"'
       changes:
         - back/**/*
