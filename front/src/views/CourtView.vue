@@ -360,7 +360,6 @@ onBeforeUnmount(() => {
             v-for="[key, label] in [
               ['jury', '배심원석'],
               ['record', '재판 기록'],
-              ['talk', '방청석'],
             ]"
             :key="key"
             :class="{ active: tab === key }"
@@ -397,33 +396,67 @@ onBeforeUnmount(() => {
               :nickname="!isParty && auth.isGuest ? auth.member?.nickname : ''"
               @join="joinJury"
             />
+            <div class="card">
+              <CommentSection
+                target-type="CASE"
+                :target-id="id"
+                title="배심원의 이야기"
+                discussion
+                :guest-entry="guestEntry"
+                :joining="busy"
+                :join-guest="enterAsGuest"
+                :opinions="votes"
+                :live="
+                  tab === 'jury' && !['CLOSED', 'SENTENCED'].includes(c.status)
+                "
+              >
+                <template #opinion="{ vote: v }">
+                  <span class="badge outline">배심원 의견</span>
+                  <span v-if="v.choice" class="badge outline">{{
+                    rulingLabel(v.choice)
+                  }}</span>
+                </template>
+                <template #reactions="{ vote: v }">
+                  <div class="opinion-reactions">
+                    <button
+                      :disabled="busy || auth.member?.memberId === v.memberId"
+                      @click="likeVote(v, true)"
+                    >
+                      공감 {{ v.likeCount || 0 }}</button
+                    ><button
+                      :disabled="busy || auth.member?.memberId === v.memberId"
+                      @click="likeVote(v, false)"
+                    >
+                      다른 생각 {{ v.dislikeCount || 0 }}
+                    </button>
+                  </div>
+                </template>
+              </CommentSection>
+              <div class="reactions">
+                <AppButton
+                  variant="secondary"
+                  size="sm"
+                  :disabled="busy"
+                  :aria-pressed="data.myReaction === true"
+                  @click="react(true)"
+                  >흥미로워요 {{ c.upCount || 0 }}</AppButton
+                ><AppButton
+                  variant="secondary"
+                  size="sm"
+                  :disabled="busy"
+                  :aria-pressed="data.myReaction === false"
+                  @click="react(false)"
+                  >별로예요 {{ c.downCount || 0 }}</AppButton
+                ><AppButton
+                  v-if="auth.loggedIn && !isParty"
+                  variant="ghost"
+                  size="sm"
+                  @click="reportOpen = true"
+                  >신고</AppButton
+                >
+              </div>
+            </div>
           </div>
-          <section v-if="votes.length" class="opinions">
-            <h2>배심원 의견 {{ votes.length }}</h2>
-            <article v-for="v in votes" :key="v.voteId" class="jury-opinion">
-              <p>{{ v.opinion }}</p>
-              <div>
-                <span>{{ v.nickname }}</span><span
-                  v-if="v.choice"
-                  class="badge outline"
-                  >{{ rulingLabel(v.choice) }}</span
-                >
-              </div>
-              <div class="opinion-reactions">
-                <button
-                  :disabled="busy || auth.member?.memberId === v.memberId"
-                  @click="likeVote(v, true)"
-                >
-                  공감 {{ v.likeCount || 0 }}</button
-                ><button
-                  :disabled="busy || auth.member?.memberId === v.memberId"
-                  @click="likeVote(v, false)"
-                >
-                  다른 생각 {{ v.dislikeCount || 0 }}
-                </button>
-              </div>
-            </article>
-          </section>
           <AppDialog
             v-model="closing"
             :title="
@@ -496,36 +529,6 @@ onBeforeUnmount(() => {
           </template>
         </div>
 
-        <div v-if="tab === 'talk'" class="card">
-          <div class="reactions">
-            <AppButton
-              variant="secondary"
-              size="sm"
-              :disabled="busy"
-              :aria-pressed="data.myReaction === true"
-              @click="react(true)"
-              >흥미로워요 {{ c.upCount || 0 }}</AppButton
-            ><AppButton
-              variant="secondary"
-              size="sm"
-              :disabled="busy"
-              :aria-pressed="data.myReaction === false"
-              @click="react(false)"
-              >별로예요 {{ c.downCount || 0 }}</AppButton
-            ><AppButton
-              v-if="auth.loggedIn && !isParty"
-              variant="ghost"
-              size="sm"
-              @click="reportOpen = true"
-              >신고</AppButton
-            >
-          </div>
-          <CommentSection
-            target-type="CASE"
-            :target-id="id"
-            title="방청석 이야기"
-          />
-        </div>
         <ReportDialog
           v-model="reportOpen"
           target-type="CASE"
@@ -591,28 +594,12 @@ onBeforeUnmount(() => {
 .consent + .jury-layout {
   margin-top: 14px;
 }
-.opinions {
-  margin-top: 26px;
-}
-.opinions h2 {
-  margin-bottom: 14px;
-  font-size: 1.2rem;
-}
-.jury-opinion {
-  padding: 18px 22px;
-  border-radius: 20px 20px 20px 5px;
-  background: #fff;
-}
-.jury-opinion + .jury-opinion {
-  margin-top: 10px;
-}
-.jury-opinion > div {
+.opinion-reactions {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 6px;
+  gap: 16px;
+  padding-left: 42px;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.85rem;
 }
 .opinion-reactions button {
   padding: 4px 0;
@@ -674,7 +661,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 26px;
+  margin-top: 18px;
 }
 .reactions [aria-pressed="true"] {
   background: var(--tint);

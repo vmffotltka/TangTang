@@ -299,6 +299,56 @@ test("creator can shorten and close voting while staying public", async ({
   await expect(page.locator("#jury")).toContainText("판결을 기다립니다");
   expect(state.jury.published).toBe(true);
 });
+test("jury polling keeps both drafts and the final countdown", async ({
+  page,
+}) => {
+  await authenticate(page);
+  const state = await installApi(page);
+  state.voteDeadline = new Date(Date.now() + 55000).toISOString();
+  state.comments = Array.from({ length: 20 }, (_, i) => ({
+    commentId: i + 1,
+    nickname: "배심원",
+    content: `이전 글 ${i + 1}`,
+    createdAt: new Date().toISOString(),
+  }));
+  await page.goto("/cases/101");
+  await expect(page.locator("#jury.urgent")).toContainText("초 남음");
+  await page.getByRole("radio", { name: "화해 권고" }).check();
+  await page.getByLabel("판단 이유").fill("작성 중");
+  await page.getByLabel("의견 작성").fill("내 글");
+  const list = page.locator(".discussion .comment-list");
+  await expect(list.locator("li").first()).toContainText("이전 글 20");
+  await list.evaluate((el) => {
+    el.scrollIntoView({ block: "center", behavior: "instant" });
+    el.scrollTop = 500;
+  });
+  const anchor = list.getByText("이전 글 15", { exact: true });
+  const position = () =>
+    anchor.evaluate(
+      (el) =>
+        el.getBoundingClientRect().top -
+        el.closest("ul").getBoundingClientRect().top,
+    );
+  const offset = await position();
+  state.comments.push({
+    commentId: 21,
+    nickname: "다른 사람",
+    content: "새 의견입니다",
+    createdAt: new Date().toISOString(),
+  });
+  const latest = page.getByRole("button", { name: /새 글 보기/ });
+  await expect(latest).toBeVisible({ timeout: 8000 });
+  expect(Math.abs((await position()) - offset)).toBeLessThanOrEqual(1);
+  await latest.click();
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(list.locator("li").first()).toContainText("새 의견입니다");
+  await expect(page.getByText("새 의견입니다")).toBeInViewport();
+  await expect(page.getByLabel("판단 이유")).toHaveValue("작성 중");
+  await expect(page.getByLabel("의견 작성")).toHaveValue("내 글");
+  expect(
+    state.requests.filter((r) => r.path === "/comments").length,
+  ).toBeLessThanOrEqual(2);
+});
 test("parties agree to open a trial and either one can take it back", async ({
   page,
 }) => {
@@ -340,6 +390,61 @@ test("SSE 401 clears session and redirects back to protected chat after login", 
   expect(
     await page.evaluate(() => localStorage.getItem("court.token")),
   ).toBeNull();
+});
+test("full-width jury ballot sits above chat and the shared message list", async ({
+  page,
+}) => {
+  const state = await installApi(page);
+  await page.goto("/cases/101");
+  const ballot = page.locator("#jury");
+  const composer = page.locator(".discussion .comment-composer");
+  await expect(composer).toBeVisible();
+  const layout = await page.locator(".jury-layout").evaluate((el) => {
+    const vote = el.querySelector("#jury").getBoundingClientRect();
+    const form = el
+      .querySelector("form.comment-composer")
+      .getBoundingClientRect();
+    return vote.width === el.clientWidth && vote.bottom <= form.top;
+  });
+  expect(layout).toBe(true);
+  await page.getByLabel("의견 작성").fill("제 생각은 조금 달라요.");
+  await page.getByLabel("의견 작성").press("Enter");
+  await expect(page.locator(".discussion .comment-list")).toContainText(
+    "제 생각은 조금 달라요.",
+  );
+  await page.getByRole("radio", { name: "화해 권고" }).check();
+  await page.getByLabel("판단 이유").fill("서로 양보해요.");
+  await page.getByRole("button", { name: "배심원 의견 제출" }).click();
+  await expect(page.locator(".discussion .comment-list")).toContainText(
+    "서로 양보해요.",
+  );
+  expect(state.requests.filter((r) => r.path.endsWith("/jurors"))).toHaveLength(
+    1,
+  );
+});
+test("a guest juror gets one nickname for comments and voting without login", async ({
+  page,
+}) => {
+  const state = await installApi(page);
+  await page.goto("/cases/101");
+  await page
+    .locator("#jury")
+    .getByRole("button", { name: "로그인 없이 배심원 참여" })
+    .click();
+  await expect(page.locator("#jury")).toContainText("라면물조절사");
+  await page.getByLabel("의견 작성").fill("기록을 더 읽어 볼게요.");
+  await page.getByRole("button", { name: "전송", exact: true }).click();
+  await expect(page.getByText("기록을 더 읽어 볼게요.")).toBeVisible();
+  await page.getByRole("radio", { name: "화해 권고" }).check();
+  await page.getByLabel("판단 이유").fill("함께 사용했습니다.");
+  await page.getByRole("button", { name: "배심원 의견 제출" }).click();
+  await expect(page.getByText("제출한 의견", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#jury")).toContainText("라면물조절사");
+  await expect(page.getByRole("radio", { name: "화해 권고" })).toHaveCount(0);
+  expect(state.requests.filter((r) => r.path.endsWith("/jurors"))).toHaveLength(
+    1,
+  );
 });
 test("juror can submit a choice and read it without exposing other choices early", async ({
   page,
@@ -520,9 +625,9 @@ test("court shows one panel at a time below the stage", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "양측의 진술" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "방청석", exact: true }).click();
+  await page.getByRole("button", { name: "배심원석", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "방청석 이야기" }),
+    page.getByRole("heading", { name: "배심원의 이야기" }),
   ).toBeVisible();
 });
 test("mobile menu, all principal screens and no horizontal overflow", async ({
