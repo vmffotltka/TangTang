@@ -36,9 +36,9 @@ public class VoteService {
 
 	@Transactional
 	public JuryVote vote(long caseId, AuthMember me, String choice, String opinion) {
-		TrialCase c = recordService.requireReadableCase(caseId, me);
+		TrialCase c = recordService.requireReadableCase(caseDao.lockById(caseId), me);
 		if (c.isParty(me.memberId())) throw ApiException.forbidden("사건 당사자는 배심원이 될 수 없습니다.");
-		if (!"DELIBERATING".equals(c.getStatus()) || c.getVoteDeadline() == null || c.getVoteDeadline().isBefore(LocalDateTime.now())) {
+		if (!"DELIBERATING".equals(c.getStatus()) || c.getVoteDeadline() == null || !c.getVoteDeadline().isAfter(LocalDateTime.now())) {
 			throw ApiException.conflict("투표 기간이 아닙니다.");
 		}
 		if (!List.of("P", "D", "SETTLE").contains(choice)) throw ApiException.badRequest("원고 승, 피고 승, 화해 권고 중 하나를 고르세요.");

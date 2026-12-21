@@ -12,6 +12,11 @@ const props = defineProps({
 });
 const to = computed(() => caseDestination(props.c, props.mine));
 const consult = computed(() => props.c.type === "CONSULT");
+const voting = computed(
+  () =>
+    props.c.status === "DELIBERATING" &&
+    new Date(props.c.voteDeadline).getTime() > Date.now(),
+);
 const ended = computed(() => ["SENTENCED", "CLOSED"].includes(props.c.status));
 /** 분야마다 다른 방 - 벽 색 · 무늬 (모르는 분야는 생활) */
 const cat = computed(() =>
@@ -69,7 +74,14 @@ const meta = computed(() => {
     </p>
     <div class="foot">
       <span>{{ meta }}</span><span class="go"
-        >{{ mine ? caseAction(c) : ended ? "결과 보기" : "구경하기"
+        >{{
+          mine
+            ? caseAction(c)
+            : ended
+              ? "결과 보기"
+              : voting
+                ? "배심원 참여"
+                : "구경하기"
         }}<AppIcon name="arrow" :size="18"
       /></span>
     </div>

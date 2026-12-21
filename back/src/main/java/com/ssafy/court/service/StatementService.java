@@ -50,6 +50,7 @@ public class StatementService {
 		m.put("statement", s);
 		Statement other = statementDao.find(caseId, TrialRecordService.opposite(side));
 		m.put("otherConfirmed", other != null && other.isConfirmed());
+		m.put("opponentAgreed", other != null && other.isConfirmed() && other.isOpenToJury());
 		return m;
 	}
 

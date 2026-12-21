@@ -11,6 +11,7 @@ import java.util.concurrent.Executor;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +43,15 @@ public class LiveJuryService {
 
 	private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 0 · O · 1 · I 빼기
 	private static final SecureRandom RANDOM = new SecureRandom();
+
+	private static final List<String> NICKNAMES = List.of(
+			"깻잎논쟁러", "탕수육찍먹파", "민트초코수호자", "정시퇴근요정", "더치페이장인", "양말뒤집개", "카톡읽씹금지", "배달팁감별사",
+			"층간소음연구가", "우산반납러", "냉장고정리왕", "주말늦잠러", "단톡방관찰자", "분리수거반장", "택배지킴이", "라면물조절사",
+			"에어컨27도파", "엘리베이터매너", "생일챙김러", "소소한판사",
+			"반반치킨러", "우유먼저파", "주차선수호", "조용한방청객", "공정한한표", "커피셔틀", "기차창가석", "답장빠른편",
+			"회식불참러", "물티슈챙김", "신발정리왕", "휴지심교체", "장바구니파", "알람다섯개", "월요병환자", "동네고양이",
+			"버스앞자리", "계란반숙파", "조별과제장", "평화주의자");
+	private static final List<String> PREFIXES = List.of("졸린", "배고픈", "느긋한", "바쁜", "꿈꾸는", "퇴근한", "진지한", "수줍은", "신난", "든든한");
 
 	private final LiveDao liveDao;
 	private final CaseDao caseDao;
@@ -90,8 +100,10 @@ public class LiveJuryService {
 		if (c == null || !c.isPublicCase() || c.isBlinded()) throw ApiException.badRequest("공개된 사건만 띄울 수 있습니다.");
 		if (!"DELIBERATING".equals(c.getStatus())) throw ApiException.conflict("배심원 심리 중인 사건만 띄울 수 있습니다.");
 		if (liveDao.roundCount(s.getSessionId(), caseId) > 0) throw ApiException.conflict("이 세션에서 이미 띄운 사건입니다.");
-		LocalDateTime until = LocalDateTime.now().plusMinutes(voteMinutes);
-		if (c.getVoteDeadline() == null || c.getVoteDeadline().isBefore(until)) caseDao.updateVoteDeadline(caseId, until);
+		LocalDateTime now = LocalDateTime.now();
+		if (c.getVoteDeadline() != null && !c.getVoteDeadline().isAfter(now)) throw ApiException.conflict("이미 투표가 마감된 사건입니다.");
+		LocalDateTime until = now.plusMinutes(voteMinutes);
+		if (c.getVoteDeadline() == null || (c.getVoteDeadline().isAfter(now.plusMinutes(1)) && c.getVoteDeadline().isBefore(until))) caseDao.updateVoteDeadline(caseId, until);
 		liveDao.open(s.getSessionId(), caseId);
 		liveDao.insertRound(s.getSessionId(), caseId);
 		failures.remove(code);
@@ -154,24 +166,59 @@ public class LiveJuryService {
 			String existing = liveDao.jurorName(s.getSessionId(), memberId);
 			if (existing != null) display = existing;
 		} else {
-			if (!limiter.tryAcquire(clientKey)) throw ApiException.conflict("입장이 너무 많습니다. 잠시 뒤 다시 시도하세요.");
 			if (liveDao.jurorCount(s.getSessionId()) >= maxJurors) throw ApiException.conflict("배심원석이 가득 찼습니다.");
-			Member m = new Member();
-			m.setNickname("배심원-" + UUID.randomUUID().toString().substring(0, 8));
-			m.setPassword(hasher.hash("guest", UUID.randomUUID().toString()));
-			m.setRole("USER");
-			m.setAccountType("GUEST");
-			m.setElo(1500);
-			memberDao.insertGuest(m);
-			memberId = m.getMemberId();
-			result.put("accessToken", jwt.issue(memberId, m.getNickname(), "USER"));
-			result.put("member", Map.of("memberId", memberId, "nickname", m.getNickname(), "role", "USER", "accountType", "GUEST"));
+			Member guest = issueGuest(clientKey, result);
+			memberId = guest.getMemberId();
+			if (name == null || name.isBlank()) display = guest.getNickname();
 		}
 		liveDao.insertJuror(s.getSessionId(), memberId, display);
 		hub.touch(s.getCode());
 		result.put("code", s.getCode());
 		result.put("name", display);
 		return result;
+	}
+
+	/** 일반 재판도 라이브와 같은 손님 세션으로 투표와 댓글을 남깁니다. */
+	@Transactional
+	public Map<String, Object> joinCase(long caseId, AuthMember viewer, String clientKey) {
+		if (viewer != null) throw ApiException.conflict("이미 입장했습니다. 현재 이름으로 참여해 주세요.");
+		TrialCase c = caseDao.findById(caseId);
+		if (c == null || !c.isPublicCase() || c.isBlinded()) throw ApiException.notFound("공개 재판");
+		if (!"DELIBERATING".equals(c.getStatus()) || c.getVoteDeadline() == null || !c.getVoteDeadline().isAfter(LocalDateTime.now()))
+			throw ApiException.conflict("지금은 배심원 투표 기간이 아닙니다.");
+		Map<String, Object> result = new LinkedHashMap<>();
+		issueGuest(clientKey, result);
+		return result;
+	}
+
+	private Member issueGuest(String clientKey, Map<String, Object> result) {
+		if (!limiter.tryAcquire(clientKey)) throw ApiException.conflict("입장이 너무 많습니다. 잠시 뒤 다시 시도하세요.");
+		Member m = new Member();
+		m.setPassword(hasher.hash("guest", UUID.randomUUID().toString()));
+		m.setRole("USER");
+		m.setAccountType("GUEST");
+		String base = randomNickname();
+		for (int i = 0; i < 5; i++) {
+			String nickname = switch (i) {
+				case 0 -> base;
+				case 1 -> PREFIXES.get(RANDOM.nextInt(PREFIXES.size())) + base;
+				default -> base + (1000 + RANDOM.nextInt(9000));
+			};
+			m.setNickname(nickname);
+			try {
+				memberDao.insertGuest(m);
+			} catch (DuplicateKeyException e) {
+				continue;
+			}
+			result.put("accessToken", jwt.issue(m.getMemberId(), nickname, "USER"));
+			result.put("member", Map.of("memberId", m.getMemberId(), "nickname", nickname, "role", "USER", "accountType", "GUEST"));
+			return m;
+		}
+		throw ApiException.conflict("별명을 배정하지 못했어요. 다시 참여해 주세요.");
+	}
+
+	private static String randomNickname() {
+		return NICKNAMES.get(RANDOM.nextInt(NICKNAMES.size()));
 	}
 
 	/** 내 점수 - 마감된 사건마다 AI 판결과 같은 쪽을 고른 횟수와 순위 */
@@ -221,6 +268,7 @@ public class LiveJuryService {
 			cm.put("title", c.getTitle());
 			cm.put("category", c.getCategory());
 			cm.put("summary", c.getSummary());
+			cm.put("voteDeadline", c.getVoteDeadline());
 			m.put("case", cm);
 			m.put("votes", liveDao.liveVotes(sid, c.getCaseId()));
 			m.put("opinions", liveDao.recentOpinions(sid, c.getCaseId(), 6));
@@ -251,7 +299,7 @@ public class LiveJuryService {
 
 	static String displayName(String name) {
 		String n = name == null ? "" : name.strip().replaceAll("\\s+", " ");
-		if (n.isEmpty()) return "배심원 " + (100 + RANDOM.nextInt(900));
+		if (n.isEmpty()) return randomNickname();
 		if (n.codePointCount(0, n.length()) > 12) throw ApiException.badRequest("이름은 12자 이내로 적어 주세요.");
 		if (TextSafety.isToxic(n)) throw ApiException.badRequest("다른 이름을 써 주세요.");
 		return TextSafety.mask(n);

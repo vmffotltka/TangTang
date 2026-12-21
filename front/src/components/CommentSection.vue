@@ -1,5 +1,12 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 import http from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
 import { timeAgo } from "@/utils/format";
@@ -8,6 +15,12 @@ import AppDialog from "./ui/AppDialog.vue";
 import AsyncState from "./ui/AsyncState.vue";
 import ReportDialog from "./ReportDialog.vue";
 const props = defineProps({
+  discussion: Boolean,
+  guestEntry: Boolean,
+  joinGuest: Function,
+  opinions: { type: Array, default: () => [] },
+  joining: Boolean,
+  live: Boolean,
   targetType: String,
   targetId: [Number, String],
   title: { type: String, default: "댓글" },
@@ -23,29 +36,95 @@ const auth = useAuthStore(),
   reportOpen = ref(false),
   reportId = ref(null),
   notice = ref("");
-async function load() {
-  error.value = "";
+const list = ref(null),
+  unread = ref(false);
+const messages = computed(() => {
+  if (!props.discussion) return comments.value;
+  return [...comments.value, ...props.opinions].sort(
+    (a, b) =>
+      (b.createdAt || "").localeCompare(a.createdAt || "") ||
+      (b.commentId ?? b.voteId) - (a.commentId ?? a.voteId),
+  );
+});
+watch(messages, async (rows, previous) => {
+  const el = list.value;
+  if (!props.discussion || !el || atTop()) return;
+  // 새 글이 위에 붙어도 읽고 있던 첫 번째 줄은 같은 위치에 둡니다.
+  const top = el.getBoundingClientRect().top;
+  const anchor = Array.from(el.children).find(
+    (item) => item.getBoundingClientRect().bottom > top,
+  );
+  const offset = anchor?.offsetTop;
+  await nextTick();
+  if (anchor?.parentElement === el) el.scrollTop += anchor.offsetTop - offset;
+  if (rows.length > previous.length) unread.value = true;
+});
+const POLL_INTERVAL = 3000;
+let timer,
+  fetching = false,
+  request = 0,
+  delay = POLL_INTERVAL;
+function atTop() {
+  return !list.value || list.value.scrollTop <= 1;
+}
+function latest() {
+  if (list.value) {
+    list.value.scrollTop = 0;
+    list.value.firstElementChild?.scrollIntoView({ block: "nearest" });
+  }
+  unread.value = false;
+}
+async function load(background = false) {
+  clearTimeout(timer);
+  fetching = true;
+  const seq = ++request;
+  if (!background) error.value = "";
   try {
-    comments.value = await http.get("/comments", {
+    const rows = await http.get("/comments", {
       params: { targetType: props.targetType, targetId: props.targetId },
     });
-  } catch (e) {
-    error.value = e.message;
-  } finally {
+    if (seq !== request) return;
+    if (background && error.value) error.value = "";
+    comments.value = rows;
+    delay = POLL_INTERVAL;
     loading.value = false;
+  } catch (e) {
+    if (seq !== request) return;
+    delay = Math.min(delay * 2, 30000);
+    if (!background) error.value = e.message;
+  } finally {
+    if (seq === request) {
+      fetching = false;
+      loading.value = false;
+      schedule();
+    }
   }
 }
+function sendOnEnter(event) {
+  if (
+    !props.discussion ||
+    event.isComposing ||
+    event.keyCode === 229 ||
+    event.shiftKey
+  )
+    return;
+  event.preventDefault();
+  write();
+}
 async function write() {
-  if (busy.value || !content.value.trim()) return;
+  if (busy.value || props.joining || !content.value.trim()) return;
+  const draft = content.value;
   busy.value = true;
   error.value = "";
   try {
+    if (!auth.loggedIn && props.guestEntry && !(await props.joinGuest()))
+      return;
     await http.post("/comments", {
       targetType: props.targetType,
       targetId: Number(props.targetId),
-      content: content.value.trim(),
+      content: draft.trim(),
     });
-    content.value = "";
+    if (content.value === draft) content.value = "";
     await load();
   } catch (e) {
     error.value = e.message;
@@ -88,23 +167,51 @@ async function remove() {
     busy.value = false;
   }
 }
-onMounted(load);
+function schedule() {
+  clearTimeout(timer);
+  if (props.live && !document.hidden && !fetching)
+    timer = setTimeout(() => (busy.value ? schedule() : load(true)), delay);
+}
+watch(() => props.live, schedule);
+onMounted(() => {
+  document.addEventListener("visibilitychange", schedule);
+  load();
+});
+onBeforeUnmount(() => {
+  request++;
+  clearTimeout(timer);
+  document.removeEventListener("visibilitychange", schedule);
+});
 </script>
 <template>
-  <section class="comments">
+  <section class="comments" :class="{ discussion }">
     <header>
       <h3>{{ title }}</h3>
-      <span>{{ comments.length }}</span>
+      <span>{{ messages.length }}</span>
+      <AppButton v-if="unread" size="sm" variant="secondary" @click="latest"
+        >새 글 보기 ↑</AppButton
+      >
     </header>
-    <form v-if="auth.loggedIn" class="comment-composer" @submit.prevent="write">
+    <form
+      v-if="auth.loggedIn || guestEntry"
+      class="comment-composer"
+      @submit.prevent="write"
+    >
       <label class="sr-only" :for="`comment-${targetType}-${targetId}`"
         >의견 작성</label
       ><textarea
         :id="`comment-${targetType}-${targetId}`"
         v-model="content"
-        rows="2"
+        :rows="discussion ? 1 : 2"
+        @keydown.enter="sendOnEnter"
         maxlength="500"
-        placeholder="서로의 생각을 존중하며 의견을 남겨주세요."
+        :placeholder="
+          guestEntry
+            ? '전송하면 자동 별명으로 참여해요.'
+            : discussion
+              ? '배심원들과 이야기를 나눠보세요.'
+              : '서로의 생각을 존중하며 의견을 남겨주세요.'
+        "
       />
       <footer>
         <span>{{ content.length }} / 500</span
@@ -112,8 +219,8 @@ onMounted(load);
           type="submit"
           size="sm"
           :loading="busy"
-          :disabled="!content.trim()"
-          >등록</AppButton
+          :disabled="joining || !content.trim()"
+          >{{ discussion ? "전송" : "등록" }}</AppButton
         >
       </footer>
     </form>
@@ -123,43 +230,55 @@ onMounted(load);
       >하고 생각을 나눠보세요.
     </p>
     <p v-if="notice" class="info-box" role="status">{{ notice }}</p>
-    <AsyncState :loading="loading" :error="error" retry @retry="load"
-      ><ul class="comment-list">
-        <li v-for="comment in comments" :key="comment.commentId">
+    <AsyncState :loading="loading" :error="error" retry @retry="load()"
+      ><ul
+        ref="list"
+        class="comment-list"
+        @scroll="atTop() && (unread = false)"
+      >
+        <li
+          v-for="comment in messages"
+          :key="comment.voteId ? `vote-${comment.voteId}` : comment.commentId"
+        >
           <header>
             <span class="comment-avatar">{{
               (comment.nickname || "익명").slice(0, 1)
-            }}</span><b>{{ comment.nickname || "탈퇴한 회원" }}</b
-            ><time>{{ timeAgo(comment.createdAt) }}</time
-            ><AppButton
-              v-if="
-                auth.member?.memberId === comment.memberId &&
-                !comment.blinded &&
-                editing !== comment.commentId
-              "
-              variant="ghost"
-              size="sm"
-              @click="startEdit(comment)"
-              >수정</AppButton
-            ><AppButton
-              v-if="auth.member?.memberId === comment.memberId || auth.isAdmin"
-              variant="ghost"
-              size="sm"
-              @click="
-                removeId = comment.commentId;
-                removeOpen = true;
-              "
-              >삭제</AppButton
-            ><AppButton
-              v-else-if="auth.loggedIn"
-              variant="ghost"
-              size="sm"
-              @click="
-                reportId = comment.commentId;
-                reportOpen = true;
-              "
-              >신고</AppButton
-            >
+            }}</span><b>{{ comment.nickname || "탈퇴한 회원" }}</b>
+            <slot v-if="comment.voteId" name="opinion" :vote="comment" />
+            <time>{{ timeAgo(comment.createdAt) }}</time>
+            <template v-if="!comment.voteId"
+              ><AppButton
+                v-if="
+                  auth.member?.memberId === comment.memberId &&
+                  !comment.blinded &&
+                  editing !== comment.commentId
+                "
+                variant="ghost"
+                size="sm"
+                @click="startEdit(comment)"
+                >수정</AppButton
+              ><AppButton
+                v-if="
+                  auth.member?.memberId === comment.memberId || auth.isAdmin
+                "
+                variant="ghost"
+                size="sm"
+                @click="
+                  removeId = comment.commentId;
+                  removeOpen = true;
+                "
+                >삭제</AppButton
+              ><AppButton
+                v-else-if="auth.loggedIn"
+                variant="ghost"
+                size="sm"
+                @click="
+                  reportId = comment.commentId;
+                  reportOpen = true;
+                "
+                >신고</AppButton
+              >
+            </template>
           </header>
           <form
             v-if="editing === comment.commentId"
@@ -179,11 +298,16 @@ onMounted(load);
           </form>
           <p v-else :class="['pre', { muted: comment.blinded }]">
             {{
-              comment.blinded ? "신고로 가려진 댓글입니다." : comment.content
+              comment.blinded
+                ? "신고로 가려진 댓글입니다."
+                : comment.voteId
+                  ? comment.opinion
+                  : comment.content
             }}
           </p>
+          <slot v-if="comment.voteId" name="reactions" :vote="comment" />
         </li>
-        <li v-if="!comments.length" class="comment-empty">
+        <li v-if="!messages.length" class="comment-empty">
           첫 번째 의견을 남겨주세요.
         </li>
       </ul></AsyncState
@@ -255,6 +379,42 @@ onMounted(load);
   color: var(--green);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.discussion > header {
+  min-height: 40px;
+  margin-bottom: 12px;
+}
+.discussion .comment-composer {
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+}
+.discussion .comment-composer textarea {
+  min-width: 0;
+  min-height: 52px;
+  max-height: 140px;
+  field-sizing: content;
+}
+.discussion .comment-composer footer {
+  flex: none;
+  gap: 12px;
+  padding: 8px;
+}
+@media (max-width: 600px) {
+  .discussion .comment-composer footer span {
+    display: none;
+  }
+}
+.discussion .comment-list header {
+  flex-wrap: wrap;
+}
+.discussion .comment-list {
+  position: relative;
+  overflow-anchor: none;
+  max-height: min(42vh, 360px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
 }
 .comment-list {
   padding: 0;
