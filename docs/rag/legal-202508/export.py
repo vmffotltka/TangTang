@@ -1,4 +1,4 @@
-"""생활 분쟁 관련 법률을 조문별 JSON Lines로 내보낸다."""
+"""생활 분쟁 관련 법령을 조문별 JSON Lines로 내보낸다."""
 
 import hashlib
 import json
@@ -16,12 +16,12 @@ ARTICLE = re.compile(r'^(제\d+조(?:의\d+)?)', re.M)
 SECTION = re.compile(r'^ *제\d+[편장절관](?:의\d+)?(?:\s|$)', re.M)
 
 
-def load_laws(path):
+def load_laws(path, listing):
     if hashlib.sha256(path.read_bytes()).hexdigest() != SHA256:
         raise ValueError('원본 Parquet 파일의 SHA-256이 다릅니다.')
 
     groups = {}
-    for line in (ROOT / 'laws.txt').read_text(encoding='utf-8-sig').splitlines():
+    for line in (ROOT / listing).read_text(encoding='utf-8-sig').splitlines():
         category, *names = line.split(',')
         groups.update(dict.fromkeys(names, category))
 
@@ -33,7 +33,7 @@ def load_laws(path):
     """, [str(path), list(groups)]).fetchall()
 
     if len(rows) != len(groups) or {row[0] for row in rows} != set(groups):
-        raise ValueError('법률 목록과 원본이 일치하지 않습니다.')
+        raise ValueError('법령 목록과 원본이 일치하지 않습니다.')
     return groups, rows
 
 
@@ -50,11 +50,12 @@ def articles(raw):
         text = SECTION.split(body[match.end():end], maxsplit=1)[0].strip()
         if not text or text.startswith('삭제'):
             continue
+        if re.fullmatch(r'\([^()\n]+\)', text):
+            continue
         yield match.group(1), match.group(1) + text
 
 
-def export(path):
-    groups, rows = load_laws(path)
+def export(groups, rows, output):
     records = {}
     for name, uid, header, raw in rows:
         for number, text in articles(raw):
@@ -69,13 +70,22 @@ def export(path):
             }
 
     if {row['lawName'] for row in records.values()} != set(groups):
-        raise ValueError('조문이 없는 법률이 있습니다.')
+        raise ValueError('조문이 없는 법령이 있습니다.')
 
-    with (ROOT / 'articles.jsonl').open('w', encoding='utf-8', newline='\n') as out:
+    with (ROOT / output).open('w', encoding='utf-8', newline='\n') as out:
         for record in records.values():
             print(json.dumps(record, ensure_ascii=False), file=out)
-    print(f'{len(rows)}개 법률, {len(records)}개 조문')
+    print(f'{output} - {len(rows)}개 법령, {len(records)}개 조문')
 
 
 if __name__ == '__main__':
-    export(Path(sys.argv[1]))
+    path = Path(sys.argv[1])
+    files = [('laws', 'articles'), ('additional', 'additional'), ('regulations', 'regulations')]
+    seen = set()
+    for listing, output in files:
+        groups, rows = load_laws(path, listing + '.txt')
+        ids = {row[1] for row in rows}
+        if ids & seen or len(ids) != len(rows):
+            raise ValueError('법령 ID가 중복됩니다.')
+        seen.update(ids)
+        export(groups, rows, output + '.jsonl')
