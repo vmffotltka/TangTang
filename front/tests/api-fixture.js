@@ -328,7 +328,7 @@ export async function installApi(page, overrides = {}) {
             arguments:
               id === 201
                 ? state.args201
-                : [
+                : (state.arguments ?? [
                     {
                       round: 1,
                       side: "P",
@@ -352,7 +352,7 @@ export async function installApi(page, overrides = {}) {
                       summary: "실제 사용한 기간도 고려해야 합니다.",
                       content: "피고 측의 전체 변론 기록입니다.",
                     },
-                  ],
+                  ]),
             myVote: state.myVote,
             canVote:
               id !== 201 &&

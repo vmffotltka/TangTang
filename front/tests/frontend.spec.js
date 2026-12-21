@@ -600,6 +600,51 @@ test("a lawyer's cited law appears as an evidence card in the courtroom and the 
     page.getByRole("heading", { name: "이 변론의 근거" }).first(),
   ).toBeVisible();
 });
+test("gift resale shows the Supreme Court source in the courtroom and record", async ({
+  page,
+}) => {
+  const url = "https://law.go.kr/LSW/precInfoP.do?precSeq=144219";
+  const summary = "대법원 2010다5878은 증여 부동산의 상속세 부담을 다뤘습니다.";
+  await installApi(page, {
+    arguments: [
+      {
+        round: 1,
+        side: "P",
+        summary,
+        content: summary,
+        grounds: [
+          {
+            type: "COURT",
+            ref: "2010다5878",
+            title: "대법원 구상금",
+            plain: "별도 의무의 합의를 살핍니다.",
+            url,
+          },
+        ],
+      },
+    ],
+  });
+  await page.goto("/cases/101");
+  const stage = page.getByRole("region", { name: "법정" });
+  await stage.getByRole("button", { name: "재판 입장하기" }).click();
+  await stage.getByRole("button", { name: "모두진술", exact: true }).click();
+  await stage.getByRole("button", { name: "멈추기" }).click();
+  const card = stage.locator(".evidence");
+  for (let i = 0; i < 12 && !(await card.count()); i++)
+    await page.keyboard.press("ArrowRight");
+  await expect(card).toContainText("대법원 유사 판례");
+  await expect(card.getByRole("link")).toHaveAttribute("href", url);
+  await page.getByRole("button", { name: "재판 기록", exact: true }).click();
+  await page
+    .locator("details.fold > summary")
+    .filter({ hasText: "모두진술" })
+    .click();
+  await page.getByText("전문 읽기").first().click();
+  await expect(
+    page.locator(".law-list a").filter({ hasText: "2010다5878" }).first(),
+  ).toHaveAttribute("href", url);
+});
+
 test("verdict is announced before the document opens, and can be skipped", async ({
   page,
 }) => {

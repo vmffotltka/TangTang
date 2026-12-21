@@ -219,7 +219,12 @@ async function huddled(started) {
 const groundsOf = (a) =>
   (a?.grounds || []).map((g) => ({
     ref: g.ref,
-    title: g.title,
+    title:
+      g.type === "COURT"
+        ? `유사 판례 · ${g.title}`
+        : g.type === "CASE"
+          ? `탕탕 모의재판 · ${g.title}`
+          : g.title,
     url: g.url,
     content: g.plain || g.text,
   }));

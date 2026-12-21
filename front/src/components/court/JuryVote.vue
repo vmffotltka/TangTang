@@ -25,6 +25,11 @@ const CHOICES = {
   D: { label: "피고 승", hint: "피고의 말이 맞아요" },
 };
 const c = computed(() => props.trial.case);
+const giftDispute = computed(() =>
+  props.trial.arguments?.some((a) =>
+    a.grounds?.some((g) => g.type === "COURT" && g.ref === "2010다5878"),
+  ),
+);
 const open = computed(() => c.value.status === "DELIBERATING" && !props.closed);
 const left = computed(() =>
   props.seconds > 0 && props.seconds <= 60
@@ -54,7 +59,11 @@ const waiting = computed(() => {
           <strong>{{ nickname }}</strong> 배심원으로 참여 중
         </p>
         <p v-if="!trial.mySide && trial.canVote && open && !trial.myVote">
-          당신이라면 누구의 손을 들어주시겠어요?
+          {{
+            giftDispute
+              ? "선물을 보관하기로 약속했나요? 선물을 고를 때와 팔 때, 서로의 입장을 얼마나 생각했나요?"
+              : "당신이라면 누구의 손을 들어주시겠어요?"
+          }}
         </p>
       </div>
       <span v-if="open" class="deadline"

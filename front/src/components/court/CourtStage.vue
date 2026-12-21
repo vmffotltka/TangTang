@@ -357,7 +357,11 @@ defineExpose({ enter });
             class="evidence"
           >
             <small>{{
-              beat.ground.type === "CASE" ? "판례 제시" : "근거 제시"
+              beat.ground.type === "COURT"
+                ? "대법원 유사 판례"
+                : beat.ground.type === "CASE"
+                  ? "탕탕 모의재판"
+                  : "근거 제시"
             }}</small>
             <div>
               <a

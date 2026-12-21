@@ -12,7 +12,7 @@ export const plainText = (text) =>
 /** 말 속에 나온 조문 · 사건번호와 맞는 근거 카드 */
 export function groundFor(line, grounds = []) {
   return grounds.find((g) => {
-    if (g.type === "CASE") return line.includes(g.ref);
+    if (g.type === "CASE" || g.type === "COURT") return line.includes(g.ref);
     const article = String(g.ref).match(/제\s*\d+\s*조(?:의\s*\d+)?/)?.[0];
     return (
       article && line.replace(/\s/g, "").includes(article.replace(/\s/g, ""))
