@@ -70,8 +70,8 @@ const steps = [
       <div class="backdrop" aria-hidden="true" />
       <div class="container hero-copy">
         <h1 id="hero-title" class="enter">
-          <span class="kicker">미안하다고 하려 했는데…</span>
-          근데 <em>걔가 먼저</em> 잘못했잖아!
+          <span class="kicker">우리끼리 하면 싸움,</span>
+          여기서 하면 <em>재판</em>
         </h1>
         <p class="enter" style="--i: 1">
           AI 변호사가 대신 싸우고, AI 판사가 판결합니다.
