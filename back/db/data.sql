@@ -13,6 +13,7 @@ TRUNCATE TABLE llm_call_log; TRUNCATE TABLE batch_log; TRUNCATE TABLE report; TR
 TRUNCATE TABLE board; TRUNCATE TABLE notice; TRUNCATE TABLE weekly_report; TRUNCATE TABLE news_source; TRUNCATE TABLE elo_history;
 TRUNCATE TABLE precedent_idf; TRUNCATE TABLE precedent_vector; TRUNCATE TABLE match_stats; TRUNCATE TABLE appeal; TRUNCATE TABLE verdict;
 TRUNCATE TABLE reaction; TRUNCATE TABLE jury_vote; TRUNCATE TABLE argument; TRUNCATE TABLE statement_item; TRUNCATE TABLE statement;
+TRUNCATE TABLE live_juror; TRUNCATE TABLE live_round; TRUNCATE TABLE live_session; TRUNCATE TABLE case_access;
 TRUNCATE TABLE consult_message; TRUNCATE TABLE trial_case; TRUNCATE TABLE member;
 SET FOREIGN_KEY_CHECKS = 1;
 

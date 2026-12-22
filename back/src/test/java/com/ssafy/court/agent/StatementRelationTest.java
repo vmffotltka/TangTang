@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 /** 진술서에 남은 관계 호칭을 "상대방"으로 바꾸는 규칙 - 익명화 뒤 판사가 누구 얘기인지 헷갈리지 않게 합니다. */
@@ -32,5 +34,16 @@ class StatementRelationTest {
 		assertEquals("상대방이 늦었다", ConsultAgent.relationToOther("상대방이 늦었다", null));
 		assertEquals("상대방이 늦었다", ConsultAgent.relationToOther("상대방이 늦었다", " "));
 		assertNull(ConsultAgent.relationToOther(null, "룸메이트"));
+	}
+
+	@Test
+	void 꾸밈말이_붙은_관계는_끝_낱말도_바꾼다() {
+		// 관계 "회사 입사 동기"인데 진술서에는 "동기가 계속 화를 냈다"로 남았습니다.
+		List<String> names = ConsultAgent.relationNames("회사 입사 동기");
+		assertTrue(names.contains("동기"));
+		String out = "본인이 미안하다고 했지만 동기가 계속 화를 냈다.";
+		for (String r : names) out = ConsultAgent.relationToOther(out, r);
+		assertEquals("본인이 미안하다고 했지만 상대방이 계속 화를 냈다.", out);
+		assertFalse(ConsultAgent.relationNames("친구 사이").contains("사이"));
 	}
 }

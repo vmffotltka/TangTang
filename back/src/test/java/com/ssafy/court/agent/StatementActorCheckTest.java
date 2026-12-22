@@ -59,4 +59,16 @@ class StatementActorCheckTest {
 		assertTrue(ConsultAgent.statementProblems("{\"items\":[{\"type\":\"FACT\",\"content\":\"상대방이 늦었다.\"}]}", SAID).isEmpty());
 		assertTrue(ConsultAgent.statementProblems("진술서", SAID).isEmpty());
 	}
+
+	@Test
+	void 의뢰인이_말한_금액과_상대의_말이_빠지면_짚는다() {
+		// 실행 중 "탕수육 2만 원을 반씩 냈다"가 빠지고 "5천 원을 돌려받고 싶다"만 남았습니다.
+		List<String> said = List.of("음식이 오자마자 동기가 소스를 부어 버렸어요. 항의했더니 '어차피 맛은 똑같잖아'라고 했어요. 탕수육은 2만 원이었고 반씩 냈어요.",
+				"제 몫 중 5천 원을 돌려받고 싶어요.");
+		String written = "상대방이 소스를 부었다. 상대방이 '어차피 맛은 똑같잖아'라고 말했다. 본인은 5천원을 돌려받고 싶다.";
+		List<String> problems = ConsultAgent.omissions(written, said);
+		assertEquals(1, problems.size());
+		assertTrue(problems.get(0).contains("2만 원"));
+		assertTrue(ConsultAgent.omissions(written + " 탕수육 값 2만원을 반씩 냈다.", said).isEmpty(), "띄어쓰기가 달라도 같은 금액");
+	}
 }

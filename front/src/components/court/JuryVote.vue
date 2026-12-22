@@ -105,6 +105,8 @@ const waiting = computed(() => {
           >논리력 <b>{{ standing.elo }}</b></span
         ><span v-if="standing.rank" class="rank"
           >{{ standing.rank }}위 / {{ standing.jurors }}명</span
+        ><span v-else-if="standing.guest" class="rank"
+          >손님 배심원 · 가입하면 랭킹에 올라요</span
         ><span v-else class="rank"
           >투표 {{ toRanked }}번 더 하면 랭킹 등재</span
         >

@@ -207,8 +207,10 @@ public class ConsultAgent {
 		} catch (IllegalArgumentException e) {
 			return problems;
 		}
+		StringBuilder written = new StringBuilder();
 		for (JsonNode n : root.path("items")) {
 			String content = n.path("content").asText("").strip();
+			written.append(content).append(' ');
 			String actor = n.path("actor").asText("").strip();
 			String quote = n.path("quote").asText("").strip();
 			if (content.isEmpty()) continue;
@@ -218,11 +220,42 @@ public class ConsultAgent {
 			if (("본인".equals(actor) || "상대방".equals(actor)) && !actor.equals(subject)) {
 				problems.add("\"" + content + "\" - 근거 발언 \"" + quote + "\"에서 그 일을 한 사람은 " + actor + "입니다. 문장을 \"" + actor + "\"(으)로 시작합니다.");
 			}
-			if ("FACT".equalsIgnoreCase(n.path("type").asText("FACT")) && !quote.isEmpty() && !saidBy(quote, said)) {
+			// 증거도 의뢰인이 말한 것만 - 실행 중 피고 진술서에 원고 요약 속 말이 "증거"로 들어갔습니다.
+			if (n.path("type").asText("FACT").toUpperCase().matches("FACT|EVIDENCE") && !quote.isEmpty() && !saidBy(quote, said)) {
 				problems.add("\"" + content + "\" - 근거 발언 \"" + quote + "\"은 의뢰인이 한 말에 없습니다. 의뢰인 말에서 근거를 찾거나 항목을 뺍니다.");
 			}
 		}
+		problems.addAll(omissions(written.toString(), said));
 		return problems;
+	}
+
+	/** 금액("2만 원")과 따옴표 속 말("'알았어'") - 판결이 기대는 사실이라 진술서에서 빠지면 안 됩니다. */
+	private static final Pattern MONEY = Pattern.compile("\\d[\\d,]*\\s*[만천백]?\\s*원");
+	private static final Pattern QUOTED = Pattern.compile("['‘“\"]([^'’”\"]{2,40})['’”\"]");
+
+	/**
+	 * 의뢰인이 말한 금액 · 따옴표 속 말이 진술서 어디에도 없는지 - 실행 중 "탕수육 2만 원을 반씩 냈다"가 빠져
+	 * "5천 원을 돌려받고 싶다"는 주장만 근거 없이 남은 일이 있었습니다. 고쳐 쓸 때 넣으라고 알려 줍니다.
+	 */
+	static List<String> omissions(String written, List<String> said) {
+		String flat = written.replaceAll("[\\s,]", "");
+		Set<String> missing = new java.util.LinkedHashSet<>();
+		for (String s : said) {
+			if (s == null) continue;
+			Matcher money = MONEY.matcher(s);
+			while (money.find()) {
+				String amount = money.group();
+				if (!flat.contains(amount.replaceAll("[\\s,]", ""))) missing.add(amount.strip());
+			}
+			Matcher quoted = QUOTED.matcher(s);
+			while (quoted.find()) {
+				String words = quoted.group(1).strip();
+				if (!saidBy(words, List.of(written))) missing.add("'" + words + "'");
+			}
+		}
+		return missing.stream()
+				.map(w -> "의뢰인이 말한 " + w + "이(가) 진술서에 없습니다. 그 말이 든 의뢰인 발언을 근거로 사실(FACT) 항목을 하나 더하거나 기존 항목에 넣습니다.")
+				.toList();
 	}
 
 	private static final Pattern SUBJECT = Pattern.compile("본인|상대방");
@@ -271,6 +304,10 @@ public class ConsultAgent {
 	static List<String> relationNames(String relation) {
 		if (relation == null || relation.isBlank()) return List.of();
 		List<String> names = new ArrayList<>(List.of(relation.strip()));
+		// "회사 입사 동기"처럼 꾸밈말이 붙은 관계는 대화에서 끝 낱말("동기")로만 부릅니다 - 실행 중 진술서에 "동기"가 그대로 남았습니다.
+		String[] words = relation.strip().split("\\s+");
+		String last = words[words.length - 1];
+		if (words.length > 1 && last.length() >= 2 && !last.matches("사이|관계|지간")) names.add(last);
 		if (relation.matches(".*(연인|커플|애인).*")) names.addAll(List.of("남자친구", "여자친구", "남친", "여친", "애인"));
 		return names;
 	}

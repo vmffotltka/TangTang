@@ -57,7 +57,8 @@ public class RankingService {
 		m.put("rank", ranked ? memberDao.rankAt(memberId, num(stats.get("elo"))) : null);
 		m.put("jurors", memberDao.countRanked());
 		m.put("minVotes", MIN_VOTES);
-		m.remove("accountType");
+		// 손님(가입 없이 참여한 배심원)은 랭킹에서 빠집니다 - 화면이 "몇 번 더 하면 등재"라고 잘못 안내하지 않게 알려 줍니다.
+		m.put("guest", "GUEST".equals(m.remove("accountType")));
 		return m;
 	}
 
