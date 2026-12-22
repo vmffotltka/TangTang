@@ -343,32 +343,16 @@ defineExpose({ enter });
             >{{ shown }}<span class="ghost">{{ text.slice(typed) }}</span></span
           >
         </p>
-        <Transition name="evidence">
-          <aside
-            v-if="beat.ground && typed >= text.length"
-            :key="beat.key"
-            class="evidence"
+        <div v-if="beat.ground && typed >= text.length" class="evidence">
+          <RouterLink
+            v-if="beat.ground.caseId"
+            :to="`/cases/${beat.ground.caseId}/verdict`"
+            target="_blank"
+            rel="noopener noreferrer"
+            >출처</RouterLink
           >
-            <small>{{
-              beat.ground.type === "COURT"
-                ? "대법원 유사 판례"
-                : beat.ground.type === "CASE"
-                  ? "탕탕 모의재판"
-                  : "근거 제시"
-            }}</small>
-            <div>
-              <RouterLink
-                v-if="beat.ground.caseId"
-                :to="`/cases/${beat.ground.caseId}/verdict`"
-                >{{ beat.ground.ref }}</RouterLink><b v-else>{{
-                beat.ground.ref
-              }}</b>
-              <span v-if="beat.ground.title">{{ beat.ground.title }}</span>
-            </div>
-            <p v-if="beat.ground.plain">{{ beat.ground.plain }}</p>
-            <LawSource :law="beat.ground" />
-          </aside>
-        </Transition>
+          <LawSource v-else :law="beat.ground">출처</LawSource>
+        </div>
         <div v-if="beat.preparing" class="preparing" aria-hidden="true">
           <i v-for="n in 3" :key="n" />
         </div>
@@ -768,52 +752,17 @@ defineExpose({ enter });
 .evidence {
   position: relative;
   z-index: 1;
-  display: grid;
-  gap: 3px;
-  margin-top: 12px;
-  padding: 11px 15px 12px;
-  border-left: 4px solid var(--gold);
-  border-radius: 4px 10px 10px 4px;
-  background: var(--gold-soft);
-}
-.evidence small {
-  color: var(--gold);
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-.evidence div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 9px;
-}
-.evidence a,
-.evidence b {
-  color: var(--brown);
-  font-weight: 800;
 }
 .evidence a {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  color: var(--brown);
+  font-size: 0.83rem;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.evidence span {
-  color: var(--ink-2);
-  font-size: 0.86rem;
-}
-.evidence p {
-  color: var(--ink-2);
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-.evidence-enter-active {
-  animation: slap 0.4s var(--ease) both;
-}
-@keyframes slap {
-  from {
-    transform: translateY(10px) rotate(-1.5deg);
-    opacity: 0;
-  }
+  white-space: nowrap;
 }
 .preparing {
   display: flex;
@@ -1043,7 +992,6 @@ defineExpose({ enter });
 }
 @media (prefers-reduced-motion: reduce) {
   .bubble,
-  .evidence-enter-active,
   .bang,
   .preparing i,
   .round-title * {

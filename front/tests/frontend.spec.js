@@ -635,7 +635,7 @@ test("in a recess the party picks a plan for the lawyer, hidden as a choice", as
     "나누기로 약속한 점을 강조해 주세요.\n추가로 알려 드려요: 카톡으로 나누자고 한 기록이 있어요.",
   );
 });
-test("a lawyer's cited law appears as an evidence card in the courtroom and the record", async ({
+test("a lawyer's citation is a single source link with details in the record", async ({
   page,
 }) => {
   await installApi(page);
@@ -647,8 +647,12 @@ test("a lawyer's cited law appears as an evidence card in the courtroom and the 
   const card = stage.locator(".evidence");
   for (let i = 0; i < 12 && !(await card.count()); i++)
     await page.keyboard.press("ArrowRight");
-  await expect(card).toContainText("민법 제613조");
-  await expect(card).toContainText("빌린 물건은 약속한 때에 돌려줘야 합니다.");
+  await expect(card).toHaveText("출처");
+  await expect(card.getByRole("link")).toHaveAttribute(
+    "href",
+    new URL("https://www.law.go.kr/법령/민법/제613조").href,
+  );
+  await expect(card.getByRole("link")).toHaveAttribute("target", "_blank");
   await page.getByRole("button", { name: "재판 기록", exact: true }).click();
   await page
     .locator("details.fold > summary")
@@ -657,6 +661,9 @@ test("a lawyer's cited law appears as an evidence card in the courtroom and the 
   await page.getByText("전문 읽기").first().click();
   await expect(page.getByText("원고 측의 전체 변론 기록입니다.")).toBeVisible();
   await expect(page.getByText("[사실1]")).toHaveCount(0);
+  await expect(page.locator(".grounds").first()).toContainText(
+    "빌린 물건은 약속한 때에 돌려줘야 합니다.",
+  );
   await expect(
     page.getByRole("heading", { name: "이 변론의 근거" }).first(),
   ).toBeVisible();
@@ -693,7 +700,7 @@ test("gift resale shows the Supreme Court source in the courtroom and record", a
   const card = stage.locator(".evidence");
   for (let i = 0; i < 12 && !(await card.count()); i++)
     await page.keyboard.press("ArrowRight");
-  await expect(card).toContainText("대법원 유사 판례");
+  await expect(card).toHaveText("출처");
   await expect(card.getByRole("link")).toHaveAttribute("href", url);
   await page.getByRole("button", { name: "재판 기록", exact: true }).click();
   await page

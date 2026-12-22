@@ -24,7 +24,7 @@ const source = computed(() => {
     target="_blank"
     rel="noopener noreferrer"
     :aria-label="`출처 · ${source.name} · ${law.ref} 원문 보기 (새 탭)`"
-    >출처 · {{ source.name }} · {{ law.ref }} 원문 보기 ↗</a
+    ><slot>출처 · {{ source.name }} · {{ law.ref }} 원문 보기 ↗</slot></a
   >
 </template>
 
