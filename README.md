@@ -93,7 +93,7 @@
 1. **[평가 항목 대응표](#평가-항목-대응표)** - 제출 산출물 · 필수 · 추가 · 심화 · 비기능 · 기술 요건
 2. [한눈에 보기](#한눈에-보기)
 3. [화면](#화면)
-4. [산출물](#산출물)
+4. [산출물](#산출물) · [활용 데이터셋](#활용-데이터셋)
 5. [관통 프로젝트 요구사항 대응](#관통-프로젝트-요구사항-대응)
 6. [기술 스택](#기술-스택) · [폴더 구조](#폴더-구조) · [실행 방법](#실행-방법)
 7. [Spring Batch 구현](#spring-batch-구현)
@@ -129,7 +129,7 @@
 | 구현 결과물 | Back-End (Spring Boot) 소스 | [back/](back/) | ✅ |
 | 〃 | Front-End (Vue.js) 소스 | [front/](front/) | ✅ |
 | 〃 | DB Schema.sql | [back/db/schema.sql](back/db/schema.sql) (시연 데이터 [data.sql](back/db/data.sql)) | ✅ |
-| 〃 | 활용 데이터 셋 | [news-dataset-20261211.csv](docs/batch/news-dataset-20261211.csv) (언론사 RSS 367건 + AI 가공), 합성 데이터 [data.sql](back/db/data.sql) · [생성기](back/db/tools/generate-data.js) | ✅ |
+| 〃 | 활용 데이터 셋 | [전체 데이터와 사용처](#활용-데이터셋) · [news-dataset-20261211.csv](docs/batch/news-dataset-20261211.csv) (언론사 RSS 367건 + AI 가공), 합성 데이터 [data.sql](back/db/data.sql) · [생성기](back/db/tools/generate-data.js) | ✅ |
 | 결과 정리 | 최종 보고서 | [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) | ✅ |
 | 〃 | 발표 자료 (PDF) | [docs/presentation/탕탕_발표자료.pdf](docs/presentation/탕탕_발표자료.pdf) | ✅ |
 | 〃 | 외부 API 및 생성형 AI 활용 정리 | [docs/AI_USAGE.md](docs/AI_USAGE.md) | ✅ |
@@ -170,7 +170,7 @@
 
 | 번호 | 요구사항 | 탕탕 구현 | 근거 | |
 |---|---|---|---|:---:|
-| F1313 | 외부 API 연동 | 날씨 대신 주제에 맞는 외부 API 4종: **언론사 RSS 6곳**(매일 "오늘의 사건" 생성), **통계청 KOSIS**(판사의 공공 통계 근거), **NAVER 검색**(판사의 사실 확인), **국가법령정보 Open API(법제처)**(판결 · 변론의 법령 근거 - 현행 조문 58개를 배치로 수집). JSON / XML 응답을 서버에서 받아 가공 | [external/](back/src/main/java/com/ssafy/court/external) · [AI 활용 정리 5장](docs/AI_USAGE.md#5-외부-api) · [RAG 3장](docs/RAG.md#3-자료-수집---legalcorpusjob) | ✅ |
+| F1313 | 외부 API 연동 | 날씨 대신 주제에 맞는 외부 API 4종: **언론사 RSS 6곳**(매일 "오늘의 사건" 생성), **통계청 KOSIS**(판사의 공공 통계 근거), **NAVER 검색**(판사의 사실 확인), **국가법령정보 Open API(법제처)**(판결 · 변론의 법령 근거 - 법령 9종의 조문 59개를 배치 수집 대상으로 설정). JSON / XML 응답을 서버에서 받아 가공 | [external/](back/src/main/java/com/ssafy/court/external) · [AI 활용 정리 5장](docs/AI_USAGE.md#5-외부-api) · [RAG 3장](docs/RAG.md#3-자료-수집---legalcorpusjob) | ✅ |
 | F1314 | AI 데이터 분석 | **저장된 도메인 데이터(사건 · 진술서 · 변론 · 과거 판결 · 배심원 통계)를 AI 입력으로** 사용해, AI 판사가 쟁점을 나누고 판례 · 통계를 근거로 **판결문을 자연어로 출력**. 상담 → 진술서 구조화, 주간 판례집 총평도 AI 가 작성. **법령 근거 검색(RAG)**: 현행 조문을 AI 상황 설명과 함께 임베딩하고 키워드 + 의미 하이브리드로 찾아 판결 이유에 인용, 검색되지 않은 조문 번호는 서버가 지움. 실제 SSAFY GMS(`gpt-4o-mini`, `text-embedding-3-large`) 연동 | S08 선고 · [JudgeAgent](back/src/main/java/com/ssafy/court/agent/JudgeAgent.java) · [AI 활용 정리 4장 · 8.1](docs/AI_USAGE.md#4-ai-기능별-설명) · [RAG](docs/RAG.md) | ✅ |
 
 ### 5. 비기능 요구사항 (명세서 1.4)
@@ -284,6 +284,23 @@
 | 유스케이스 다이어그램 | [planning/docs/images/usecase.png](planning/docs/images/usecase.png) |
 | 화면 설계 파일 | [planning/docs/화면설계서.pdf](planning/docs/화면설계서.pdf) - 화면 15개 (S01~S15) |
 | 시나리오별 화면 (구현 결과) | [docs/SCENARIOS.md](docs/SCENARIOS.md) - 페르소나 3명 + 관리자 · 커뮤니티, 화면 44장 |
+
+### 활용 데이터셋
+
+탕탕은 뉴스에서 공개 재판 주제를 찾고, 법령과 사건 기록을 검색해 변론과 판결의 근거로 씁니다. 아래 수량은 저장소에 포함된 파일과 수집 설정을 기준으로 집계했습니다.
+
+| 데이터 | 출처 · 규모 | 쓰는 곳 |
+|---|---|---|
+| 오늘의 사건 | 언론사 6곳의 RSS · [2026-12-11 기사 367건](docs/batch/news-dataset-20261211.csv) | 중복과 부적합 기사를 걸러낸 뒤 AI가 후보 4건을 논쟁으로 바꾸고 1건을 공개 재판으로 등록했습니다. [AI를 끈 실행 369건](docs/batch/news-dataset-20261209.csv)과 [처리 결과](docs/batch/RUN_LOG.md)를 비교할 수 있습니다. |
+| 법령 검색 자료 | 법제처 국가법령정보 Open API · [현재 수집 대상](back/src/main/resources/legal/corpus.json)은 법령 9종의 조문 59개 | 상담 · 변론 · 판결에서 관련 조문을 찾아 원문 링크를 표시합니다. [2026-12-11 평가용 CSV](docs/rag/legal-corpus-20261211.csv)는 당시 조문 56개를 127개 검색 단위로 나누고 AI 상황 설명을 붙인 자료입니다. |
+| 실제 판례와 조문 요지 | 국가법령정보센터 · [대법원 2010다5878 판결](https://law.go.kr/LSW/precInfoP.do?precSeq=144219) 1건과 [민법 조문 5개](back/src/main/java/com/ssafy/court/legal/GiftEvidence.java) | 선물 재판매 사건에서 양측 변호사와 판사가 증여에 별도 의무가 있었는지 검토합니다. 원래 사건은 증여 부동산의 상속세 부담을 다뤘으므로 유사 판례로 표시합니다. |
+| 시연용 가상 재판 | [생성기](back/db/tools/generate-data.js)로 만든 [초기 데이터](back/db/data.sql) · 회원 41명, 재판 46건, 진술서 89건, 변론 260건, 판결문 37건 | 재판 진행 과정을 재생하고 서비스 안에서 선고된 유사 사건을 검색합니다. 판결문 수에는 항소심도 포함됩니다. |
+| 시연용 배심원 활동 | 같은 초기 데이터에 포함된 투표 895표, 재판 댓글 201건, Elo 변동 이력 770건 | 배심원 토론, AI 판결과 배심원 다수 의견 비교, 개인별 논리력 점수와 순위 변화를 시연합니다. |
+
+**검색 평가와 확장 실험**
+
+- **검색 평가** · [개발 질의 17개](docs/rag/queries_dev.py)와 [보류 질의 11개](docs/rag/queries_holdout.py)로 정답 조문이 상위 3개 안에 드는지 확인했습니다. [상담 패널 평가](docs/rag/eval-strict-20261218.txt)에서는 무관한 질문 11개 중 조문이 표시된 경우가 11개에서 4개로 줄었습니다.
+- **로컬 검색 실험** · [생활 분쟁 법령 160종 · 조문 14,163개](docs/rag/legal-202508/README.md)는 2025년 8월 자료를 10개 분야로 분류한 검색 범위 확장용 자료입니다. 서버에 자동 적재되지 않으며 위 검색 평가에서도 제외했습니다. 원본과 가공 범위, CC BY 4.0 출처는 링크에 정리했습니다.
 
 ### Spring Batch (F901 ~ F906)
 
