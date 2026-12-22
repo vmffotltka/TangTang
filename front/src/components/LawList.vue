@@ -21,7 +21,7 @@ const safeUrl = (value) => {
     <li v-for="l in laws" :key="l.ref">
       <div class="row">
         <a
-          v-if="safeUrl(l.url)"
+          v-if="compact && safeUrl(l.url)"
           :href="safeUrl(l.url)"
           target="_blank"
           rel="noopener"

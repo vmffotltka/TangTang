@@ -86,14 +86,6 @@ const balance = computed(() => {
 const nameOf = (who) =>
   who === "J" ? "AI 판사" : `${who === "P" ? "원고" : "피고"} 측 AI 변호사`;
 
-function safeUrl(value) {
-  try {
-    const url = new URL(value);
-    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 function read() {
   try {
     return JSON.parse(localStorage.getItem(storageKey.value)) || {};
@@ -365,16 +357,12 @@ defineExpose({ enter });
                   : "근거 제시"
             }}</small>
             <div>
-              <a
-                v-if="safeUrl(beat.ground.url)"
-                :href="safeUrl(beat.ground.url)"
-                target="_blank"
-                rel="noopener"
-                >{{ beat.ground.ref }}</a><RouterLink
-                v-else-if="beat.ground.caseId"
+              <RouterLink
+                v-if="beat.ground.caseId"
                 :to="`/cases/${beat.ground.caseId}/verdict`"
-                >{{ beat.ground.ref }}</RouterLink
-              ><b v-else>{{ beat.ground.ref }}</b>
+                >{{ beat.ground.ref }}</RouterLink><b v-else>{{
+                beat.ground.ref
+              }}</b>
               <span v-if="beat.ground.title">{{ beat.ground.title }}</span>
             </div>
             <p v-if="beat.ground.plain">{{ beat.ground.plain }}</p>
