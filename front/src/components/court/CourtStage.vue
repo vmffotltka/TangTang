@@ -349,9 +349,11 @@ defineExpose({ enter });
             :to="`/cases/${beat.ground.caseId}/verdict`"
             target="_blank"
             rel="noopener noreferrer"
-            >출처</RouterLink
+            >출처 · {{ beat.ground.ref }}</RouterLink
           >
-          <LawSource v-else :law="beat.ground">출처</LawSource>
+          <LawSource v-else :law="beat.ground"
+            >출처 · {{ beat.ground.ref }}</LawSource
+          >
         </div>
         <div v-if="beat.preparing" class="preparing" aria-hidden="true">
           <i v-for="n in 3" :key="n" />
@@ -762,6 +764,9 @@ defineExpose({ enter });
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .preparing {

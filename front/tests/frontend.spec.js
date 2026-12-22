@@ -647,7 +647,7 @@ test("a lawyer's citation is a single source link with details in the record", a
   const card = stage.locator(".evidence");
   for (let i = 0; i < 12 && !(await card.count()); i++)
     await page.keyboard.press("ArrowRight");
-  await expect(card).toHaveText("출처");
+  await expect(card).toHaveText("출처 · 민법 제613조");
   await expect(card.getByRole("link")).toHaveAttribute(
     "href",
     new URL("https://www.law.go.kr/법령/민법/제613조").href,
@@ -700,7 +700,7 @@ test("gift resale shows the Supreme Court source in the courtroom and record", a
   const card = stage.locator(".evidence");
   for (let i = 0; i < 12 && !(await card.count()); i++)
     await page.keyboard.press("ArrowRight");
-  await expect(card).toHaveText("출처");
+  await expect(card).toHaveText("출처 · 2010다5878");
   await expect(card.getByRole("link")).toHaveAttribute("href", url);
   await page.getByRole("button", { name: "재판 기록", exact: true }).click();
   await page
