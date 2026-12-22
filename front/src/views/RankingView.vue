@@ -4,11 +4,12 @@ import PageHeading from "@/components/ui/PageHeading.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 
 import JuryTier from "@/components/court/JuryTier.vue";
+import HotCases from "@/components/ranking/HotCases.vue";
+import MatchRate from "@/components/ranking/MatchRate.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import http from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
-import { percent, rulingLabel } from "@/utils/format";
 import { signed, tierOf, TIERS } from "@/utils/jury";
 
 const route = useRoute();
@@ -62,7 +63,7 @@ onMounted(load);
         v-for="[key, label] in [
           ['cases', '인기 재판'],
           ['jurors', '배심원 순위'],
-          ['match', 'AI와 배심원'],
+          ['match', 'AI vs 배심원'],
         ]"
         :key="key"
         :class="{ active: tab === key }"
@@ -73,31 +74,7 @@ onMounted(load);
       </button>
     </div>
     <AsyncState :loading="loading" :error="error" retry @retry="load">
-      <section v-if="tab === 'cases'" class="card">
-        <ol class="rank">
-          <li v-for="(c, i) in cases" :key="c.caseId" v-reveal="i">
-            <span class="no">{{ i + 1 }}</span>
-            <RouterLink
-              :to="
-                c.status === 'SENTENCED'
-                  ? `/cases/${c.caseId}/verdict`
-                  : `/cases/${c.caseId}`
-              "
-              class="spacer"
-            >
-              <b>{{ c.title }}</b><br /><span class="muted small"
-                >{{ c.category }} · 관심 {{ c.upCount
-                }}<template v-if="c.ruling">
-                  · {{ rulingLabel(c.ruling) }}</template
-                ></span
-              >
-            </RouterLink>
-          </li>
-          <li v-if="!cases.length" class="muted small">
-            아직 집계된 사건이 없습니다.
-          </li>
-        </ol>
-      </section>
+      <HotCases v-if="tab === 'cases'" :cases="cases" />
       <section v-else-if="tab === 'jurors'" class="jurors">
         <div v-if="me" class="card my-standing" v-reveal>
           <div>
@@ -229,31 +206,7 @@ onMounted(load);
           </div>
         </details>
       </section>
-      <section v-else-if="match" class="card">
-        <h2>
-          AI 판사와 배심원은
-          {{ percent(match.overall.matched, match.overall.total) }}% 같은 판단을
-          했어요
-        </h2>
-        <p class="muted">
-          재판 {{ match.overall.total }}건 중 {{ match.overall.matched }}건
-        </p>
-        <div class="bars">
-          <div v-for="m in match.byCategory" :key="m.category" class="bar-row">
-            <span>{{ m.category }}</span>
-            <div class="track">
-              <div
-                class="fill"
-                :style="{ width: Math.round(m.rate * 100) + '%' }"
-              />
-            </div>
-            <span class="small"
-              >{{ Math.round(m.rate * 100) }}%
-              <span class="muted">({{ m.matched }}/{{ m.total }})</span></span
-            >
-          </div>
-        </div>
-      </section>
+      <MatchRate v-else-if="match" :match="match" />
     </AsyncState>
   </PageLayout>
 </template>
@@ -281,10 +234,6 @@ onMounted(load);
   font-weight: 800;
   font-size: 0.85rem;
   flex: none;
-}
-.rank li:nth-child(-n + 3) .no {
-  background: var(--brown);
-  color: #fff;
 }
 .score {
   font-variant-numeric: tabular-nums;
@@ -533,28 +482,5 @@ onMounted(load);
   .me-gauge .fill {
     animation: none;
   }
-}
-.bars {
-  margin-top: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.bar-row {
-  display: grid;
-  grid-template-columns: 48px 1fr 110px;
-  gap: 12px;
-  align-items: center;
-}
-.track {
-  height: 12px;
-  border-radius: 999px;
-  background: var(--paper-2);
-  overflow: hidden;
-}
-.fill {
-  height: 100%;
-  background: var(--brown);
-  border-radius: 999px;
 }
 </style>

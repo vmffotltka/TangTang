@@ -57,11 +57,15 @@ defineProps({ name: String });
       <path class="c stroke-a" d="M33 17c4 4 4 10 0 14M38 11c8 8 8 18 0 26" />
     </template>
     <template v-else>
+      <!-- 생활 - 장바구니 (중고거래 · 무인점포 · 헬스장 같은 일상 거래) -->
+      <path class="c" d="M17 20v-6a7 7 0 0 1 14 0v6" />
       <path
         class="a"
-        d="M3 25C4 12 13 5 24 5s20 7 21 20c-4-4-10-4-14 0-4-4-10-4-14 0-4-4-10-4-14 0Z"
+        d="M9 16h30a2 2 0 0 1 2 2.2l-2.4 21A3 3 0 0 1 35.6 42H12.4a3 3 0 0 1-3-2.8L7 18.2A2 2 0 0 1 9 16Z"
       />
-      <path class="c stroke-a" d="M24 2v3M24 24v15c0 6-9 6-9 0" />
+      <path class="b" d="M7.5 22h33l-.5 4.5H8z" />
+      <circle class="w" cx="17" cy="20" r="2" />
+      <circle class="w" cx="31" cy="20" r="2" />
     </template>
   </svg>
 </template>

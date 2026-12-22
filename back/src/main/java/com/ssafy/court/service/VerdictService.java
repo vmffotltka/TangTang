@@ -102,10 +102,11 @@ public class VerdictService {
 		}
 	}
 
-	/** 배심원 Elo 를 선고하자마자 정산합니다 - 판결 화면에서 바로 내 점수 변화를 볼 수 있게. 실패하면 랭킹 정산 Job 이 이어받습니다. */
+	/** 배심원 Elo 와 AI·배심원 일치율을 선고하자마자 정산합니다 - 판결 화면과 랭킹에 바로 보이게. 실패하면 랭킹 정산 Job 이 이어받습니다. */
 	private void settleJurors(long caseId) {
 		try {
 			rankingService.settleElo(caseDao.findById(caseId));
+			rankingService.refreshMatchStats();
 		} catch (RuntimeException e) {
 			log.warn("[선고] 사건 {} Elo 즉시 정산 실패 - 랭킹 정산 Job 이 이어받습니다: {}", caseId, e.getMessage());
 		}

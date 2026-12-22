@@ -340,6 +340,12 @@ out.push(`INSERT INTO jury_vote (vote_id, case_id, member_id, choice, opinion, l
 out.push(`INSERT INTO verdict (case_id, instance, ruling, order_text, reason, penalty, cited_precedents, public_stats, planner_trace, jury_result, jury_p, jury_d, jury_settle, is_matched, created_at) VALUES\n  ${verdictRows.join(',\n  ')};\n`);
 out.push(`INSERT INTO reaction (target_type, target_id, member_id, up) VALUES\n  ${reactionRows.join(',\n  ')};\n`);
 out.push(demo.sql.join('\n'));
+out.push(`-- AI 판사 vs 배심원 일치율 - 원래 랭킹 정산 Job(04:00)이 채우는 집계를 미리 채워 둡니다.
+INSERT INTO match_stats (category, total, matched, rate)
+  SELECT c.category, COUNT(*), COALESCE(SUM(vd.is_matched = 1), 0), COALESCE(SUM(vd.is_matched = 1), 0) / COUNT(*)
+  FROM verdict vd JOIN trial_case c ON c.case_id = vd.case_id
+  WHERE vd.is_matched IS NOT NULL AND vd.instance = 1 GROUP BY c.category;
+`);
 
 // ---------------------------------------------------------------- 커뮤니티
 out.push(`-- 공지 · 자유게시판 · 댓글 · QnA · 신고

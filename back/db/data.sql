@@ -4073,6 +4073,12 @@ UPDATE member SET elo = 1685 WHERE member_id = 39;
 UPDATE member SET elo = 1781 WHERE member_id = 40;
 UPDATE member SET elo = 1612 WHERE member_id = 41;
 
+-- AI 판사 vs 배심원 일치율 - 원래 랭킹 정산 Job(04:00)이 채우는 집계를 미리 채워 둡니다.
+INSERT INTO match_stats (category, total, matched, rate)
+  SELECT c.category, COUNT(*), COALESCE(SUM(vd.is_matched = 1), 0), COALESCE(SUM(vd.is_matched = 1), 0) / COUNT(*)
+  FROM verdict vd JOIN trial_case c ON c.case_id = vd.case_id
+  WHERE vd.is_matched IS NOT NULL AND vd.instance = 1 GROUP BY c.category;
+
 -- 공지 · 자유게시판 · 댓글 · QnA · 신고
 INSERT INTO notice (member_id, title, content, pinned, view_count, created_at) VALUES
   (1, '탕탕 이용 안내', '사건을 접수하면 상대방에게 초대 링크가 발송됩니다. 상대가 24시간 안에 응답하지 않으면 AI 국선변호인이 대신 변론합니다.\n\n판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다.', 1, 312, DATE_SUB(@lw, INTERVAL 20 DAY)),
