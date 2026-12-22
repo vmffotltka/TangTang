@@ -21,6 +21,16 @@ class JudgeRestoreTest {
 	}
 
 	@Test
+	void 이유와_반대로_뒤집힌_판결은_다시_쓴다() {
+		// 반반 피자 사건: 이유는 원고(A) 요구가 정당하다는데 ruling 은 B
+		org.junit.jupiter.api.Assertions.assertNotNull(JudgeAgent.reasonMismatch("B", "A"));
+		org.junit.jupiter.api.Assertions.assertNull(JudgeAgent.reasonMismatch("A", " a "));
+		org.junit.jupiter.api.Assertions.assertNull(JudgeAgent.reasonMismatch("A", "SETTLE"));
+		org.junit.jupiter.api.Assertions.assertNull(JudgeAgent.reasonMismatch("SETTLE", "A"));
+		org.junit.jupiter.api.Assertions.assertNull(JudgeAgent.reasonMismatch("B", null));
+	}
+
+	@Test
 	void 탕탕_미션은_진_쪽이_한다() {
 		// 원고 승소인데 원고가 미션을 하면 원고 · 피고를 맞바꿉니다.
 		assertEquals("☔ 피고는 원고에게 우산을 내일 아침까지 반납하기!",
