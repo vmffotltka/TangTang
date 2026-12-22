@@ -3,6 +3,7 @@ import PageLayout from "@/layouts/PageLayout.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
 import VerdictReveal from "@/components/court/VerdictReveal.vue";
+import JuryEloResult from "@/components/court/JuryEloResult.vue";
 import AppDialog from "@/components/ui/AppDialog.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
 import { computed, onMounted, ref } from "vue";
@@ -23,7 +24,8 @@ const auth = useAuthStore();
 const id = route.params.id;
 const data = ref(null);
 const mySide = ref(null),
-  jury = ref(null);
+  jury = ref(null),
+  myJury = ref(null);
 const tab = ref(0);
 const revealed = ref(false); // 선고 장면이 끝나야 판결문이 열립니다
 const error = ref("");
@@ -67,6 +69,8 @@ async function load() {
       const detail = await cases.fetchCase(id);
       mySide.value = detail.mySide;
       jury.value = detail.jury;
+      if (!detail.mySide)
+        myJury.value = await http.get(`/cases/${id}/my-jury`).catch(() => null);
     }
   } catch (e) {
     error.value = e.message;
@@ -172,6 +176,7 @@ onMounted(load);
           @revealed="revealed = true"
         />
         <div v-show="revealed" class="after">
+          <JuryEloResult v-if="revealed && myJury?.voted" :result="myJury" />
           <article id="judgment" class="judgment-document">
             <header class="judgment-heading">
               <h2>판결문</h2>

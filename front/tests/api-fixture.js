@@ -282,6 +282,25 @@ export async function installApi(page, overrides = {}) {
                 ? { ...publicCases[0], caseId: 301, status: "SENTENCED" }
                 : publicCases.find((x) => x.caseId === id);
         if (!c) return json({ message: "사건을 찾을 수 없습니다." }, 404);
+        if (action === "/my-jury")
+          return json({
+            voted: true,
+            choice: "SETTLE",
+            juryResult: "SETTLE",
+            aiRuling: "SETTLE",
+            matched: true,
+            difficulty: 1780,
+            settled: true,
+            elo: 1622,
+            votes: 4,
+            minVotes: 3,
+            beforeElo: 1603,
+            afterElo: 1622,
+            delta: 19,
+            rankBefore: 6,
+            rankAfter: 3,
+            jurors: 12,
+          });
         if (action === "/lifecycle")
           return json({
             available: id === 201,
@@ -541,6 +560,18 @@ export async function installApi(page, overrides = {}) {
         ]);
       if (path === "/rankings/cases") return json(publicCases.slice(0, 3));
       if (path === "/rankings/jurors") return json([member]);
+      if (path === "/rankings/me")
+        return json({
+          ...member,
+          elo: member.elo ?? 1500,
+          votes: 4,
+          settled: 3,
+          hits: 2,
+          weekDelta: 12,
+          rank: 3,
+          jurors: 12,
+          minVotes: 3,
+        });
       if (path === "/stats/match-rate")
         return json({
           overall: { matched: 6, total: 10 },

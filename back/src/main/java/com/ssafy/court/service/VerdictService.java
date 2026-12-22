@@ -47,6 +47,7 @@ public class VerdictService {
 	private final com.ssafy.court.dao.AppealDao appealDao;
 	private final TransactionTemplate transactions;
 	private final JuryConsentService juryConsent;
+	private final RankingService rankingService;
 
 	/** 비공개 사건은 배심원을 기다리지 않고 바로 판결합니다. 실패하면 휴정으로 두고 판결 확정 Job 이 다시 시도합니다. */
 	@Async
@@ -92,11 +93,21 @@ public class VerdictService {
 			v.setIsMatched(jury == null ? null : jury.equals(j.ruling()));
 			saveAndSentence(v);
 			log.info("[선고] {} {}심 - AI {} / 민심 {}", c.getCaseNo(), instance, j.ruling(), jury);
+			if (instance == 1 && jury != null) settleJurors(caseId);
 			return v;
 		} catch (RuntimeException e) {
 			caseDao.recess(caseId);
 			log.warn("[판결] {} 휴정 처리: {}", c.getCaseNo(), e.getMessage());
 			throw e instanceof AiException ? e : new AiException("판결 실패: " + e.getMessage(), e);
+		}
+	}
+
+	/** 배심원 Elo 를 선고하자마자 정산합니다 - 판결 화면에서 바로 내 점수 변화를 볼 수 있게. 실패하면 랭킹 정산 Job 이 이어받습니다. */
+	private void settleJurors(long caseId) {
+		try {
+			rankingService.settleElo(caseDao.findById(caseId));
+		} catch (RuntimeException e) {
+			log.warn("[선고] 사건 {} Elo 즉시 정산 실패 - 랭킹 정산 Job 이 이어받습니다: {}", caseId, e.getMessage());
 		}
 	}
 

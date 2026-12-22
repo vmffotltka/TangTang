@@ -1,9 +1,13 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import http from "@/api/http";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
 import CourtCharacter from "./CourtCharacter.vue";
+import JuryEloResult from "./JuryEloResult.vue";
+import JuryTier from "./JuryTier.vue";
 import { remaining, rulingLabel } from "@/utils/format";
+import { stakes } from "@/utils/jury";
 
 /** 배심원석 - 세 장의 카드 중 하나를 고르고 이유를 적어 제출합니다. */
 const props = defineProps({
@@ -35,6 +39,30 @@ const left = computed(() =>
   props.seconds > 0 && props.seconds <= 60
     ? `${props.seconds}초 남음`
     : props.now && remaining(c.value.voteDeadline),
+);
+// 내 논리력 · 순위 (투표 전후) 와 선고 뒤 내 표의 결과
+const standing = ref(null),
+  result = ref(null);
+async function loadStanding() {
+  if (!props.loggedIn || props.trial.mySide) return;
+  try {
+    if (c.value.status === "SENTENCED" && props.trial.myVote)
+      result.value = await http.get(`/cases/${c.value.caseId}/my-jury`);
+    else if (open.value) standing.value = await http.get("/rankings/me");
+  } catch {
+    // 점수 표시는 부가 정보라 실패해도 투표는 그대로 됩니다.
+  }
+}
+watch(
+  () => [props.loggedIn, c.value.status, !!props.trial.myVote],
+  loadStanding,
+  { immediate: true },
+);
+const stake = computed(() => standing.value && stakes(standing.value.elo));
+const toRanked = computed(() =>
+  standing.value && standing.value.rank == null
+    ? Math.max(0, standing.value.minVotes - standing.value.votes)
+    : 0,
 );
 const waiting = computed(() => {
   if (c.value.status === "SENTENCED") return "배심원 투표가 종료되었습니다.";
@@ -70,7 +98,34 @@ const waiting = computed(() => {
         ><AppIcon name="clock" :size="16" />{{ left }}</span
       >
     </header>
-    <div v-if="trial.myVote" class="my-vote">
+    <div v-if="standing && stake && open" class="standing">
+      <div class="me">
+        <JuryTier :elo="standing.elo" size="md" />
+        <span class="elo"
+          >논리력 <b>{{ standing.elo }}</b></span
+        ><span v-if="standing.rank" class="rank"
+          >{{ standing.rank }}위 / {{ standing.jurors }}명</span
+        ><span v-else class="rank"
+          >투표 {{ toRanked }}번 더 하면 랭킹 등재</span
+        >
+      </div>
+      <p class="stakes">
+        다수 의견을 맞히면
+        <b class="plus">+{{ stake.winMin }}~{{ stake.winMax }}</b
+        >, 틀리면
+        <b class="minus">최대 −{{ stake.loseMax }}</b>
+        <span class="muted"
+          >· 의견이 팽팽한 사건일수록 맞힐 때 크게 올라요</span
+        >
+      </p>
+    </div>
+    <JuryEloResult
+      v-if="result?.voted && c.status === 'SENTENCED'"
+      class="result"
+      :result="result"
+      compact
+    />
+    <div v-else-if="trial.myVote" class="my-vote">
       <div class="stamp">
         <span aria-hidden="true">탕!</span
         ><strong>{{ rulingLabel(trial.myVote.choice) }}</strong>
@@ -78,7 +133,10 @@ const waiting = computed(() => {
       <div>
         <span class="small muted">제출한 의견</span>
         <p>{{ trial.myVote.opinion }}</p>
-        <p class="small muted">다른 배심원의 선택은 선고 후 공개됩니다.</p>
+        <p class="small muted">
+          다른 배심원의 선택은 선고 후 공개되고, 그때 논리력 점수가 바로
+          정산됩니다.
+        </p>
       </div>
     </div>
     <form
@@ -330,6 +388,45 @@ fieldset {
 .stamp span {
   font-size: 1.5rem;
   font-weight: 900;
+}
+.standing {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(100deg, #fbf6ea, #f3f7f4);
+  border: 1px solid #ece0c3;
+}
+.standing .me {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.standing .elo b {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--brown);
+}
+.standing .rank {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.stakes {
+  font-size: 0.9rem;
+}
+.stakes .plus {
+  color: #9a7631;
+}
+.stakes .minus {
+  color: var(--muted);
+}
+.stakes .muted {
+  margin-left: 4px;
+}
+.result {
+  margin-top: 18px;
 }
 .waiting {
   display: flex;

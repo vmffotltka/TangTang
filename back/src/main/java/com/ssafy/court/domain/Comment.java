@@ -12,6 +12,8 @@ public class Comment {
 	private Long targetId;
 	private Long memberId;
 	private String nickname;
+	/** 작성자 배심원 점수 - 토론창 등급 배지 */
+	private Integer elo;
 	private String content;
 	private boolean blinded;
 	private LocalDateTime createdAt;

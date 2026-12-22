@@ -18,7 +18,6 @@ import com.ssafy.court.auth.AuthMember;
 import com.ssafy.court.auth.Login;
 import com.ssafy.court.common.PageResult;
 import com.ssafy.court.domain.Comment;
-import com.ssafy.court.domain.Member;
 import com.ssafy.court.domain.Post;
 import com.ssafy.court.domain.Qna;
 import com.ssafy.court.domain.Report;
@@ -191,8 +190,20 @@ public class CommunityController {
 	}
 
 	@GetMapping("/api/rankings/jurors")
-	public List<Member> rankingJurors(@RequestParam(defaultValue = "10") int limit) {
+	public List<Map<String, Object>> rankingJurors(@RequestParam(defaultValue = "10") int limit) {
 		return rankingService.topJurors(Math.min(limit, 50));
+	}
+
+	/** 내 배심원 순위 · 전적 */
+	@GetMapping("/api/rankings/me")
+	public Map<String, Object> myRanking(@Login AuthMember me) {
+		return rankingService.standing(me.memberId());
+	}
+
+	/** 이 사건에서 내 표의 결과 - 다수 의견 적중 여부, 점수 · 순위 변동 */
+	@GetMapping("/api/cases/{id}/my-jury")
+	public Map<String, Object> myJury(@PathVariable long id, @Login AuthMember me) {
+		return rankingService.myJury(id, me.memberId());
 	}
 
 	@GetMapping("/api/stats/match-rate")

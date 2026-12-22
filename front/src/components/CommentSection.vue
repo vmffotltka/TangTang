@@ -14,6 +14,7 @@ import AppButton from "./ui/AppButton.vue";
 import AppDialog from "./ui/AppDialog.vue";
 import AsyncState from "./ui/AsyncState.vue";
 import ReportDialog from "./ReportDialog.vue";
+import JuryTier from "./court/JuryTier.vue";
 const props = defineProps({
   discussion: Boolean,
   guestEntry: Boolean,
@@ -244,7 +245,11 @@ onBeforeUnmount(() => {
           <header>
             <span class="comment-avatar">{{
               (comment.nickname || "익명").slice(0, 1)
-            }}</span><b>{{ comment.nickname || "탈퇴한 회원" }}</b>
+            }}</span><b>{{ comment.nickname || "탈퇴한 회원" }}</b
+            ><JuryTier
+              v-if="comment.elo && comment.nickname"
+              :elo="comment.elo"
+            />
             <slot v-if="comment.voteId" name="opinion" :vote="comment" />
             <time>{{
               timeAgo(comment.createdAtMillis ?? comment.createdAt)
@@ -430,6 +435,28 @@ onBeforeUnmount(() => {
 }
 .comment-list > li:last-child {
   border: 0;
+}
+/* 토론창에 새 글이 붙을 때 - 이미 있던 글은 다시 움직이지 않습니다 (key 유지). */
+.discussion .comment-list > li {
+  animation: arrive 0.45s var(--ease) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+    background: #f7f0de;
+  }
+  60% {
+    background: #fbf7ec;
+  }
+  to {
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .discussion .comment-list > li {
+    animation: none;
+  }
 }
 .comment-list header {
   display: flex;
