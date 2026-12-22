@@ -309,7 +309,7 @@
 .
 ├─ back/                         Spring Boot (포트 8080)
 │  ├─ db/schema.sql              DDL - 28개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
-│  ├─ db/data.sql                시연 데이터 (회원 41, 사건 22, 투표 335) - db/tools/generate-data.js 로 생성
+│  ├─ db/data.sql                시연 데이터 (회원 41, 사건 46, 투표 895) - db/tools/generate-data.js 로 생성
 │  └─ src/main/java/com/ssafy/court
 │     ├─ batch/                  ★ Spring Batch
 │     │  ├─ config/              Job 6종 정의 (BatchJobsConfig), Job 실행 기록 리스너 (BatchLogListener)

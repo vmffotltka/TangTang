@@ -15,7 +15,7 @@ out.push(`-- ===================================================================
 --   schema.sql 다음에 실행: mysql -u ssafy -p court < db/data.sql
 --   계정: admin@court.kr / admin1234 (관리자), user01@court.kr ~ user40@court.kr / pass1234
 --   날짜는 적재한 날 기준 상대값 - 지난주(월~일)에 선고된 사건이 있어 주간 판례집 Job 을 바로 돌려 볼 수 있습니다.
---   배심원 Elo · 판례 벡터 · 일치율은 비워 두었습니다. 랭킹 정산 Job(rankingJob) 이 채웁니다.
+--   배심원 Elo 는 선고 순서대로 미리 정산해 두었습니다. 판례 벡터 · 일치율은 랭킹 정산 Job(rankingJob) 이 채웁니다.
 -- 이 파일은 생성기로 만든 시연 데이터입니다. 실제 인물 · 사건과 관계없습니다.
 -- =====================================================================
 USE court;
@@ -33,8 +33,9 @@ SET @lw = TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) + 7 DAY));
 `);
 
 // ---------------------------------------------------------------- 회원
-const adminHash = bcrypt.hashSync('admin1234', 10);
-const userHash = bcrypt.hashSync('pass1234', 10);
+// 다시 생성해도 회원 행이 바뀌지 않게 고정 해시를 씁니다 (FRESH_HASH=1 이면 새로 만듭니다).
+const adminHash = process.env.FRESH_HASH ? bcrypt.hashSync('admin1234', 10) : '$2a$10$Cj/fb0zHiEXF2C.M7RumCe7SV5IJpeXuk2RUCFa1yT9pjoq6GtuLi';
+const userHash = process.env.FRESH_HASH ? bcrypt.hashSync('pass1234', 10) : '$2a$10$GGd4.1lgYng5tfVGwE.NROrf9JnnJOXLGITAdeCsICV0dsi8Ys3ly';
 const nicks = ['깻잎논쟁러', '탕수육찍먹파', '민트초코수호자', '정시퇴근요정', '더치페이장인', '양말뒤집개', '카톡읽씹금지', '배달팁감별사',
   '층간소음연구가', '우산반납러', '냉장고정리왕', '주말늦잠러', '단톡방관찰자', '분리수거반장', '택배지킴이', '라면물조절사',
   '에어컨27도파', '엘리베이터매너', '생일챙김러', '소소한판사',
@@ -188,6 +189,7 @@ const opinions = {
 };
 const caseIds = [];
 let caseId = 0, stmtId = 0, itemId = 0, voteId = 0;
+const eloEvents = []; // 선고된 사건의 투표 - 선고 순서대로 Elo 를 미리 정산합니다
 const caseRows = [], stmtRows = [], itemRows = [], argRows = [], voteRows = [], verdictRows = [], reactionRows = [], commentRows = [];
 
 function addParties(cs, at, opts) {
@@ -252,11 +254,13 @@ cases.forEach((cs) => {
   caseRows.push(`(${id}, CONCAT(YEAR(${created}), '가소', ${id}), ${q(cs.t)}, ${q(cs.c)}, ${q(cs.s)}, 'PUBLIC', 'SENTENCED', ${cs.pl}, ${cs.df}, NULL, NULL, ${voteDeadline}, 3, ${cs.up}, ${cs.dn}, 0, ${cs.up * 4 + 37}, NULL, 0, 0, ${sent}, ${created})`);
   addStatements(id, cs, `DATE_ADD(${created}, INTERVAL 3 HOUR)`);
   addArguments(id, cs, argAt);
-  addVotes(id, cs, argAt, cs.v);
+  const voted = addVotes(id, cs, argAt, cs.v);
   addReactions(id);
   const [P, D, S] = cs.v;
   const max = Math.max(P, D, S);
   const jury = P === max ? 'P' : D === max ? 'D' : 'SETTLE';
+  const picks = [...Array(P).fill('P'), ...Array(D).fill('D'), ...Array(S).fill('SETTLE')];
+  eloEvents.push({ at: cs.d * 24 + 18, sentExpr: sent, jury, caseId: id, votes: voted.map((m, i) => [m, picks[i]]) });
   const reasons = cs.rs.map(([issue, judgment]) => ({ issue, judgment }));
   // JudgePlanner 가 남기는 형식과 같게 (단계별 문자열)
   const trace = [
@@ -318,7 +322,13 @@ pending.forEach((cs) => {
   caseRows.push(`(${id}, CONCAT(YEAR(NOW()), '가소', ${id}), '아침마다 내 자리에 앉아 있는 옆 팀 동료', '직장', '원고 출근 전 피고가 원고 자리의 듀얼 모니터를 쓰고 있다.', 'PRIVATE', 'FILED', ${pl}, NULL, 'DESKDEMO002', DATE_ADD(NOW(), INTERVAL 20 HOUR), NULL, 0, 2, 0, 0, 3, NULL, 0, 0, NULL, DATE_SUB(NOW(), INTERVAL 4 HOUR))`);
 }
 
-out.push('-- 사건 (선고 16 · 심리 중 3 · 변론 중 1 · 상담 중 1 · 접수 1)');
+// 시연 재판 (실제 재판처럼 쓴 24건) - demo-trials.js. 기존 사건의 난수 순서는 건드리지 않습니다.
+const demo = require('./demo-trials')({ q, J, users, start: { caseId, stmtId, itemId, voteId }, eloEvents });
+({ caseId, stmtId, itemId, voteId } = demo.next);
+caseRows.push(...demo.caseRows); stmtRows.push(...demo.stmtRows); itemRows.push(...demo.itemRows);
+voteRows.push(...demo.voteRows); reactionRows.push(...demo.reactionRows); commentRows.push(...demo.commentRows);
+
+out.push(`-- 사건 (선고 16 · 심리 중 3 · 변론 중 1 · 상담 중 1 · 접수 1 + 시연 재판 ${demo.count}건)`);
 out.push(`INSERT INTO trial_case (case_id, case_no, title, category, summary, type, status, plaintiff_id, defendant_id, invite_code, response_deadline, vote_deadline,
   current_round, up_count, down_count, wilson_score, view_count, source_news_id, recess_count, blinded, sentenced_at, created_at) VALUES
   ${caseRows.join(',\n  ')};\n`);
@@ -329,12 +339,13 @@ out.push(`INSERT INTO argument (case_id, side, round, content, summary, instruct
 out.push(`INSERT INTO jury_vote (vote_id, case_id, member_id, choice, opinion, like_count, dislike_count, wilson_score, created_at) VALUES\n  ${voteRows.join(',\n  ')};\n`);
 out.push(`INSERT INTO verdict (case_id, instance, ruling, order_text, reason, penalty, cited_precedents, public_stats, planner_trace, jury_result, jury_p, jury_d, jury_settle, is_matched, created_at) VALUES\n  ${verdictRows.join(',\n  ')};\n`);
 out.push(`INSERT INTO reaction (target_type, target_id, member_id, up) VALUES\n  ${reactionRows.join(',\n  ')};\n`);
+out.push(demo.sql.join('\n'));
 
 // ---------------------------------------------------------------- 커뮤니티
 out.push(`-- 공지 · 자유게시판 · 댓글 · QnA · 신고
 INSERT INTO notice (member_id, title, content, pinned, view_count, created_at) VALUES
   (1, '탕탕 이용 안내', '사건을 접수하면 상대방에게 초대 링크가 발송됩니다. 상대가 24시간 안에 응답하지 않으면 AI 국선변호인이 대신 변론합니다.\\n\\n판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다.', 1, 312, DATE_SUB(@lw, INTERVAL 20 DAY)),
-  (1, '배심원 논리력 점수(Elo) 안내', '내 투표가 배심원 다수 의견과 같으면 점수가 오르고 다르면 내려갑니다. 의견이 팽팽하게 갈린 사건일수록 점수 변화가 큽니다. 점수는 매일 새벽 4시에 정산됩니다.', 1, 201, DATE_SUB(@lw, INTERVAL 10 DAY)),
+  (1, '배심원 논리력 점수(Elo) 안내', '내 투표가 배심원 다수 의견과 같으면 점수가 오르고 다르면 내려갑니다. 의견이 팽팽하게 갈린 사건일수록 점수 변화가 큽니다. 점수는 선고되면 바로 정산되고, 판결 화면에서 내 성적표를 볼 수 있습니다.', 1, 201, DATE_SUB(@lw, INTERVAL 10 DAY)),
   (1, '매주 월요일 주간 판례집 PDF 발행', '지난주 선고된 사건 중 화제의 판결 5건을 골라 매주 월요일 아침 6시에 판례집 PDF를 발행합니다. 판례 메뉴에서 내려받을 수 있습니다.', 0, 98, DATE_SUB(@lw, INTERVAL 3 DAY));
 INSERT INTO board (board_id, member_id, title, content, view_count, created_at) VALUES
   (1, ${users[3]}, '탕수육 판결 보고 왔습니다', '찍먹파 승리라니 감격입니다. 다들 회식 때 꼭 물어보고 부으세요.', 57, DATE_ADD(@lw, INTERVAL 2 DAY)),
