@@ -20,7 +20,10 @@ services:
       retries: 30
 
   back:
-    build: ../back
+    build:
+      context: ../back
+      additional_contexts:
+        lawdata: ../docs/rag/legal-202508
     restart: unless-stopped
     depends_on:
       db:

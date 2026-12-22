@@ -52,6 +52,7 @@ backend_verify:
     - if: '$CI_PIPELINE_SOURCE =~ /^(web|api)$/'
     - changes:
         - back/**/*
+        - docs/rag/legal-202508/**/*
         - .gitlab-ci.yml
   cache:
     key:
@@ -132,6 +133,7 @@ backend_deploy:
     - if: '$CI_COMMIT_BRANCH == "master" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "push"'
       changes:
         - back/**/*
+        - docs/rag/legal-202508/**/*
         - .gitlab-ci.yml
   script:
     - |

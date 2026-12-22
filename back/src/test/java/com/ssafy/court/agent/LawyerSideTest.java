@@ -105,17 +105,36 @@ class LawyerSideTest {
 	@Test
 	void inventedFactsAreSentBackOnceWithTheCheckersNotes() {
 		when(ai.call(eq("LAWYER"), any(), any())).thenReturn(FOR_D, FIXED);
-		when(ai.call(eq("LAWYER_CHECK"), any(), any())).thenReturn(check("D", "여러 번 - 진술은 두 번"));
+		when(ai.call(eq("LAWYER_CHECK"), any(), any())).thenReturn(check("D", "여러 번 - 진술은 두 번"), check("D"));
 		assertEquals("피고는 한 번 불렀을 뿐입니다.", lawyer.argue(c, "D", 1, null, false).content());
 		verify(ai, times(2)).call(eq("LAWYER"), any(), any());
-		verify(ai, times(1)).call(eq("LAWYER_CHECK"), any(), any());
+		verify(ai, times(2)).call(eq("LAWYER_CHECK"), any(), any());
+	}
+
+	@Test
+	void unsupportedCorrectionsNeverReachCourt() {
+		String invented = "{\"content\":\"원고가 미리 알렸습니다.\",\"speech\":[\"피고도 동의했습니다.\"]}";
+		when(ai.call(eq("LAWYER"), any(), any())).thenReturn(invented);
+		when(ai.call(eq("LAWYER_CHECK"), any(), any())).thenReturn(check("P", "고지와 동의가 없음"));
+		var draft = lawyer.argue(c, "P", 1, null, false);
+		assertFalse(draft.aiUsed());
+		assertFalse(draft.content().contains("알렸습니다"));
+		assertFalse(draft.summary().contains("동의했습니다"));
+		verify(ai, times(3)).call(eq("LAWYER_CHECK"), any(), any());
+	}
+
+	@Test
+	void missingCheckerFieldsDoNotCountAsApproval() {
+		when(ai.call(eq("LAWYER"), any(), any())).thenReturn(FOR_P);
+		when(ai.call(eq("LAWYER_CHECK"), any(), any())).thenReturn("{}");
+		assertFalse(lawyer.argue(c, "P", 1, null, false).aiUsed());
 	}
 
 	@Test
 	void aFailedCheckDoesNotBlockTheTrial() {
 		when(ai.call(eq("LAWYER"), any(), any())).thenReturn(FOR_D);
 		when(ai.call(eq("LAWYER_CHECK"), any(), any())).thenThrow(new AiException("확인 실패"));
-		assertTrue(lawyer.argue(c, "D", 1, null, false).aiUsed());
+		assertFalse(lawyer.argue(c, "D", 1, null, false).aiUsed());
 	}
 
 	@Test
@@ -162,6 +181,7 @@ class LawyerSideTest {
 		String parrot = "{\"content\":\"선물은 관계의 상징이므로 이를 판매하는 것은 그 의미를 훼손하는 행동입니다. 원고는 선물을 팔기 전에 피고에게 알리지 않았습니다.\",\"speech\":[\"알리지 않았습니다.\"]}";
 		String fresh = "{\"content\":\"상대방은 조용히 판 것이 배려였다고 했습니다. 그러나 원고는 판 사실을 끝까지 말하지 않았습니다.\",\"speech\":[\"배려였을까요?\"]}";
 		when(ai.call(eq("LAWYER"), any(), any())).thenReturn(parrot, fresh);
+		when(ai.call(eq("LAWYER_CHECK"), any(), any())).thenReturn(check("D"));
 		assertTrue(lawyer.argue(c, "D", 2, null, false).content().startsWith("상대방은 조용히"));
 		verify(ai, times(2)).call(eq("LAWYER"), any(), any());
 	}

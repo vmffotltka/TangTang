@@ -4,6 +4,7 @@ WORKDIR /app
 COPY pom.xml .
 RUN mvn -B -ntp dependency:go-offline
 COPY src src
+COPY --from=lawdata / /docs/rag/legal-202508/
 RUN mvn -B -ntp package -DskipTests
 
 FROM eclipse-temurin:21-jre

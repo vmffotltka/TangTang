@@ -66,8 +66,10 @@ public class EvidenceDesk {
 			List<String> p = recordService.statementLines(c.getCaseId(), "P"), d = recordService.statementLines(c.getCaseId(), "D");
 			String facts = c.getTitle() + " " + c.getSummary() + " " + plainText(p) + " " + plainText(d);
 			boolean gift = GiftEvidence.matches(facts);
-			if (!gift && !ai.isAvailable()) return Evidence.NONE;
+			List<Map<String, Object>> idea = legalSearch.ideaEvidence(facts);
+			if (!gift && idea.isEmpty() && !ai.isAvailable()) return Evidence.NONE;
 			Evidence found = gift ? new Evidence(GiftEvidence.laws(), List.of(GiftEvidence.RULING))
+					: !idea.isEmpty() ? new Evidence(idea, List.of())
 					: select(c, lawCandidates(c, p, d), precedentCandidates(c));
 			caseDao.saveEvidence(c.getCaseId(), JsonUtil.write(found));
 			log.info("[변론 근거] 사건 {} 법령 {} · 판례 {}", c.getCaseNo(), refs(found.laws(), "ref"), refs(found.precedents(), "caseNo"));

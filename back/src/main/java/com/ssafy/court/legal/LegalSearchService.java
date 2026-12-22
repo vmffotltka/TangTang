@@ -73,6 +73,7 @@ public class LegalSearchService {
 	private final int rrfK;
 
 	private volatile Index index = Index.EMPTY;
+	private volatile LegalArchive archive = new LegalArchive();
 
 	public LegalSearchService(LegalDocDao dao, EmbeddingGateway embeddings,
 			@Value("${legal.search.dense-min-score:0.30}") double denseMin,
@@ -103,6 +104,8 @@ public class LegalSearchService {
 
 	@EventListener(ApplicationReadyEvent.class)
 	public void loadOnStartup() {
+		archive = LegalArchive.load();
+		log.info("[법령 검색] {} 보관본 {}건", LegalArchive.VERSION, archive.size());
 		try {
 			reload();
 		} catch (RuntimeException e) {
@@ -148,12 +151,10 @@ public class LegalSearchService {
 	public Result search(String query, int k, Mode mode, boolean strict) {
 		Index idx = index;
 		if (query == null || query.isBlank()) return new Result(mode.name(), List.of());
-		if (idx.docs().isEmpty()) {
-			if (mode != Mode.DENSE && GiftEvidence.matches(query)) {
-				return new Result("CURATED", GiftEvidence.articles().stream().limit(k).map(d -> new Hit(d, 1, null, null)).toList());
-			}
-			return new Result(mode.name(), List.of());
-		}
+		if (idx.docs().isEmpty() && mode != Mode.DENSE && GiftEvidence.matches(query))
+			return new Result("CURATED", GiftEvidence.articles().stream().limit(k).map(d -> new Hit(d, 1, null, null)).toList());
+		List<Hit> archived = mode == Mode.DENSE || archive.size() == 0 ? List.of() : archive.search(query, k, strict);
+		if (idx.docs().isEmpty()) return new Result(archived.isEmpty() ? mode.name() : "ARCHIVE", archived);
 
 		Map<Long, Double> sparseScores = new HashMap<>();
 		List<Long> sparseRank = new ArrayList<>();
@@ -206,6 +207,17 @@ public class LegalSearchService {
 			if (!articles.add(articleKey(d.getSourceKey()))) continue;
 			hits.add(new Hit(d, f.score(), sparseScores.get(f.id()), denseScores.get(f.id())));
 		}
+		if (!archived.isEmpty()) {
+			Map<String, Hit> combined = new LinkedHashMap<>();
+			for (Hit h : archived) {
+				String key = LegalCitations.keyOfRef(h.doc().getRef());
+				if (h.score() == 1 && idx.docs().values().stream().noneMatch(d -> LegalCitations.keyOfRef(d.getRef()).equals(key)))
+					combined.put(key, h);
+			}
+			for (Hit h : hits) combined.putIfAbsent(LegalCitations.keyOfRef(h.doc().getRef()), h);
+			for (Hit h : archived) combined.putIfAbsent(LegalCitations.keyOfRef(h.doc().getRef()), h);
+			return new Result(used + " + ARCHIVE", combined.values().stream().limit(k).toList());
+		}
 		return new Result(used, hits);
 	}
 
@@ -222,11 +234,18 @@ public class LegalSearchService {
 		m.put("query", query);
 		m.put("laws", r.hits().stream().map(h -> view(h, 400)).toList());
 		m.put("note", r.hits().isEmpty() ? "관련 조문을 찾지 못했습니다. 법령을 인용하지 마세요."
-				: "국가법령정보센터 조문 또는 요지입니다. 이 사건에 실제로 들어맞는 조문만 '법령명 제N조' 형태로 인용하세요. 생활 분쟁이므로 법적 판단이 아니라 '취지' 참고입니다.");
+				: "자료 시점과 요지 표시를 확인하세요. 2025.08 보관본은 일부 항목이 생략될 수 있으므로 현행 여부를 원문에서 확인하도록 안내하세요. 이 사건에 실제로 들어맞는 조문만 '법령명 제N조' 형태로 인용하세요. 생활 분쟁이므로 법적 판단이 아니라 '취지' 참고입니다.");
 		return m;
 	}
 
 	/** Tool · API 응답용 - 본문은 앞부분만 (프롬프트 길이) */
+	public List<Map<String, Object>> ideaEvidence(String facts) {
+		if (archive.size() == 0 || !LegalArchive.concernsIdea(facts)) return List.of();
+		Map<String, Object> law = view(new Hit(archive.ideaClause(), 1, null, null), 400);
+		law.put("plain", "아이디어를 전했다는 사실만으로 거래 협의였다고 단정할 수 없습니다. 전달 목적과 실제 사용 경위를 확인해야 합니다.");
+		return List.of(law);
+	}
+
 	public static Map<String, Object> view(Hit h, int maxChars) {
 		LegalDoc d = h.doc();
 		Map<String, Object> m = new LinkedHashMap<>();
@@ -252,12 +271,12 @@ public class LegalSearchService {
 		Index idx = index;
 		Map<String, LegalDoc> byKey = new LinkedHashMap<>();
 		idx.docs().values().forEach(d -> byKey.putIfAbsent(LegalCitations.keyOfRef(d.getRef()), d));
-		Set<String> names = new TreeSet<>();
-		idx.docs().values().forEach(d -> names.add(d.getLawName()));
+		Set<String> names = lawNames();
 		Map<String, Map<String, Object>> out = new LinkedHashMap<>();
-		for (LegalCitations.Citation c : LegalCitations.extract(text, names)) {
-			LegalDoc d = byKey.get(c.key());
+		for (LegalCitations.Citation c : LegalCitations.extract(LegalArchive.expandName(text), names)) {
+			LegalDoc d = byKey.getOrDefault(c.key(), archive.find(c.key()));
 			if (d == null || out.containsKey(c.key())) continue;
+			if (archive.size() > 0 && LegalArchive.IDEA_REF.equals(d.getRef()) && text.contains("차목")) d = archive.ideaClause();
 			Map<String, Object> m = new LinkedHashMap<>();
 			String ref = c.law() + " 제" + c.article() + "조";
 			m.put("ref", ref);
@@ -272,7 +291,7 @@ public class LegalSearchService {
 
 	/** 색인에 있는 법령 이름 (인용 검증용) */
 	public Set<String> lawNames() {
-		Set<String> names = new TreeSet<>();
+		Set<String> names = new TreeSet<>(archive.names());
 		index.docs().values().forEach(d -> names.add(d.getLawName()));
 		names.add("민법");
 		return names;
@@ -281,7 +300,10 @@ public class LegalSearchService {
 	public Map<String, Object> status() {
 		Index idx = index;
 		Map<String, Object> m = new LinkedHashMap<>();
-		m.put("documents", idx.docs().size());
+		m.put("documents", idx.docs().size() + archive.size());
+		m.put("archiveDocuments", archive.size());
+		m.put("archiveVersion", LegalArchive.VERSION);
+		m.put("databaseDocuments", idx.docs().size());
 		m.put("embedded", idx.denseDocs().size());
 		m.put("embeddingModel", idx.embeddingModel());
 		m.put("embeddingAvailable", embeddings.isAvailable());

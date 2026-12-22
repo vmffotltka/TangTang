@@ -63,7 +63,7 @@ flowchart LR
 | 프레임워크 | Spring AI 2.0 (`spring-ai-starter-model-openai`) | `pom.xml` |
 | 엔드포인트 | SSAFY GMS (OpenAI 호환) `https://gms.ssafy.io/gmsapi/api.openai.com/v1` | `config.properties` |
 | 모델 | `gpt-4o-mini` (상담 · 판사 · 배치 등 기본, 설정만 바꾸면 교체) | `spring.ai.openai.chat.model` |
-| ⚠ 크레딧 | GMS 대시보드 기준 호출 1번에 gpt-4.1 약 70, gpt-4.1-mini 약 8, gpt-4o-mini 약 3 크레딧. gpt-4.1 로 재판 한 번이 약 1,600~2,000 크레딧이라 **아래 모델은 기본값을 비워(= gpt-4o-mini) 두고, 시연 때만 환경변수로 올립니다** (2026-12-15). 변론 확인(LAWYER_CHECK)도 기본은 끔 | `court.ai.lawyer-check` (`AI_LAWYER_CHECK`) |
+| ⚠ 크레딧 | GMS 대시보드 기준 호출 1번에 gpt-4.1 약 70, gpt-4.1-mini 약 8, gpt-4o-mini 약 3 크레딧. gpt-4.1 로 재판 한 번이 약 1,600~2,000 크레딧이라 **아래 모델은 기본값을 비워(= gpt-4o-mini) 두고, 시연 때만 환경변수로 올립니다** (2026-12-15). 변론 초안 및 수정본은 매번 검증하므로 추가 호출 비용이 발생합니다. | `LAWYER_CHECK` |
 | 판사 모델 | (기본 gpt-4o-mini, 비교에서는 `gpt-4.1`) - 판결문 · 탕탕 미션 (4.4) | `court.ai.judge-model` (환경변수 `AI_JUDGE_MODEL`) |
 | 상담 모델 | (기본 gpt-4o-mini, 비교에서는 `gpt-4.1`) - AI 변호사 상담 대화 (4.1) | `court.ai.consult-model` (환경변수 `AI_CONSULT_MODEL`) |
 | 변론 모델 | (기본 gpt-4o-mini, 비교에서는 `gpt-4.1`) - 변론 · 변론 점검 · 작전 회의 · 근거 고르기 · 진술서 초안 · 국선변호인 진술서 (4.3) | `court.ai.lawyer-model` (환경변수 `AI_LAWYER_MODEL`) |

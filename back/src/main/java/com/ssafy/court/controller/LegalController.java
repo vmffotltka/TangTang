@@ -41,7 +41,7 @@ public class LegalController {
 		body.put("mode", r.mode());
 		List<Map<String, Object>> items = r.hits().stream().map(h -> LegalSearchService.view(h, 600)).toList();
 		body.put("items", items);
-		body.put("source", "국가법령정보센터 (법제처 국가법령정보 공동활용 Open API)");
+		body.put("source", r.mode().contains("ARCHIVE") ? "국가법령정보센터 · mosshoon/korean-laws (2025.08 가공, CC BY 4.0) · 원문에서 현행 여부 확인" : "국가법령정보센터 (법제처 국가법령정보 공동활용 Open API)");
 		return body;
 	}
 
