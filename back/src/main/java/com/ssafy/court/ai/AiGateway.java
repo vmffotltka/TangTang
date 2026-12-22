@@ -50,9 +50,20 @@ public class AiGateway {
 
 	/** 모델을 따로 정한 호출 (변호사처럼 글의 질이 중요한 곳) - 비어 있으면 기본 모델 */
 	public static OpenAiChatOptions.Builder options(String model, double temperature, Integer maxTokens) {
+		if (isReasoningModel(model)) {
+			// 추론 모델(gpt-5 · gpt-6 · o 계열)은 temperature 기본값(1)만 받고, max_tokens 대신 max_completion_tokens 를 씁니다.
+			// 생각하는 토큰도 이 한도에 들어가서 넉넉히 줍니다.
+			OpenAiChatOptions.Builder builder = OpenAiChatOptions.builder().model(model).temperature(1.0);
+			if (maxTokens != null) builder.maxCompletionTokens(Math.max(maxTokens * 3, 4000));
+			return builder;
+		}
 		OpenAiChatOptions.Builder builder = options(temperature, maxTokens);
 		if (model != null && !model.isBlank()) builder.model(model);
 		return builder;
+	}
+
+	static boolean isReasoningModel(String model) {
+		return model != null && model.strip().toLowerCase().matches("(o\\d|gpt-5|gpt-6).*");
 	}
 
 	/** 동기 호출 - 재시도하고, 매 시도를 기록합니다. */

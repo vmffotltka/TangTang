@@ -20,6 +20,9 @@ spring.ai.openai.chat.model=gpt-4o-mini
 # court.ai.consult-model=gpt-4.1
 # 판결문 모델 (환경변수 AI_JUDGE_MODEL)
 # court.ai.judge-model=gpt-4.1
+#   추론 모델(gpt-5 · gpt-6 계열)도 됩니다 - temperature 1, max_completion_tokens 로 자동 전환. 예: gpt-6.1-terra
+# 판결 검사 - 판결 이유만 따로 읽혀 결론과 어긋나면 다시 씁니다 (환경변수 COURT_AI_JUDGE_CHECK)
+# court.ai.judge-check=true
 # 법령 근거 검색(RAG) 임베딩 - none 이면 TF-IDF 키워드 검색만 씁니다.
 spring.ai.model.embedding=openai
 spring.ai.openai.embedding.model=text-embedding-3-large
