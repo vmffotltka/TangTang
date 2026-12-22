@@ -9,6 +9,7 @@ import {
 } from "vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
+import LawSource from "@/components/LawSource.vue";
 import GavelMark from "@/components/GavelMark.vue";
 import CourtCharacter from "./CourtCharacter.vue";
 import { buildScript } from "@/utils/trialScript";
@@ -377,6 +378,7 @@ defineExpose({ enter });
               <span v-if="beat.ground.title">{{ beat.ground.title }}</span>
             </div>
             <p v-if="beat.ground.plain">{{ beat.ground.plain }}</p>
+            <LawSource :law="beat.ground" />
           </aside>
         </Transition>
         <div v-if="beat.preparing" class="preparing" aria-hidden="true">

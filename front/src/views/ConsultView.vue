@@ -274,7 +274,7 @@ onBeforeUnmount(() => controller?.abort());
                         :href="safeUrl(l.url)"
                         target="_blank"
                         rel="noopener"
-                        >{{ l.ref }}</a
+                        >출처 · {{ l.ref }} 원문 ↗</a
                       ><b v-else>{{ l.ref }}</b>
                       <span>{{ l.plain || l.title }}</span>
                     </li>

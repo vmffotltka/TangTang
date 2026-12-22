@@ -1,4 +1,6 @@
 <script setup>
+import LawSource from "./LawSource.vue";
+
 /** 법령 검색 결과 (GET /api/legal/search 의 items) - 인용 표기는 국가법령정보센터 원문으로 연결됩니다. */
 defineProps({
   laws: { type: Array, required: true },
@@ -28,6 +30,7 @@ const safeUrl = (value) => {
         <span v-if="l.title" class="muted small">{{ l.title }}</span>
       </div>
       <p v-if="!compact" class="small body">{{ l.content }}</p>
+      <LawSource v-if="!compact" :law="l" />
     </li>
   </ul>
 </template>
