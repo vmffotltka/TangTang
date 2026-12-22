@@ -70,5 +70,9 @@ class StatementActorCheckTest {
 		assertEquals(1, problems.size());
 		assertTrue(problems.get(0).contains("2만 원"));
 		assertTrue(ConsultAgent.omissions(written + " 탕수육 값 2만원을 반씩 냈다.", said).isEmpty(), "띄어쓰기가 달라도 같은 금액");
+		// 짧은 인용도 빠지면 짚습니다 - 실행 중 "동기도 '알았어'라고 했다"가 빠졌습니다.
+		List<String> agreed = List.of("저는 찍먹이라고 분명히 말했고, 동기도 '알았어'라고 했어요.");
+		assertEquals(1, ConsultAgent.omissions("본인이 찍먹이라고 말했다.", agreed).size());
+		assertTrue(ConsultAgent.omissions("본인이 찍먹이라고 말했고 상대방이 '알았어'라고 답했다.", agreed).isEmpty());
 	}
 }

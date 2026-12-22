@@ -250,7 +250,10 @@ public class ConsultAgent {
 			Matcher quoted = QUOTED.matcher(s);
 			while (quoted.find()) {
 				String words = quoted.group(1).strip();
-				if (!saidBy(words, List.of(written))) missing.add("'" + words + "'");
+				// "알았어"처럼 짧은 말은 2글자 짝이 적어 saidBy 가 늘 참이라, 그대로 들어 있는지 봅니다.
+				String bare = words.replaceAll("[\\s.,!?~]", "");
+				boolean kept = bare.length() <= 4 ? flat.contains(bare) : saidBy(words, List.of(written));
+				if (!kept) missing.add("'" + words + "'");
 			}
 		}
 		return missing.stream()
