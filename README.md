@@ -3,15 +3,45 @@
 > AI가 여는 법정. 근거로 내리는 판결.
 > 각자의 AI 변호사와 변론을 준비하고, 법령과 제출된 기록을 바탕으로 AI의 판단을 확인합니다. 재판 없이 비공개 상담만 시작할 수도 있습니다.
 
-**프런트 배포:** [탕탕 열기](https://tangtang-court.vercel.app) · 현재 화면을 먼저 배포한 상태이며, 재판·상담 기능은 공개 백엔드 연결 후 이용할 수 있습니다. [배포 기록](docs/upgrade/frontend-deployment.md)
+**배포:** [탕탕 열기](https://tangtang-court.vercel.app) (프런트 Vercel · 백엔드 Render · GitLab CI) · 무료 서버라 한동안 접속이 없으면 첫 요청이 1분가량 걸립니다. [배포 기록](docs/upgrade/frontend-deployment.md) · [CI/CD 와 배포](docs/DEPLOY.md)
 
 | 도메인 | 팀 | 소속 | 프로젝트 |
 |---|---|---|---|
 | 생활 · 커뮤니티 | 유현서 (팀장) · 김보빈 (팀원) | SSAFY 16기 Java 전공 10반 | SSAFY 최종 관통 프로젝트 |
 
-![탕탕 메인 화면](docs/screenshots/01-home.png)
+![탕탕 메인 화면](docs/presentation/shots/00-home.png)
 
-## 최근 변경 · 2026-12-18
+## 최근 변경 · 2026-12-22
+
+발표 시나리오(재판 열기 → 상담 → 진술서 → 변론 → 배심 → 라이브 QR → 선고 → 항소)를 SSAFY GMS 실호출로 처음부터 끝까지 돌리며 다듬었습니다. 아래 GIF 는 그 실행을 녹화한 것입니다.
+
+| 영역 | 변경 사항 |
+|---|---|
+| 배심원 논리력 | 선고되는 순간 바로 Elo 정산(같은 사건은 한 번만, 배치는 빠진 것만 보정). 선고 화면에 **내 배심원 성적표**(적중 도장, 점수 변화, 티어, 순위), 투표 아래에 현재 점수 · 순위 줄. 로그인 없이 참여한 **손님 배심원**은 랭킹에서 빼고 그렇게 안내 |
+| 랭킹 | 인기 재판을 표 막대 · 불꽃 배지 카드로, "AI vs 배심원" 탭에 분야별 일치율 도넛 · 막대, 배심원 탭에 티어 포디움. 랭킹 API 에서 이메일이 나가던 문제 수정 |
+| 시연 데이터 | 실제 재판처럼 상담 · 진술서 · 변론 · 투표 · 판결까지 갖춘 사건 24건을 직접 써서 추가 - **회원 41 · 재판 46 · 배심원 표 895** ([data.sql](back/db/data.sql), 생성기 [generate-data.js](back/db/tools/generate-data.js)) |
+| AI 변호사 상담 | 의뢰인 말을 그대로 따라 하거나 "필수 사실이 채워졌습니다" 같은 내부 말을 하던 문제 → 빠진 항목만 공감 한 줄 + 질문 하나 |
+| 진술서 | 의뢰인이 말한 **금액 · 따옴표 말이 빠지면** 서버가 짚어 다시 쓰게 함, 의뢰인 발언에 없는 **증거(EVIDENCE)** 도 막음, "회사 입사 동기" 같은 꾸밈 관계어도 "상대방"으로 |
+| 탕탕 미션 | 진 쪽이 이긴 쪽 주장을 대신 외치는 식으로 뒤집히던 문제 → 만회 · 존중 행동으로 |
+| 시연 데이터 초기화 | `data.sql` 이 입장 · 라이브 배심 테이블을 비우지 않아 다시 적재하면 비회원 재판 열기가 409 로 실패하던 문제 수정 |
+| 발표 자료 | [슬라이드](docs/presentation/slides.html) · [PDF](docs/presentation/탕탕_발표자료.pdf) · [10분 진행표](docs/presentation/SCRIPT.md) 를 현재 기능 · 수치로 다시 만듦 |
+
+검증: 백엔드 **154개**, 브라우저 **35개**(실제 백엔드 연결 5개 별도) 통과, API 흐름 스크립트 3종(`back/scripts/verify-*.py`) 통과, 위 시나리오 실호출 점검. DB 를 새로 만들지 않고 이어 쓰면 [실행 방법 1](#1-db)의 마이그레이션을 적용하세요.
+
+| 재판 열기 | AI 변호사 상담 → 진술서 |
+|---|---|
+| ![재판 열기](docs/presentation/gifs/01-file-case.gif) | ![상담](docs/presentation/gifs/02-consult.gif) |
+| **법정 - 변론 3라운드** | **배심원 투표 · 실시간 의견** |
+| ![법정](docs/presentation/gifs/03-courtroom.gif) | ![투표](docs/presentation/gifs/04-jury-vote.gif) |
+| **라이브 배심 (발표장 QR)** | **선고 · 배심원 성적표** |
+| ![라이브 배심](docs/presentation/gifs/05-live-jury.gif) | ![선고](docs/presentation/gifs/06-verdict-elo.gif) |
+| **랭킹** | **라이브 배심 - 휴대폰** |
+| ![랭킹](docs/presentation/gifs/07-rankings.gif) | <img src="docs/presentation/shots/37-phone0-result.png" width="220" alt="휴대폰 결과"> |
+
+라이브 배심은 관리자 → **발표 화면 열기** 에서 시작합니다. 휴대폰이 들어오려면 배포 주소나 노트북 LAN IP 로 열어야 합니다 (127.0.0.1 은 휴대폰에서 열리지 않음). 자세한 준비는 [발표 진행표](docs/presentation/SCRIPT.md#라이브-배심-준비-시연-).
+
+<details>
+<summary>이전 변경 · 2026-12-18 (화면 개편 · 변론 근거 · 작전 회의 · 라이브 배심)</summary>
 
 화면을 다시 짜고, 변론에 근거와 작전 회의를 더했습니다.
 
@@ -32,6 +62,8 @@
 | 보안 | 공개된 닉네임만으로 비밀번호를 바꿀 수 있던 문제 수정 |
 
 검증: 백엔드 **129개**, 브라우저 **27개**(실제 백엔드 연결 시나리오 5개 별도) 통과. 아래 화면 22장은 이 버전을 다시 실행해 촬영했습니다. DB 를 새로 만들 때는 [실행 방법 1](#1-db)의 마이그레이션 `20261215_jury_consent.sql` · `20261215_debate_evidence.sql` · `20261218_live_jury.sql` 을 적용하세요.
+
+</details>
 
 <details>
 <summary>이전 변경 · 2026-12-11 (프런트 개편 통합)</summary>
@@ -81,7 +113,7 @@
 | 심화 기능 F1313 · F1314 | 외부 API 4종(법제처 국가법령정보 포함) + 생성형 AI 데이터 분석(AI 판사, **법령 근거 RAG**) 구현 |
 | 비기능 NF1301 ~ NF1304 | 4 / 4 대응 |
 | 제출 산출물 (명세서 1.6) | **14 / 14 제출** |
-| 검증 | 백엔드 111건 · 브라우저 25건 통과(2026-12-18). 이전 통합 기록은 [여기](docs/upgrade/master-integration.md). 기존 GMS 실호출·API E2E 28건 및 법령 평가 28질의는 [기존 검증](docs/AI_USAGE.md) · [RAG 4장](docs/RAG.md#4-검색과-평가) 참조 |
+| 검증 | 백엔드 154건 · 브라우저 35건 통과, 발표 시나리오 GMS 실호출 점검(2026-12-22). 이전 통합 기록은 [여기](docs/upgrade/master-integration.md). 기존 GMS 실호출·API E2E 28건 및 법령 평가 28질의는 [기존 검증](docs/AI_USAGE.md) · [RAG 4장](docs/RAG.md#4-검색과-평가) 참조 |
 
 ### 1. 제출 산출물 (명세서 1.6)
 
@@ -130,7 +162,7 @@
 | ① 커뮤니티 | | 게시판 · 댓글 · 신고 · 한 줄 의견 · 흥미 추천 | S07 · S13 | ✅ |
 | ② 태그 / 검색 필터 | | 사건 상태 · 분야 필터, 제목 검색, 판례 검색(TF-IDF) | S09 · [PrecedentView.vue](front/src/views/PrecedentView.vue) | ✅ |
 | ③ 관리자 기능 | | 대시보드, 신고 처리(가리기 / 기각), 배치 즉시 실행, 오늘의 사건 후보 승인 | S14 · [AdminController](back/src/main/java/com/ssafy/court/controller/AdminController.java) | ✅ |
-| ⑤ 랭킹 | | 인기 사건(Wilson score), 배심원 논리력(Elo), 분야별 AI vs 민심 일치율 | S10 · [algorithm/](back/src/main/java/com/ssafy/court/algorithm) | ✅ |
+| ⑤ 랭킹 | | 인기 사건(Wilson score), 배심원 논리력(Elo) · 티어 · 선고 화면 성적표, 분야별 AI vs 민심 일치율 | S10 · [algorithm/](back/src/main/java/com/ssafy/court/algorithm) | ✅ |
 | ⑥ 파일 | | 주간 판례집 PDF 생성 · 다운로드, 판결문 카드 이미지 저장 | S09 · S08 · [batch/pdf](back/src/main/java/com/ssafy/court/batch/pdf) | ✅ |
 | ⑦ 일정 (자동 실행) | | Spring Batch 스케줄러 6종 (오늘의 사건 · 국선변호인 · 판결 · 랭킹 · 주간 판례집 · 법령 근거 자료) | [batch/](back/src/main/java/com/ssafy/court/batch) · [배치 고찰 보고서](docs/BATCH_REPORT.md) | ✅ |
 
@@ -181,12 +213,13 @@
 - 새로 연 재판은 비공개입니다. 진술서를 낼 때 각자 "배심원도 부르기"와 "우리끼리만" 중에 고르고, **양쪽이 모두 동의한 재판만** 변론이 끝난 뒤 공개되어 배심원 투표(24시간)가 열립니다.
 - 동의하지 않은 재판은 배심원을 기다리지 않고 변론이 끝나는 대로 AI 판사가 판결합니다. 공개된 재판도 당사자 한쪽이 언제든 비공개로 되돌릴 수 있습니다.
 - 상대가 24시간 안에 응하지 않으면 **AI 국선변호인**이 대신 진술서를 씁니다. 기다리기 싫으면 원고가 대기실에서 **상대 없이 바로 시작**할 수도 있습니다.
-- 배심원은 다수 의견과 같은 표를 던질수록 **논리력 점수(Elo)** 가 오르고, 랭킹에 오릅니다.
-- **Spring Batch** 가 사람의 요청 없이 돌아야 하는 일을 맡습니다: 매일 아침 뉴스로 "오늘의 사건" 만들기, 매주 월요일 주간 판례집 PDF, 무응답 사건 국선변호인 배정, 투표 마감 사건 판결, 랭킹 정산.
+- 배심원은 다수 의견과 같은 표를 던질수록 **논리력 점수(Elo)** 가 오릅니다. 선고되는 순간 정산되어 선고 화면에 **내 성적표**(점수 변화 · 티어 · 순위)가 뜨고, 랭킹에 오릅니다.
+- 발표장 같은 오프라인에서는 **라이브 배심**으로 청중이 QR 을 찍어 배심원이 됩니다 ([라이브 배심](docs/LIVE_JURY.md)).
+- **Spring Batch** 가 사람의 요청 없이 돌아야 하는 일을 맡습니다: 매일 아침 뉴스로 "오늘의 사건" 만들기, 매주 월요일 주간 판례집 PDF, 무응답 사건 국선변호인 배정, 투표 마감 사건 판결, 랭킹 보정, 매주 법령 조문 수집.
 
 ## 화면
 
-아래 **22장**은 2026-12-18 화면 개편 버전을 직접 실행해 다시 촬영한 화면입니다([촬영 스크립트](front/scripts/capture-readme.mjs)). 데스크톱 1440×1000, 모바일 390×844 기준이며 긴 화면은 전체 길이를 담았습니다.
+실제 AI 로 진행한 시연 녹화(GIF)는 [최근 변경](#최근-변경--2026-12-22)에 있습니다. 아래 **22장**은 2026-12-18 화면 개편 버전을 직접 실행해 다시 촬영한 화면입니다([촬영 스크립트](front/scripts/capture-readme.mjs)). 데스크톱 1440×1000, 모바일 390×844 기준이며 긴 화면은 전체 길이를 담았습니다.
 
 캡처에는 분리된 로컬 DB의 가상 사건 · 전용 계정을 사용했습니다. API 응답을 모킹하지 않았으며, 법령 검색은 공식 법령 조문 127개 조각을 적재해 확인했습니다. 촬영 환경은 AI 모델을 꺼 두어 상담 답은 규칙 기반 대체 응답이고, 재판 없는 상담은 첫 화면을 담았습니다. 실제 모델 호출 결과는 [AI 활용 정리](docs/AI_USAGE.md)에 따로 있습니다.
 
@@ -427,12 +460,12 @@ curl -X POST "localhost:8080/api/admin/batch/legalCorpusJob/run" -H "Authorizati
 
 ```bash
 # 저장소 루트에서
-bash back/mvnw -f back/pom.xml test                # 백엔드 129개
+bash back/mvnw -f back/pom.xml test                # 백엔드 154개
 npm --prefix front run build
 npm --prefix front run format:check
 cd front
-npm run test:e2e                                 # 브라우저 계약 테스트 27개 (실제 API 5개는 건너뜀)
-LIVE_API=1 PREVIEW_URL=http://127.0.0.1:5175 npm run test:e2e  # 실제 API 5개 포함 총 32개
+npm run test:e2e                                 # 브라우저 계약 테스트 35개 (실제 API 5개는 건너뜀)
+LIVE_API=1 PREVIEW_URL=http://127.0.0.1:5175 npm run test:e2e  # 실제 API 5개 포함 총 40개
 ```
 
 실제 API 테스트는 새 가상 사건을 생성하므로 별도 DB·API에서 실행합니다. 프런트가 5175에서 실행되면 백엔드 `CORS_ORIGINS`에도 `http://127.0.0.1:5175`를 넣어야 합니다. 캡처 재현 방법은 [통합 기록](docs/upgrade/master-integration.md#화면-캡처)에 있습니다.
@@ -458,7 +491,7 @@ LIVE_API=1 PREVIEW_URL=http://127.0.0.1:5175 npm run test:e2e  # 실제 API 5개
 | weeklyReportJob | 매주 월 06:00 `0 0 6 * * MON` | selectWeeklyCases → summarizeWeekly → renderWeeklyPdf → saveWeeklyReport | 지난주 화제 판결 5건 → AI 요지 · 총평 → PDF |
 | publicDefenderJob | 10분마다 `0 */10 * * * *` | assignDefender → advanceDebate | 24시간 무응답 사건에 AI 국선변호인 진술서 배정, 멈춘 변론 다음 라운드 진행 |
 | verdictJob | 매시 정각 `0 0 * * * *` | findVerdictTargets → judgeCases | 투표 마감 사건 판결 · 선고, 실패하면 휴정 후 재시도 |
-| rankingJob | 매일 04:00 `0 0 4 * * *` | eloSettle → wilsonRecalc → matchRate → precedentVector | 배심원 Elo, 인기 순위, AI vs 민심 일치율, 판례 TF-IDF 벡터 |
+| rankingJob | 매일 04:00 `0 0 4 * * *` | eloSettle → wilsonRecalc → matchRate → precedentVector | 배심원 Elo(선고 때 정산이 빠진 사건만 보정), 인기 순위, AI vs 민심 일치율, 판례 TF-IDF 벡터 |
 | legalCorpusJob | 매주 일 05:30 `0 30 5 * * SUN` | collectLaw → describeLaw → embedLaw → exportLaw | 국가법령정보 현행 조문 수집 · 나누기 → AI 상황 설명 → 임베딩(바뀐 것만) → 데이터셋 CSV · 검색 색인 교체 ([RAG](docs/RAG.md)) |
 
 Step 사이에는 id 목록 · 파일 이름만 `ExecutionContextPromotionListener` 로 넘기고, 큰 데이터는 DB · 파일에 둡니다. AI 호출이 긴 Step 이 DB 트랜잭션을 오래 잡지 않도록 Tasklet 은 `ResourcelessTransactionManager` 로 돌고 항목 단위로 저장합니다. 자세한 흐름과 이유는 [고찰 보고서](docs/BATCH_REPORT.md) 1장에 있습니다.
@@ -500,7 +533,7 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 | 알고리즘 | 쓰는 곳 |
 |---|---|
 | Wilson score 하한 | 인기 사건 순위, 한 줄 의견 정렬 - 표가 적은 항목이 우연히 1위가 되지 않게 |
-| Elo (K=32, 사건 난이도 = 1500 + 400(1 - \|2p - 1\|)) | 배심원 논리력 - 배심원 다수 의견과 같은 표를 던지면 오르고 다르면 내려감. 의견이 팽팽했던 사건일수록 난이도가 높게 잡힘 |
+| Elo (K=32, 사건 난이도 = 1500 + 400(1 - \|2p - 1\|)) | 배심원 논리력 - 배심원 다수 의견과 같은 표를 던지면 오르고 다르면 내려감. 의견이 팽팽했던 사건일수록 난이도가 높게 잡힘. 선고 즉시 정산하고 `elo_history` 로 같은 사건을 두 번 정산하지 않음 |
 | TF-IDF + 코사인 유사도 + 최소 힙 top-k | 판례 검색, 판사 searchPrecedents Tool |
 | 층화 무작위 추출 (5:3:2, Fisher-Yates) | 메인의 "배심원을 기다리는 사건" - 투표가 적은 사건도 노출 |
 | 임베딩 코사인 top-k + RRF(k=60) | 법령 하이브리드 검색 - 키워드(TF-IDF) 순위와 의미(임베딩) 순위를 합침, 판사 Planner 는 질의별 순위를 다시 RRF 로 합침 |
@@ -527,9 +560,11 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 | 프런트 전면 개편 · 모션 · 상담 전용 · 재판 관리 API | 통합 완료 (2026-12-11) |
 | 화면 전면 개편 · 변론 근거 · 작전 회의 · 상대 없이 시작 · 배심원 공개 동의 | 완료 (2026-12-15) |
 | README 최신 화면 22장 · 기능 변경 기록 | 갱신 (2026-12-18) |
+| 배심원 성적표 · 티어 · 랭킹 개편 · 시연 재판 24건 · 발표 시나리오 실호출 점검 · 발표 자료 GIF | 완료 (2026-12-22) |
 | 명세서 필수 보완 (사건 수정 · 취하, 탈퇴 정책, 필수 · 선택 항목) | 완료 |
 | 최종 산출물 (API 명세 · ERD · AI 활용 정리 · 최종 보고서 · 발표 자료) | 완료 |
 | AI 키(SSAFY GMS) 적용 후 E2E · 배치 결과물 다시 생성 | 완료 (2026-12-11, [실행 기록](docs/batch/RUN_LOG.md)) |
+| 알림 (국선변호인 배정 · 선고 때 당사자에게 알림, 기획서 NF07) | 미구현 - 지금은 내 재판 · 법정 화면에 들어오면 상태와 결과가 바로 보임 |
 | Spring AI 고찰 (단일 vs 다중 Tool 비교, 판결 일관성, AI 서버 분리 설계) | 일부 - 판결 일관성 문제와 수정은 [AI 활용 정리 8.1](docs/AI_USAGE.md#81-gms-로-실제-호출해-확인한-것-2026-12-11). 단일 vs 다중 Tool 비교 · AI 서버 분리는 남음 (심화) |
 
 ## 알려 둘 점
