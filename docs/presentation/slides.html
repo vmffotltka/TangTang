@@ -70,22 +70,38 @@
   /* GIF 는 화면에서, 정지 화면은 인쇄(PDF)에서 */
   .still { display: none; }
   @media print { .anim { display: none !important; } .still { display: block !important; } }
+  /* 발표 · 연습 모드 (P: 발표 모드, F: 전체 화면, ← →: 이동, N: 대본, T: 시간 초기화) */
+  .notes { display: none; }
+  #hud, #notes { display: none; }
+  html:has(body.present) { background: #000; }
+  body.present { background: #000; overflow: hidden; }
+  body.present .slide { display: none; position: fixed; left: 50%; top: 50%; margin: 0; box-shadow: none; transform: translate(-50%, -50%) scale(var(--scale, 1)); }
+  body.present .slide.on { display: flex; }
+  body.present.with-notes .slide { top: 0; transform: translate(-50%, 0) scale(var(--scale, 1)); transform-origin: 50% 0; }
+  body.present #hud { display: block; position: fixed; right: 14px; top: 10px; z-index: 9; font: 700 15px var(--sans); color: #cfd6d2; background: rgba(0,0,0,.55); padding: 6px 12px; border-radius: 8px; }
+  body.present #hud.late { color: #ffb4a8; }
+  body.present #hud:empty { display: none; }
+  body.present.with-notes #notes { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: var(--notes-h, 30vh); overflow: auto; z-index: 8; background: #10221b; color: #eef2ef; font: 400 21px/1.6 var(--sans); padding: 16px 28px; border-top: 3px solid var(--gold); }
+  #notes b { color: var(--gold-2); }
+  #notes i { color: #9fb3a9; }
+  @media print { #hud, #notes, .notes { display: none !important; } }
 </style>
 </head>
 <body>
 
 <!-- 1. 표지 (0:00 - 0:20) -->
-<section class="slide dark" style="justify-content:center; align-items:center; text-align:center">
+<section data-at="0:00" class="slide dark" style="justify-content:center; align-items:center; text-align:center">
   <p class="eyebrow">SSAFY 16기 Java 전공 10반 · Final Project</p>
   <h1 style="font-size:104px; margin:6px 0 4px">탕탕</h1>
   <p style="font-size:30px; font-weight:800; margin:0 0 6px; color:var(--gold-2)">AI 분쟁 재판소</p>
   <p style="font-size:26px; margin:18px 0 0">"<b>법대로</b> 하자, 법대로!"</p>
   <p style="font-size:20px; max-width:860px" class="muted">사소한 다툼을 AI 변호사가 변론하고, AI 판사와 배심원이 각각 판결합니다</p>
   <p class="muted" style="margin-top:34px; font-size:18px">유현서 (팀장) · 김보빈 &nbsp;|&nbsp; tangtang-court.vercel.app</p>
+  <aside class="notes">안녕하세요, AI 분쟁 재판소 <b>탕탕</b>을 만든 유현서, 김보빈입니다.<br>한 줄로 말하면, 사소한 다툼을 AI 변호사가 대신 싸워 주고 AI 판사와 배심원이 판결하는 서비스입니다.</aside>
 </section>
 
 <!-- 2. 문제 (0:20 - 1:00) -->
-<section class="slide">
+<section data-at="0:20" class="slide">
   <p class="eyebrow">01 · 문제</p>
   <h1>찍먹이라고 분명히 말했는데,<br>동기가 묻지도 않고 소스를 부어 버렸습니다</h1>
   <div class="grid2" style="grid-template-columns: 1fr 1.05fr; gap:30px">
@@ -98,10 +114,11 @@
   </div>
   <p style="margin:16px 0 0; font-size:19px">필요한 것은 <b>양쪽 말을 다 듣는 제3자</b>와 <b>길게 쓰지 않아도 되는 방법</b> → <b>말만 하면 AI 가 진술서를 쓰고, 변론하고, 판결하는 재판소</b></p>
   <span class="brand">탕탕</span><span class="page">2</span>
+  <aside class="notes">여러분, 찍먹이라고 분명히 말했는데 동기가 묻지도 않고 소스를 부어 버리면 어떻게 하시겠어요?<br>따지자니 쪼잔해 보이고, 넘기자니 계속 생각나고, 친구한테 물으면 내 말만 듣고 편을 들어 줍니다.<br>필요한 건 <b>양쪽 말을 다 듣는 제3자</b>, 그리고 <b>길게 쓰지 않아도 되는 방법</b>이었습니다. 그래서 말만 하면 AI 가 진술서를 쓰고, 변론하고, 판결하는 재판소를 만들었습니다.</aside>
 </section>
 
 <!-- 3. 해결: 재판 흐름 (1:00 - 1:40) -->
-<section class="slide">
+<section data-at="1:00" class="slide">
   <p class="eyebrow">02 · 해결</p>
   <h1>말하기와 투표만 하면, 나머지는 AI 가 재판합니다</h1>
   <div class="flow">
@@ -119,10 +136,11 @@
     <figure style="margin:0"><img class="shot" style="height:170px; object-fit:cover; object-position:top" src="shots/08-verdict.png" alt=""><figcaption class="cap">선고 - 판결문과 배심원 성적표</figcaption></figure>
   </div>
   <span class="brand">탕탕</span><span class="page">3</span>
+  <aside class="notes">흐름은 여섯 단계입니다. 재판을 열고, 각자 AI 변호사와 상담하면 진술서가 만들어지고, 양측 AI 변호사가 3라운드 변론을 합니다.<br>배심원이 투표하고 AI 판사가 판결하면, 선고 때 둘을 나란히 공개합니다.<br>상대가 오지 않으면 AI 국선변호인이 대신하고, 마감은 배치가 처리해서 <b>어떤 재판도 멈추지 않습니다.</b></aside>
 </section>
 
 <!-- 4. 시연 1: 재판 열기 · 상담 (1:40 - 3:00) -->
-<section class="slide">
+<section data-at="1:40" class="slide">
   <p class="eyebrow">03 · 시연 ① 재판 열기와 AI 변호사 상담</p>
   <h1 style="font-size:34px; margin-bottom:16px">사연 한 줄로 열고, 대화로 진술서를 만듭니다</h1>
   <div class="demo">
@@ -137,10 +155,11 @@
   </div>
   <p class="small muted" style="margin:6px 0 0">진술서는 서버가 다시 검사합니다 - 의뢰인이 말한 <b>금액 · 따옴표 말</b>이 빠졌거나, 상대 말과 내 말을 바꿔 적으면 고쳐 쓰게 한 번 더 요청</p>
   <span class="brand">탕탕</span><span class="page">4</span>
+  <aside class="notes">직접 보여 드리겠습니다. 로그인 없이 분야를 고르고, 사연을 적고, 비밀번호만 정하면 재판이 열립니다. 상대에게는 초대 링크와 PIN 을 보냅니다.<br>상담실에서는 AI 변호사가 <b>빠진 사실만 하나씩</b> 되묻고, 오른쪽 체크리스트가 다 차면 진술서 초안을 씁니다.<br>신경 쓴 점은 AI 가 쓴 진술서를 그대로 믿지 않는다는 것입니다. 의뢰인이 말한 <b>금액이나 따옴표 말이 빠졌는지, 내 말과 상대 말이 뒤바뀌지 않았는지</b> 서버가 다시 검사하고, 틀리면 고쳐 쓰게 합니다.</aside>
 </section>
 
 <!-- 5. 시연 2: 법정 (3:00 - 4:00) -->
-<section class="slide">
+<section data-at="3:00" class="slide">
   <p class="eyebrow">03 · 시연 ② 법정</p>
   <h1 style="font-size:34px; margin-bottom:16px">양측 AI 변호사가 3라운드로 변론합니다</h1>
   <div class="demo">
@@ -155,10 +174,11 @@
     </div>
   </div>
   <span class="brand">탕탕</span><span class="page">5</span>
+  <aside class="notes">양쪽이 진술서를 내면 법정이 열립니다. 판사 · 원고 · 피고 캐릭터가 모두진술, 반박, 최종변론을 주고받습니다.<br>라운드 사이 휴정 때는 <b>작전 회의</b>에서 내 변호사에게 "이 점을 강조해 줘" 하고 귓속말할 수 있고, 다음 변론에 반영됩니다.<br>변호사는 실제 법령과 판례를 검색해 근거로 쓰고, 양쪽은 <b>같은 모델, 같은 프롬프트, 같은 길이 제한</b>으로 공정하게 싸웁니다.</aside>
 </section>
 
 <!-- 6. 시연 3: 배심원 (4:00 - 5:30) -->
-<section class="slide">
+<section data-at="4:00" class="slide">
   <p class="eyebrow">03 · 시연 ③ 배심원 - 지금 여러분이 배심원입니다</p>
   <h1 style="font-size:34px; margin-bottom:16px">QR 을 찍으면 이름만 적고 바로 배심원석에 앉습니다</h1>
   <div class="demo">
@@ -177,10 +197,11 @@
   </div>
   <p class="small muted" style="margin:4px 0 0">관리자 → <b>발표 화면 열기</b> · SSE 로 표를 0.3초마다 반영 · 투표가 끝나기 전에는 다른 사람의 선택이 보이지 않음 (블라인드)</p>
   <span class="brand">탕탕</span><span class="page">6</span>
+  <aside class="notes"><b>이제 여러분이 배심원입니다.</b> 화면의 QR 을 찍어 주세요. 이름만 적으면 바로 배심원석에 앉습니다.<br>[발표 화면으로 전환 → 입장 인원 확인 → 재판 열기] 원고 승, 피고 승, 화해 권고 중에 골라 주세요. 다른 분의 선택은 마감 전까지 보이지 않습니다.<br>[마감] AI 판사의 판결과 여러분의 다수결이 함께 공개됩니다.<br><i>연결이 안 되면: "녹화 화면으로 보여 드리겠습니다" 하고 이 슬라이드 GIF 로 설명.</i></aside>
 </section>
 
 <!-- 7. 시연 4: 선고 · 성적표 · 랭킹 (5:30 - 6:30) -->
-<section class="slide">
+<section data-at="5:30" class="slide">
   <p class="eyebrow">03 · 시연 ④ 선고 · 배심원 성적표 · 랭킹</p>
   <h1 style="font-size:34px; margin-bottom:16px">판결이 나면 배심원 실력도 바로 정산됩니다</h1>
   <div class="demo">
@@ -195,10 +216,11 @@
   </div>
   <p class="small muted" style="margin:4px 0 0">다수 배심원과 같은 판단이면 논리력(Elo)이 오르고, 의견이 팽팽했던 어려운 사건일수록 크게 움직입니다 · 손님 배심원은 랭킹에서 제외</p>
   <span class="brand">탕탕</span><span class="page">7</span>
+  <aside class="notes">선고가 나면 판결문에 주문, 이유, <b>실제 근거 법령</b>, 그리고 진 쪽이 해야 할 <b>탕탕 미션</b>이 나옵니다.<br>배심원에게는 <b>성적표</b>가 뜹니다. 다수 배심원과 같은 판단이면 논리력 점수가 오르고, 의견이 팽팽했던 어려운 사건일수록 크게 움직입니다.<br>랭킹에서는 인기 재판, 배심원 티어, 그리고 AI 와 배심원이 얼마나 같은 판단을 했는지 분야별로 봅니다.</aside>
 </section>
 
 <!-- 8. 구조 (6:30 - 7:00) -->
-<section class="slide">
+<section data-at="6:30" class="slide">
   <p class="eyebrow">04 · 설계</p>
   <h1 style="margin-bottom:16px">시스템 구조와 배포</h1>
   <div class="arch">
@@ -224,10 +246,11 @@
     </div>
   </div>
   <span class="brand">탕탕</span><span class="page">8</span>
+  <aside class="notes">구조입니다. 프런트는 Vue 3 와 Pinia, 백엔드는 Spring Boot 와 MyBatis, MySQL 테이블 28개, REST API 95개입니다.<br>AI 는 Spring AI 로 에이전트 5개와 Tool 을 쓰고, Spring Batch Job 6개가 돕니다.<br>프런트는 Vercel, 백엔드는 Render 에 올렸고, GitLab CI 가 master 를 검증한 뒤 배포합니다.</aside>
 </section>
 
 <!-- 9. AI 설계 (7:00 - 8:00) -->
-<section class="slide">
+<section data-at="7:00" class="slide">
   <p class="eyebrow">05 · AI 활용 - 프롬프트와 Agent 설계</p>
   <h1 style="margin-bottom:16px">AI 판사는 근거를 모은 뒤에만 판결합니다</h1>
   <div class="grid2" style="grid-template-columns: 1.2fr 1fr">
@@ -246,10 +269,11 @@
     </div>
   </div>
   <span class="brand">탕탕</span><span class="page">9</span>
+  <aside class="notes">AI 판사는 바로 판결을 쓰지 않습니다. Planner 가 먼저 사건, 진술서, 변론을 모으는데, 이때 <b>이름을 A, B 로 가리고 순서를 섞어</b> 위치 편향을 막습니다.<br>쟁점을 사실 · 취향 · 약속으로 나누고, 쟁점마다 법령과 판례를 찾고, <b>사실 쟁점일 때만</b> 웹 검색과 통계를 부릅니다.<br>모은 결과만 근거로 판결하고, 마지막에 서버가 인용을 검증합니다. <b>프롬프트는 파일로 관리하고, AI 결과는 코드로 한 번 더 검사한다</b>는 게 저희 원칙이었습니다.</aside>
 </section>
 
 <!-- 10. 데이터 · RAG (8:00 - 8:40) -->
-<section class="slide">
+<section data-at="8:00" class="slide">
   <p class="eyebrow">05 · AI 활용 - 데이터 수집 · 전처리 · 관리</p>
   <h1 style="margin-bottom:16px">판결 근거는 실제 법령에서만 나옵니다</h1>
   <div class="grid2" style="grid-template-columns: 1fr 1fr">
@@ -278,10 +302,11 @@
     </div>
   </div>
   <span class="brand">탕탕</span><span class="page">10</span>
+  <aside class="notes">판결 근거가 되는 법령은 배치로 국가법령정보 API 에서 직접 모읍니다. 생활 분쟁에 걸리는 조문 58개를 127개 검색 단위로 나누고, 일상어로 물어도 찾을 수 있게 AI 가 쓴 상황 설명을 붙였습니다.<br>키워드와 임베딩을 합친 하이브리드 검색으로 <b>hit@3 이 6개에서 15개</b>로 올랐습니다.<br>AI 가 검색되지 않은 조문 번호를 쓰면 서버가 "관련 법령"으로 바꿔서, <b>지어낸 조문은 화면에 나가지 않습니다.</b></aside>
 </section>
 
 <!-- 11. 알고리즘 · 배치 (8:40 - 9:10) -->
-<section class="slide">
+<section data-at="8:40" class="slide">
   <p class="eyebrow">06 · 알고리즘과 Spring Batch</p>
   <h1 style="margin-bottom:16px">사람이 없어도 서비스가 돕니다</h1>
   <div class="grid2" style="grid-template-columns: 1fr 1.15fr; gap:24px">
@@ -301,10 +326,11 @@
     </table>
   </div>
   <span class="brand">탕탕</span><span class="page">11</span>
+  <aside class="notes">알고리즘은 배심원 논리력에 Elo, 인기 재판에 Wilson score, 판례 검색에 TF-IDF 를 썼습니다.<br>배치 6개가 뉴스로 오늘의 사건을 만들고, 주간 판례집 PDF 를 만들고, 무응답 사건에 국선변호인을 붙이고, 마감된 재판을 선고합니다.</aside>
 </section>
 
 <!-- 12. 완성도 · 검증 (9:10 - 9:40) -->
-<section class="slide">
+<section data-at="9:10" class="slide">
   <p class="eyebrow">07 · 완성도 - 테스트로 에러 없이 동작</p>
   <h1 style="margin-bottom:14px">발표 시나리오를 실제 AI 로 끝까지 돌려 봤습니다</h1>
   <div class="grid2" style="grid-template-columns: 1fr 1.1fr">
@@ -333,10 +359,11 @@
     </div>
   </div>
   <span class="brand">탕탕</span><span class="page">12</span>
+  <aside class="notes">테스트는 백엔드 154개, 브라우저 35개가 통과합니다.<br>그리고 오늘 보여 드린 시나리오를 <b>실제 AI 로 처음부터 끝까지</b> 돌려 보면서 오른쪽 문제들을 찾아 고쳤습니다.</aside>
 </section>
 
 <!-- 13. 회고 · 역할 (9:40 - 10:00) -->
-<section class="slide">
+<section data-at="9:40" class="slide">
   <p class="eyebrow">08 · 팀과 회고</p>
   <h1 style="margin-bottom:16px">두 명이 나눠 맡고, master 하나로 모았습니다</h1>
   <div class="grid2">
@@ -351,19 +378,73 @@
         <li>AI 가 드물게 주어를 바꿔 적는 경우 - 사람이 진술서를 확정하는 단계로 보완</li>
         <li>판례는 생활 분쟁에 맞는 민사 판결이 적어 조문 위주</li>
         <li>JWT 블랙리스트를 Redis 로 (서버 여러 대)</li>
+        <li>선고 · 국선변호인 배정 알림 (기획서 NF07) 미구현</li>
         <li>판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다</li>
       </ul>
     </div>
   </div>
   <span class="brand">탕탕</span><span class="page">13</span>
+  <aside class="notes">저희 둘은 이렇게 역할을 나눴고, 기능 브랜치와 Merge Request 로 master 하나에 모았습니다.<br>남은 과제는 선고 알림과 AI 주어 혼동 보완입니다. 들어 주셔서 감사합니다.</aside>
 </section>
 
 <!-- 14. 마무리 -->
-<section class="slide dark" style="justify-content:center; align-items:center; text-align:center">
+<section data-at="10:00" class="slide dark" style="justify-content:center; align-items:center; text-align:center">
   <div class="stamp" style="margin-bottom:28px">탕탕!</div>
   <h1 style="font-size:54px">감사합니다</h1>
   <p class="muted" style="font-size:21px">탕탕 · AI 분쟁 재판소 &nbsp;|&nbsp; 유현서 · 김보빈</p>
   <p class="muted" style="font-size:17px; margin-top:4px">tangtang-court.vercel.app</p>
+  <aside class="notes">감사합니다. 질문 받겠습니다.</aside>
 </section>
+<div id="hud"></div><div id="notes"></div>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const hud = document.getElementById('hud'), notes = document.getElementById('notes');
+  const sec = t => { const [m, s] = t.split(':').map(Number); return m * 60 + s; };
+  const mmss = n => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+  let cur = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+  let start = null;
+  const fit = () => {
+    const withNotes = document.body.classList.contains('with-notes');
+    const h = withNotes ? innerHeight * 0.7 : innerHeight;
+    document.body.style.setProperty('--scale', Math.min(innerWidth / 1280, h / 720));
+    document.body.style.setProperty('--notes-h', withNotes ? (innerHeight - 720 * Math.min(innerWidth / 1280, h / 720)) + 'px' : '0');
+  };
+  const show = i => {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('on', k === cur));
+    slides[cur].querySelectorAll('img.anim').forEach(img => { const base = img.src.split('?')[0]; img.src = base + '?t=' + Date.now(); });
+    const n = slides[cur].querySelector('.notes');
+    notes.innerHTML = `<div style="font-size:14px;color:#9fb3a9;margin-bottom:6px">${cur + 1} / ${slides.length} · 목표 ${slides[cur].dataset.at || ''} 시작</div>` + (n ? n.innerHTML : '');
+    history.replaceState(null, '', '#' + (cur + 1));
+    tick();
+  };
+  const tick = () => {
+    if (!document.body.classList.contains('present')) return;
+    if (start === null) { hud.textContent = `${cur + 1} / ${slides.length} · T 를 누르면 시간 측정 시작`; hud.className = ''; return; }
+    const el = (Date.now() - start) / 1000, next = slides[cur + 1];
+    const due = next ? sec(next.dataset.at) : 600;
+    hud.textContent = `${cur + 1} / ${slides.length} · ${mmss(el)} 경과 · 이 장은 ${mmss(due)} 까지`;
+    hud.className = el > due + 5 ? 'late' : '';
+  };
+  setInterval(tick, 500);
+  const present = on => { document.body.classList.toggle('present', on); fit(); show(cur); };
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'p' || k === 'P') present(!document.body.classList.contains('present'));
+    else if (!document.body.classList.contains('present')) return;
+    else if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); show(cur + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); show(cur - 1); }
+    else if (k === 'Home') show(0);
+    else if (k === 'End') show(slides.length - 1);
+    else if (k === 'n' || k === 'N') { document.body.classList.toggle('with-notes'); fit(); }
+    else if (k === 't' || k === 'T') { start = Date.now(); tick(); }
+    else if (k === 'f' || k === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+  document.addEventListener('click', e => { if (document.body.classList.contains('present') && !e.target.closest('#notes')) show(cur + (e.clientX < innerWidth / 3 ? -1 : 1)); });
+  if (/[?&]present/.test(location.search)) { if (/[?&]notes/.test(location.search)) document.body.classList.add('with-notes'); present(true); }
+})();
+</script>
 </body>
 </html>
