@@ -5,46 +5,140 @@ import GavelMark from "@/components/GavelMark.vue";
 import JuryBar from "@/components/JuryBar.vue";
 import CourtCharacter from "./CourtCharacter.vue";
 import { rulingLabel } from "@/utils/format";
+import { stripMarkdown as md } from "@/utils/richText";
 
-/** 선고 장면 - 탕 · 탕 · 탕 → AI 판사의 결론 → 배심원의 결론. 언제든 건너뛸 수 있습니다. */
-const props = defineProps({ verdict: { type: Object, required: true } });
+/**
+ * 선고 장면 - 드라마의 선고처럼 판사가 사건의 경위와 이유를 먼저 읽고,
+ * "이상의 이유로 다음과 같이 선고합니다" 뒤에 탕 · 탕 · 탕 → 결론 → 배심원의 결론.
+ * 화면을 누르면 다음 문장으로 넘어가고, 언제든 바로 결과를 볼 수 있습니다.
+ */
+const props = defineProps({
+  verdict: { type: Object, required: true },
+  title: { type: String, default: "" },
+  replayTo: { type: [String, Object], default: null },
+  reasonsOpen: Boolean,
+});
 const emit = defineEmits(["read", "revealed"]);
 const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-/** 0 개정 · 1~3 탕 · 4 AI 결론 · 5 배심원 결론 */
-const LAST = 5;
-const STEPS = [900, 520, 520, 900, 1500];
-const step = ref(0),
-  gavel = ref(null);
-let timer;
+
 const ruling = computed(() => props.verdict.ruling);
 const jury = computed(() => props.verdict.jury);
 const juryCount = computed(
   () => (jury.value?.P || 0) + (jury.value?.D || 0) + (jury.value?.SETTLE || 0),
 );
+
+const sentences = (text) =>
+  md(text || "")
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+const ORDINAL = ["첫째", "둘째", "셋째"];
+/** 판사가 읽는 문장들 - 경위(첫 쟁점의 첫 문장) → 쟁점마다 결론 문장 → 선고 직전 한마디 */
+const lines = computed(() => {
+  const reasons = (props.verdict.reasons || []).slice(0, 3);
+  const out = [
+    {
+      label: "선고",
+      text: props.title
+        ? `지금부터 「${props.title}」 사건의 판결을 선고하겠습니다.`
+        : "지금부터 이 사건의 판결을 선고하겠습니다.",
+    },
+  ];
+  const first = sentences(reasons[0]?.judgment);
+  if (first.length > 1) out.push({ label: "사건의 경위", text: first[0] });
+  reasons.forEach((r, i) => {
+    const all = sentences(r.judgment);
+    if (!all.length) return;
+    out.push({
+      label: reasons.length > 1 ? `${ORDINAL[i]}, ${md(r.issue)}` : md(r.issue),
+      text: all[all.length - 1],
+    });
+  });
+  out.push({
+    label: "주문",
+    text: "이상의 이유로, 본 재판부는 다음과 같이 선고합니다.",
+  });
+  return out;
+});
+/** 판사의 문장들 다음 - 탕 × 3, 결론, 배심원 */
+const KNOCK = 3;
+const total = computed(() => lines.value.length + KNOCK + 2);
+const last = computed(() => total.value - 1);
+const step = ref(0);
+const typed = ref(0);
+const gavel = ref(null);
+let timer;
+
+const line = computed(() => lines.value[step.value]);
+const speaking = computed(() => step.value < lines.value.length);
+const knocks = computed(() =>
+  Math.min(KNOCK, Math.max(0, step.value - lines.value.length + 1)),
+);
+const knocking = computed(
+  () => !speaking.value && step.value < lines.value.length + KNOCK,
+);
+const decided = computed(() => step.value >= lines.value.length + KNOCK);
+const done = computed(() => step.value >= last.value);
+const order = computed(() => sentences(props.verdict.orderText)[0] || "");
+
 const poseOf = (side) =>
-  step.value < 4
+  !decided.value
     ? "idle"
     : ruling.value === side || ruling.value === "SETTLE"
       ? "win"
       : "lose";
+
 function play() {
   clearTimeout(timer);
-  step.value = reduced ? LAST : 0;
-  if (!reduced) tick();
+  step.value = reduced ? last.value : 0;
+  typed.value = 0;
+  if (!reduced) run();
 }
-function tick() {
-  if (step.value >= LAST) return;
-  timer = setTimeout(() => {
-    step.value++;
-    if (step.value <= 3) gavel.value?.knock();
-    tick();
-  }, STEPS[step.value]);
+/** 지금 단계를 진행하고, 다 되면 다음 단계로 */
+function run() {
+  clearTimeout(timer);
+  if (step.value >= last.value) return;
+  if (speaking.value) {
+    const text = line.value.text;
+    if (typed.value < text.length) {
+      timer = setTimeout(() => {
+        typed.value++;
+        run();
+      }, 42);
+      return;
+    }
+    // 다 읽은 문장은 잠시 머물렀다가 - 마지막 "선고합니다" 는 숨 한 번 더 고르고
+    const hold =
+      step.value === lines.value.length - 1
+        ? 1500
+        : Math.max(1300, text.length * 22);
+    timer = setTimeout(next, hold);
+    return;
+  }
+  const wait = knocking.value ? 560 : 1600;
+  timer = setTimeout(next, wait);
+}
+function next() {
+  if (step.value >= last.value) return;
+  step.value++;
+  typed.value = 0;
+  if (knocking.value) gavel.value?.knock();
+  run();
+}
+/** 화면을 누르면 - 읽는 중이면 문장을 다 보여주고, 다 읽었으면 다음 문장으로 */
+function advance() {
+  if (done.value || !speaking.value) return;
+  if (typed.value < line.value.text.length) {
+    typed.value = line.value.text.length;
+    run();
+  } else next();
 }
 function skip() {
   clearTimeout(timer);
-  step.value = LAST;
+  step.value = last.value;
 }
-watch(step, (now) => now >= LAST && emit("revealed"));
+watch(step, (now) => now >= last.value && emit("revealed"));
 onMounted(play);
 watch(() => props.verdict.instance, play);
 onBeforeUnmount(() => clearTimeout(timer));
@@ -52,28 +146,53 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 <template>
   <section class="reveal-stage" aria-label="선고">
-    <div class="cast" aria-hidden="true">
-      <div :class="['person', { dim: step >= 4 && poseOf('P') === 'lose' }]">
+    <div class="cast" aria-hidden="true" @click="advance">
+      <div :class="['person', { dim: decided && poseOf('P') === 'lose' }]">
         <CourtCharacter role="P" :pose="poseOf('P')" /><b>원고</b>
       </div>
       <div class="person judge">
-        <CourtCharacter role="J" :talking="step >= 4 && step < LAST" />
+        <CourtCharacter
+          role="J"
+          :talking="speaking && typed < (line?.text.length || 0)"
+        />
         <span class="gavel"><GavelMark ref="gavel" /></span><b>AI 판사</b>
       </div>
-      <div :class="['person', { dim: step >= 4 && poseOf('D') === 'lose' }]">
+      <div :class="['person', { dim: decided && poseOf('D') === 'lose' }]">
         <CourtCharacter role="D" :pose="poseOf('D')" /><b>피고</b>
       </div>
     </div>
     <div class="announce">
-      <div v-if="step < 4" class="countdown" aria-hidden="true">
-        <p v-if="step === 0">판결을 선고하겠습니다</p>
-        <template v-else><span v-for="n in step" :key="n">탕!</span></template>
+      <button
+        v-if="speaking"
+        :key="step"
+        class="narration"
+        type="button"
+        aria-live="polite"
+        @click="advance"
+      >
+        <small>{{ line.label }}</small>
+        <span class="said"
+          >{{ line.text.slice(0, typed)
+          }}<span class="unsaid" aria-hidden="true">{{
+            line.text.slice(typed)
+          }}</span></span
+        >
+        <span class="progress" aria-hidden="true"
+          ><i
+            v-for="(_, i) in lines"
+            :key="i"
+            :class="{ on: i <= step }"
+        /></span>
+      </button>
+      <div v-else-if="knocking" class="countdown" aria-hidden="true">
+        <span v-for="n in knocks" :key="n">탕!</span>
       </div>
       <div v-else class="result">
         <small>AI 판사의 판단</small>
         <strong>{{ rulingLabel(ruling) }}</strong>
+        <p v-if="order" class="order">{{ order }}</p>
       </div>
-      <div v-if="step >= LAST" class="jury-result">
+      <div v-if="done" class="jury-result">
         <template v-if="juryCount">
           <p>
             <span :class="['match', { same: verdict.isMatched }]">{{
@@ -89,16 +208,30 @@ onBeforeUnmount(() => clearTimeout(timer));
       </div>
     </div>
     <div class="reveal-actions">
-      <button v-if="step < LAST" class="text-button" @click="skip">
+      <button v-if="!done" class="text-button" @click="skip">
         바로 결과 보기
       </button>
-      <template v-else
-        ><AppButton variant="gold" trailing="down" @click="emit('read')"
-          >판결 이유 읽기</AppButton
-        ><button v-if="!reduced" class="text-button" @click="play">
+      <template v-else>
+        <AppButton
+          v-if="replayTo"
+          :to="replayTo"
+          variant="gold"
+          size="lg"
+          icon="play"
+          >재판 다시 보기</AppButton
+        ><AppButton
+          variant="on-dark"
+          trailing="down"
+          :class="{ flip: reasonsOpen }"
+          :aria-expanded="reasonsOpen"
+          aria-controls="judgment-reasons"
+          @click="emit('read')"
+          >{{ reasonsOpen ? "판결 이유 접기" : "판결 이유 읽기" }}</AppButton
+        >
+        <button v-if="!reduced" class="text-button replay" @click="play">
           선고 다시 보기
-        </button></template
-      >
+        </button>
+      </template>
     </div>
   </section>
 </template>
@@ -160,13 +293,55 @@ onBeforeUnmount(() => clearTimeout(timer));
   align-content: center;
   justify-items: center;
   gap: 12px;
-  width: min(100%, 520px);
-  min-height: 176px;
+  width: min(100%, 620px);
+  min-height: 196px;
   padding-top: 26px;
 }
-.countdown p {
-  font-size: 1.25rem;
+/* 판사가 읽는 문장 - 글자가 한 자씩 나오고, 아직 안 나온 글자는 자리만 차지해서 줄이 흔들리지 않게 */
+.narration {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 18px 22px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #0b1a1399;
+  box-shadow: inset 0 0 0 1px #d7b36f40;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  animation: rise 0.35s var(--ease) both;
+}
+.narration small {
+  color: var(--gold-2);
+  font-size: 0.84rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.said {
+  font-size: clamp(1.05rem, 2.3vw, 1.25rem);
+  font-weight: 650;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.unsaid {
+  visibility: hidden;
+}
+.progress {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.progress i {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffffff26;
+  transition: background 0.3s;
+}
+.progress i.on {
+  background: var(--gold-2);
 }
 .countdown {
   display: flex;
@@ -193,8 +368,17 @@ onBeforeUnmount(() => clearTimeout(timer));
   line-height: 1.2;
   animation: stamp 0.45s var(--ease) both;
 }
+.result .order {
+  max-width: 560px;
+  margin-top: 8px;
+  color: #dfe8e2;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  word-break: keep-all;
+  animation: rise 0.4s 0.35s var(--ease) both;
+}
 .jury-result {
-  width: 100%;
+  width: min(100%, 520px);
   animation: rise 0.4s var(--ease) both;
 }
 .match {
@@ -221,8 +405,15 @@ onBeforeUnmount(() => clearTimeout(timer));
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 10px 14px;
   min-height: 46px;
+}
+.reveal-actions .replay {
+  flex-basis: 100%;
+  padding-top: 0;
+}
+.flip :deep(.button-trailing) {
+  rotate: 180deg;
 }
 .text-button {
   border: 0;
