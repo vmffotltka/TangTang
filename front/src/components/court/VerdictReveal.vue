@@ -178,10 +178,7 @@ onBeforeUnmount(() => clearTimeout(timer));
           }}</span></span
         >
         <span class="progress" aria-hidden="true"
-          ><i
-            v-for="(_, i) in lines"
-            :key="i"
-            :class="{ on: i <= step }"
+          ><i v-for="(_, i) in lines" :key="i" :class="{ on: i <= step }"
         /></span>
       </button>
       <div v-else-if="knocking" class="countdown" aria-hidden="true">

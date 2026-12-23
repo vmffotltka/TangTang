@@ -80,7 +80,10 @@ async function load() {
 }
 /** 판결 이유는 접어 두었다가 - 선고 장면의 버튼으로 열고 닫습니다 */
 const reasonsOpen = ref(false);
-const replayTo = computed(() => ({ path: `/cases/${id}`, query: { stay: "1" } }));
+const replayTo = computed(() => ({
+  path: `/cases/${id}`,
+  query: { stay: "1" },
+}));
 async function toggleReasons() {
   reasonsOpen.value = !reasonsOpen.value;
   if (!reasonsOpen.value) return;
@@ -218,7 +221,10 @@ onMounted(load);
               >
                 <h3>왜 이렇게 판단했나요?</h3>
                 <span
-                  >{{ reasonsOpen ? "접기" : `이유 ${v.reasons?.length || 0}가지 펼치기`
+                  >{{
+                    reasonsOpen
+                      ? "접기"
+                      : `이유 ${v.reasons?.length || 0}가지 펼치기`
                   }}<AppIcon
                     name="down"
                     :size="16"
@@ -405,8 +411,7 @@ onMounted(load);
   padding: 28px 32px 22px;
   border-radius: 20px;
   background:
-    linear-gradient(90deg, var(--gold-2) 0 4px, transparent 4px),
-    #fff;
+    linear-gradient(90deg, var(--gold-2) 0 4px, transparent 4px), #fff;
   box-shadow: 0 0 0 1px var(--line);
 }
 .judgment-heading {
@@ -438,7 +443,9 @@ onMounted(load);
   margin: -6px -4px -18px 0;
   border: 3px solid #b8322a;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 4.5px #b8322acc;
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    inset 0 0 0 4.5px #b8322acc;
   color: #b8322a;
   text-align: center;
   rotate: -12deg;
