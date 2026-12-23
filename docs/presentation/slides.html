@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>탕탕 · AI 분쟁 재판소 - 발표 자료</title>
+<title>탕탕 · AI 분쟁 재판소 | 5분 발표</title>
 <!-- 글꼴: 앱과 같은 Pretendard. front 에서 npm install 한 뒤 열면 적용되고, 없으면 시스템 글꼴로 보입니다.
      화면(브라우저)에서는 GIF 가 움직이고, PDF 로 인쇄하면 같은 자리에 정지 화면(shots/poster-*.png)이 들어갑니다. -->
 <link rel="stylesheet" href="../../front/node_modules/pretendard/dist/web/variable/pretendardvariable.css">
@@ -21,56 +21,75 @@
   @media screen { .slide { margin: 24px auto; box-shadow: 0 6px 28px rgba(20,44,35,.18); } }
   .slide.dark { background: radial-gradient(ellipse at 50% 20%, var(--night-2), var(--night) 72%); color: #f4f5f4; }
   .dark .muted { color: #b9c7c0; }
-  .eyebrow { font-size: 16px; font-weight: 800; letter-spacing: .14em; color: var(--gold); margin: 0 0 8px; }
-  h1 { font-weight: 900; font-size: 40px; line-height: 1.25; margin: 0 0 22px; color: var(--green); letter-spacing: -.01em; }
-  .dark h1 { color: #fff; }
-  h2 { font-size: 23px; margin: 0 0 10px; color: var(--green); }
-  p, li { font-size: 20px; line-height: 1.55; }
-  ul { margin: 0; padding-left: 24px; }
-  li { margin: 5px 0; }
-  .muted { color: var(--muted); }
-  .small { font-size: 16px; }
-  .page { position: absolute; right: 40px; bottom: 22px; font-size: 14px; color: var(--muted); }
-  .brand { position: absolute; left: 72px; bottom: 22px; font-size: 14px; color: var(--muted); font-weight: 800; }
-  .dark .brand, .dark .page { color: #8fa59a; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; flex: 1; min-height: 0; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px; }
-  .card h3 { margin: 0 0 6px; font-size: 20px; color: var(--green); }
-  .card p { margin: 0; font-size: 16.5px; color: var(--ink-2); line-height: 1.5; }
-  .shot { width: 100%; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(20,44,35,.14); display: block; background: #fff; }
-  .phone { border-radius: 22px; border: 6px solid #1c3029; box-shadow: 0 8px 22px rgba(20,44,35,.2); display: block; }
-  .cap { font-size: 15px; color: var(--muted); margin: 8px 0 0; text-align: center; }
-  .dark .cap { color: #b9c7c0; }
-  table { border-collapse: collapse; width: 100%; font-size: 17px; align-self: start; }
-  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
-  th { color: var(--green); font-size: 15px; background: var(--paper-2); }
-  .ok { color: var(--ok); font-weight: 800; }
-  .num { font-weight: 900; font-size: 34px; color: var(--green); line-height: 1.1; }
-  .num small { font-size: 16px; font-weight: 700; color: var(--muted); margin-left: 4px; }
-  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 6px; }
-  .step { background: #fff; border: 1px solid var(--line); border-top: 6px solid var(--green); border-radius: 14px; padding: 16px 14px; min-height: 200px; }
-  .step > b { display: block; font-size: 19px; color: var(--green); margin: 4px 0 8px; }
-  .step span { font-size: 14px; color: var(--gold); font-weight: 900; }
-  .step p { font-size: 15px; margin: 0; color: var(--ink-2); line-height: 1.45; }
-  .pill { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--tint); color: var(--green); font-weight: 700; font-size: 15px; margin: 3px 4px 3px 0; }
-  .pill.gold { background: var(--gold-soft); color: #7a6640; }
-  .arch { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 18px; flex: 1; }
-  .box { border: 2px solid var(--green); border-radius: 16px; padding: 16px; background: #fff; }
-  .box h3 { margin: 0 0 8px; color: var(--green); font-size: 20px; }
-  .layer { border: 1px dashed var(--muted); border-radius: 10px; padding: 7px 12px; margin: 7px 0; font-size: 16px; background: var(--paper); }
-  .layer b { color: var(--green); }
-  .demo { display: flex; gap: 22px; flex: 1; min-height: 0; align-items: flex-start; }
-  .demo figure { margin: 0; }
-  .side { display: flex; flex-direction: column; gap: 12px; }
-  .stamp { display: inline-flex; align-items: center; justify-content: center; border: 5px solid var(--gold-2); color: var(--gold-2); border-radius: 50%; width: 132px; height: 132px; font-weight: 900; font-size: 36px; transform: rotate(-12deg); }
-  .tag { display: inline-block; font-size: 13px; font-weight: 800; color: #fff; background: var(--green); border-radius: 6px; padding: 2px 8px; margin-right: 6px; vertical-align: 2px; }
-  .tag.gold { background: var(--gold); }
-  code { font-size: .9em; background: var(--paper-2); padding: 1px 5px; border-radius: 4px; }
-  /* GIF 는 화면에서, 정지 화면은 인쇄(PDF)에서 */
-  .still { display: none; }
-  @media print { .anim { display: none !important; } .still { display: block !important; } }
-  /* 발표 · 연습 모드 (P: 발표 모드, F: 전체 화면, ← →: 이동, N: 대본, T: 시간 초기화) */
+  .slide { padding: 36px 52px 30px; gap: 20px; background: #e9efeb; word-break: keep-all; }
+  h1,h2,p,figure,dl,dt,dd,blockquote { margin: 0; }
+  a { color: inherit; text-underline-offset: 5px; }
+  .card { background: #fff; border: 1px solid #d5dfd9; border-radius: 24px; box-shadow: 0 5px 15px #132c2207; overflow:hidden; }
+  .deep { background: #14372c; border-color: #244c3e; color: #fff; }
+  .cream { background: #f9f3e6; border-color: #e9dec7; }
+  .head { flex:0 0 125px; display:flex; align-items:center; justify-content:space-between; padding: 20px 34px; }
+  .kicker { color:#73603c; font-size:17px; font-weight:800; margin-bottom:6px; letter-spacing:.025em; }
+  .deep .kicker { color:#e5c99a; }
+  h1 { font-weight:900; font-size:39px; letter-spacing:-.04em; line-height:1.26; }
+  .folio { text-align:right; font-size:16px; font-weight:700; color:#547064; line-height:1.6; }
+  .deep .folio { color:#c8d7cc; }
+  .grid { display:grid; gap:20px; min-height:0; flex:1; grid-template-columns:1fr 1fr; }
+  .stack { display:flex; flex-direction:column; gap:18px; min-height:0; }
+  .panel { padding:32px 34px; display:flex; flex-direction:column; justify-content:center; }
+  .panel h2 { font-size:27px; line-height:1.35; letter-spacing:-.035em; margin-bottom:12px; }
+  p { font-size:22px; line-height:1.55; }
+  .small { font-size:17px; color:#506458; line-height:1.48; }
+  .deep .small { color:#c8dad1; }
+  .deep strong,.deep a { color:#ebd1a6; }
+  .visual { padding:16px; display:flex; justify-content:center; align-items:center; min-height:0; }
+  .visual img { max-width:100%; max-height:100%; object-fit:contain; border-radius:12px; }
+  .visual img:not(.mobile) { width:100%; }
+  .still { display:none; }
+  @media print { .anim { display:none !important; } .still { display:block !important; } }
+  .lead { font-size:34px; line-height:1.42; font-weight:800; letter-spacing:-.035em; }
+  .cover { justify-content:center;align-items:center;background:#122e24; }
+  .backdrop { position:absolute;inset:-14px;width:1308px;height:748px;object-fit:cover;filter:blur(6px) brightness(.74); }
+  .titlebox { position:relative;text-align:center;padding:43px 76px 51px;background:rgba(12,42,33,.87);border:1px solid #dfc49699;border-radius:32px;box-shadow:0 16px 50px #071e1844; }
+  .titlebox h1 { font-size:116px;line-height:1.15;margin:7px 0 22px; }
+  .titlebox p { font-size:29px;font-weight:650; }
+  .titlebox .kicker { font-size:22px;letter-spacing:.13em; }
+  .figure { display:flex; flex-direction:column;align-items:center; justify-content:flex-end; }
+  .figure .question { width:104px; height:104px; margin-left:95px; transform:rotate(10deg); }
+  .figure .person { width:355px; }
+  .map { display:grid;grid-template-columns:1fr 64px 1.05fr;gap:14px 20px;flex:1;min-height:0;align-items:stretch; }
+  .map .card { padding:16px 26px;display:flex;align-items:center;font-weight:700;font-size:23px; }
+  .map .answer { display:flex; flex-direction:column; align-items:flex-start;justify-content:center; }
+  .map p { font-size:18px;font-weight:500; margin-top:4px; }
+  .map img { align-self:center;justify-self:center;width:40px; }
+  .features {grid-template-columns: 1.72fr 1fr;}
+  .features.rev {grid-template-columns: 1fr 1.72fr;}
+  .rev .visual { order:2; }
+  .features .panel { flex:1; padding:22px 29px; }
+  .features .panel p { font-size:21px; }
+  .features .panel h2 { font-size:26px; }
+  .features .visual { padding:12px; }
+  .role { display:flex;align-items:center;gap:24px;padding:20px 30px;flex:1; }
+  .role img { width:105px; }
+  .role h2 { font-size:24px;margin-bottom:5px; }
+  .role p { font-size:20px; }
+  .tech { font-size:46px;line-height:1.2;letter-spacing:-.035em; }
+  .number { font-size:92px;line-height:1.1;font-weight:900;letter-spacing:-.05em;margin:14px 0; }
+  .number small { font-size:29px;letter-spacing:-.02em;margin-left:10px; }
+  .chart {display:grid;grid-template-columns:202px 1fr 65px;align-items:center;gap:28px 16px;margin-top:28px;font-size:20px;font-weight:700;}
+  meter { border:0; width:100%; height:40px; appearance:none;background:#e1e6e3; }
+  meter::-webkit-meter-bar {background:#e1e6e3;border:0;border-radius:0;}
+  meter::-webkit-meter-optimum-value {background:var(--tone);}
+  .end {background:#0d2d24; padding:54px;}
+  .end .grid {grid-template-columns:1.3fr 1fr;}
+  .end h1 {font-size:112px;letter-spacing:-.055em;line-height:1.1;margin-bottom:22px;}
+  .end .panel {padding:48px;}
+  .end .visual img {width:85%;}
+
+  .slide:nth-of-type(10) .stack .panel, .slide:nth-of-type(12) .stack .panel, .slide:nth-of-type(13) .stack .panel, .demo .stack .panel { padding:20px 28px; flex:1; }
+  .stack .panel h2 { margin-bottom:8px; }
+  .stack .panel p:not(.lead) { font-size:20px; }
+  .demo { background:#dfeae3; padding:55px; }
+  .demo .stack .panel { flex:1; }
   .notes { display: none; }
   #hud, #notes { display: none; }
   html:has(body.present) { background: #000; }
@@ -89,311 +108,296 @@
 </head>
 <body>
 
-<!-- 1. 표지 (0:00 - 0:20) -->
-<section data-at="0:00" class="slide dark" style="justify-content:center; align-items:center; text-align:center">
-  <p class="eyebrow">SSAFY 16기 Java 전공 10반 · Final Project</p>
-  <h1 style="font-size:104px; margin:6px 0 4px">탕탕</h1>
-  <p style="font-size:30px; font-weight:800; margin:0 0 6px; color:var(--gold-2)">AI 분쟁 재판소</p>
-  <p style="font-size:26px; margin:18px 0 0">"<b>법대로</b> 하자, 법대로!"</p>
-  <p style="font-size:20px; max-width:860px" class="muted">사소한 다툼을 AI 변호사가 변론하고, AI 판사와 배심원이 각각 판결합니다</p>
-  <p class="muted" style="margin-top:34px; font-size:18px">유현서 (팀장) · 김보빈 &nbsp;|&nbsp; tangtang-court.vercel.app</p>
-  <aside class="notes">안녕하세요, AI 분쟁 재판소 <b>탕탕</b>을 만든 유현서, 김보빈입니다.<br>한 줄로 말하면, 사소한 다툼을 AI 변호사가 대신 싸워 주고 AI 판사와 배심원이 판결하는 서비스입니다.</aside>
+<section data-at="0:00" class="slide cover">
+  <img class="backdrop" src="shots/home-live.png" alt="탕탕 서비스 메인 화면">
+  <div class="card deep titlebox">
+    <p class="kicker">AI 분쟁 재판소</p>
+    <h1>탕탕</h1>
+    <p>내 사연에 맞는 법 조항을 AI 변호사와 함께 찾습니다.</p>
+  </div>
+  <aside class="notes">안녕하세요. 내 사연을 일상어로 풀어놓으면 관련 법 조항을 찾아주는 AI 모의재판 서비스, 탕탕입니다.</aside>
 </section>
 
-<!-- 2. 문제 (0:20 - 1:00) -->
-<section data-at="0:20" class="slide">
-  <p class="eyebrow">01 · 문제</p>
-  <h1>찍먹이라고 분명히 말했는데,<br>동기가 묻지도 않고 소스를 부어 버렸습니다</h1>
-  <div class="grid2" style="grid-template-columns: 1fr 1.05fr; gap:30px">
-    <div class="side">
-      <div class="card"><h3>직접 따지면</h3><p>사소한 일로 감정싸움이 되고 관계가 상합니다.</p></div>
-      <div class="card"><h3>그냥 넘기면</h3><p>"내가 예민한 건가?" 마음에 계속 남습니다.</p></div>
-      <div class="card"><h3>남에게 물으면</h3><p>한쪽 말만 듣게 되고, 길게 설명하기도 번거롭습니다.</p></div>
-    </div>
-    <figure style="margin:0"><img class="shot" src="shots/00-home.png" alt="탕탕 홈"><figcaption class="cap">탕탕 홈 - 로그인 없이 바로 재판을 열 수 있습니다</figcaption></figure>
-  </div>
-  <p style="margin:16px 0 0; font-size:19px">필요한 것은 <b>양쪽 말을 다 듣는 제3자</b>와 <b>길게 쓰지 않아도 되는 방법</b> → <b>말만 하면 AI 가 진술서를 쓰고, 변론하고, 판결하는 재판소</b></p>
-  <span class="brand">탕탕</span><span class="page">2</span>
-  <aside class="notes">여러분, 찍먹이라고 분명히 말했는데 동기가 묻지도 않고 소스를 부어 버리면 어떻게 하시겠어요?<br>따지자니 쪼잔해 보이고, 넘기자니 계속 생각나고, 친구한테 물으면 내 말만 듣고 편을 들어 줍니다.<br>필요한 건 <b>양쪽 말을 다 듣는 제3자</b>, 그리고 <b>길게 쓰지 않아도 되는 방법</b>이었습니다. 그래서 말만 하면 AI 가 진술서를 쓰고, 변론하고, 판결하는 재판소를 만들었습니다.</aside>
-</section>
-
-<!-- 3. 해결: 재판 흐름 (1:00 - 1:40) -->
-<section data-at="1:00" class="slide">
-  <p class="eyebrow">02 · 해결</p>
-  <h1>말하기와 투표만 하면, 나머지는 AI 가 재판합니다</h1>
-  <div class="flow">
-    <div class="step"><span>1</span><b>재판 열기</b><p>분야 · 사연 · 제목 · 비밀번호만. 로그인 없이도 열고, 상대는 <b>PIN 한 칸</b>으로 입장</p></div>
-    <div class="step"><span>2</span><b>AI 변호사 상담</b><p>채팅으로 사정을 말하면 빠진 사실만 되물어 <b>진술서 초안</b> 작성</p></div>
-    <div class="step"><span>3</span><b>변론 3라운드</b><p>모두진술 · 반박 · 최종변론. 라운드 사이 <b>작전 회의</b>로 내 변호사에게 귓속말</p></div>
-    <div class="step"><span>4</span><b>배심원</b><p>온라인 블라인드 투표 + 발표장 <b>QR 라이브 배심</b></p></div>
-    <div class="step"><span>5</span><b>AI 판사</b><p>이름을 가리고 <b>실제 법령 · 판례 · 통계</b>만 근거로 판결문</p></div>
-    <div class="step" style="border-top-color:var(--gold)"><span>6</span><b>선고</b><p>AI 판결과 민심을 나란히 공개, 배심원은 <b>논리력 성적표</b></p></div>
-  </div>
-  <p style="margin-top:16px; font-size:18px">상대가 응하지 않으면 <b>AI 국선변호인</b>이 대신 변론하고, 마감된 재판은 <b>배치</b>가 선고합니다. 어떤 재판도 선고까지 멈추지 않습니다.</p>
-  <div class="grid3" style="margin-top:16px">
-    <figure style="margin:0"><img class="shot" style="height:170px; object-fit:cover; object-position:top" src="shots/03-statement-p.png" alt=""><figcaption class="cap">상담이 끝나면 진술서 초안</figcaption></figure>
-    <figure style="margin:0"><img class="shot" style="height:170px; object-fit:cover; object-position:top" src="shots/05-huddle.png" alt=""><figcaption class="cap">휴정 - 작전 회의</figcaption></figure>
-    <figure style="margin:0"><img class="shot" style="height:170px; object-fit:cover; object-position:top" src="shots/08-verdict.png" alt=""><figcaption class="cap">선고 - 판결문과 배심원 성적표</figcaption></figure>
-  </div>
-  <span class="brand">탕탕</span><span class="page">3</span>
-  <aside class="notes">흐름은 여섯 단계입니다. 재판을 열고, 각자 AI 변호사와 상담하면 진술서가 만들어지고, 양측 AI 변호사가 3라운드 변론을 합니다.<br>배심원이 투표하고 AI 판사가 판결하면, 선고 때 둘을 나란히 공개합니다.<br>상대가 오지 않으면 AI 국선변호인이 대신하고, 마감은 배치가 처리해서 <b>어떤 재판도 멈추지 않습니다.</b></aside>
-</section>
-
-<!-- 4. 시연 1: 재판 열기 · 상담 (1:40 - 3:00) -->
-<section data-at="1:40" class="slide">
-  <p class="eyebrow">03 · 시연 ① 재판 열기와 AI 변호사 상담</p>
-  <h1 style="font-size:34px; margin-bottom:16px">사연 한 줄로 열고, 대화로 진술서를 만듭니다</h1>
-  <div class="demo">
-    <figure style="width:520px">
-      <img class="shot anim" src="gifs/01-file-case.gif" alt="재판 열기"><img class="shot still" src="shots/poster-01-file-case.png" alt="">
-      <figcaption class="cap">분야 → 사연 → 제목 → 비밀번호 → 대기실에서 초대 링크 · PIN</figcaption>
+<section data-at="0:10" class="slide">
+  <header class="card head">
+    <div><div class="kicker">서비스가 필요한 이유</div><h1>이런 일로 변호사를 찾아가도 될까요?</h1></div>
+    <div class="folio">탕탕<br>02 / 16</div>
+  </header>
+  <div class="grid" style="grid-template-columns:405px 1fr">
+    <figure class="card cream figure">
+      <img class="question" src="shots/message-circle-question-mark.svg" alt="물음표">
+      <img class="person" src="shots/court-D.svg" alt="탕탕 메인 화면 속 변호사">
     </figure>
-    <figure style="width:560px">
-      <img class="shot anim" src="gifs/02-consult.gif" alt="AI 변호사 상담"><img class="shot still" src="shots/poster-02-consult.png" alt="">
-      <figcaption class="cap">SSE 스트리밍 답변 · 오른쪽 진술서 준비 체크리스트가 채워짐</figcaption>
-    </figure>
-  </div>
-  <p class="small muted" style="margin:6px 0 0">진술서는 서버가 다시 검사합니다 - 의뢰인이 말한 <b>금액 · 따옴표 말</b>이 빠졌거나, 상대 말과 내 말을 바꿔 적으면 고쳐 쓰게 한 번 더 요청</p>
-  <span class="brand">탕탕</span><span class="page">4</span>
-  <aside class="notes">직접 보여 드리겠습니다. 로그인 없이 분야를 고르고, 사연을 적고, 비밀번호만 정하면 재판이 열립니다. 상대에게는 초대 링크와 PIN 을 보냅니다.<br>상담실에서는 AI 변호사가 <b>빠진 사실만 하나씩</b> 되묻고, 오른쪽 체크리스트가 다 차면 진술서 초안을 씁니다.<br>신경 쓴 점은 AI 가 쓴 진술서를 그대로 믿지 않는다는 것입니다. 의뢰인이 말한 <b>금액이나 따옴표 말이 빠졌는지, 내 말과 상대 말이 뒤바뀌지 않았는지</b> 서버가 다시 검사하고, 틀리면 고쳐 쓰게 합니다.</aside>
-</section>
-
-<!-- 5. 시연 2: 법정 (3:00 - 4:00) -->
-<section data-at="3:00" class="slide">
-  <p class="eyebrow">03 · 시연 ② 법정</p>
-  <h1 style="font-size:34px; margin-bottom:16px">양측 AI 변호사가 3라운드로 변론합니다</h1>
-  <div class="demo">
-    <figure style="width:640px">
-      <img class="shot anim" src="gifs/03-courtroom.gif" alt="법정 변론"><img class="shot still" src="shots/poster-03-courtroom.png" alt="">
-      <figcaption class="cap">법정 장면으로 재생 - 판사 · 원고 · 피고 캐릭터, 라운드 이동 · 배속</figcaption>
-    </figure>
-    <div class="side" style="width:440px">
-      <div class="card"><h3>작전 회의 (휴정)</h3><p>라운드 사이에 "이 점을 강조해 줘"라고 적으면 다음 변론에 반영됩니다. 3분이 지나면 기다리지 않고 진행.</p></div>
-      <div class="card"><h3>근거 카드 (RAG)</h3><p>변호사는 실제 조문 · 판례를 검색해 근거로 씁니다. 검색되지 않은 조문 번호는 화면에 나가지 않습니다.</p></div>
-      <div class="card"><h3>공정성</h3><p>원고 · 피고 변호사는 같은 모델 · 프롬프트 · 길이 한도. 변론마다 상대 편을 들지 않았는지 점검.</p></div>
-    </div>
-  </div>
-  <span class="brand">탕탕</span><span class="page">5</span>
-  <aside class="notes">양쪽이 진술서를 내면 법정이 열립니다. 판사 · 원고 · 피고 캐릭터가 모두진술, 반박, 최종변론을 주고받습니다.<br>라운드 사이 휴정 때는 <b>작전 회의</b>에서 내 변호사에게 "이 점을 강조해 줘" 하고 귓속말할 수 있고, 다음 변론에 반영됩니다.<br>변호사는 실제 법령과 판례를 검색해 근거로 쓰고, 양쪽은 <b>같은 모델, 같은 프롬프트, 같은 길이 제한</b>으로 공정하게 싸웁니다.</aside>
-</section>
-
-<!-- 6. 시연 3: 배심원 (4:00 - 5:30) -->
-<section data-at="4:00" class="slide">
-  <p class="eyebrow">03 · 시연 ③ 배심원 - 지금 여러분이 배심원입니다</p>
-  <h1 style="font-size:34px; margin-bottom:16px">QR 을 찍으면 이름만 적고 바로 배심원석에 앉습니다</h1>
-  <div class="demo">
-    <figure style="width:600px">
-      <img class="shot anim" src="gifs/05-live-jury.gif" alt="라이브 배심"><img class="shot still" src="shots/poster-05-live-jury.png" alt="">
-      <figcaption class="cap">발표 화면 - 입장 인원 · 실시간 표 · 마감하면 AI 판결과 민심 공개</figcaption>
-    </figure>
-    <figure style="width:170px">
-      <img class="phone" style="width:170px" src="shots/34-phone-voted.png" alt="휴대폰 투표">
-      <figcaption class="cap">휴대폰</figcaption>
-    </figure>
-    <figure style="width:290px">
-      <img class="shot anim" src="gifs/04-jury-vote.gif" alt="온라인 투표"><img class="shot still" src="shots/poster-04-jury-vote.png" alt="">
-      <figcaption class="cap">온라인 배심 - 블라인드 투표 · 한 줄 의견 · 실시간 채팅</figcaption>
-    </figure>
-  </div>
-  <p class="small muted" style="margin:4px 0 0">관리자 → <b>발표 화면 열기</b> · SSE 로 표를 0.3초마다 반영 · 투표가 끝나기 전에는 다른 사람의 선택이 보이지 않음 (블라인드)</p>
-  <span class="brand">탕탕</span><span class="page">6</span>
-  <aside class="notes"><b>이제 여러분이 배심원입니다.</b> 화면의 QR 을 찍어 주세요. 이름만 적으면 바로 배심원석에 앉습니다.<br>[발표 화면으로 전환 → 입장 인원 확인 → 재판 열기] 원고 승, 피고 승, 화해 권고 중에 골라 주세요. 다른 분의 선택은 마감 전까지 보이지 않습니다.<br>[마감] AI 판사의 판결과 여러분의 다수결이 함께 공개됩니다.<br><i>연결이 안 되면: "녹화 화면으로 보여 드리겠습니다" 하고 이 슬라이드 GIF 로 설명.</i></aside>
-</section>
-
-<!-- 7. 시연 4: 선고 · 성적표 · 랭킹 (5:30 - 6:30) -->
-<section data-at="5:30" class="slide">
-  <p class="eyebrow">03 · 시연 ④ 선고 · 배심원 성적표 · 랭킹</p>
-  <h1 style="font-size:34px; margin-bottom:16px">판결이 나면 배심원 실력도 바로 정산됩니다</h1>
-  <div class="demo">
-    <figure style="width:560px">
-      <img class="shot anim" src="gifs/06-verdict-elo.gif" alt="선고와 성적표"><img class="shot still" src="shots/poster-06-verdict-elo.png" alt="">
-      <figcaption class="cap">선고 연출 → 판결문(주문 · 이유 · 근거 법령 · 탕탕 미션) → 내 성적표</figcaption>
-    </figure>
-    <figure style="width:520px">
-      <img class="shot anim" src="gifs/07-rankings.gif" alt="랭킹"><img class="shot still" src="shots/poster-07-rankings.png" alt="">
-      <figcaption class="cap">랭킹 - 인기 재판 · 배심원 티어 · AI vs 배심원 일치율</figcaption>
-    </figure>
-  </div>
-  <p class="small muted" style="margin:4px 0 0">다수 배심원과 같은 판단이면 논리력(Elo)이 오르고, 의견이 팽팽했던 어려운 사건일수록 크게 움직입니다 · 손님 배심원은 랭킹에서 제외</p>
-  <span class="brand">탕탕</span><span class="page">7</span>
-  <aside class="notes">선고가 나면 판결문에 주문, 이유, <b>실제 근거 법령</b>, 그리고 진 쪽이 해야 할 <b>탕탕 미션</b>이 나옵니다.<br>배심원에게는 <b>성적표</b>가 뜹니다. 다수 배심원과 같은 판단이면 논리력 점수가 오르고, 의견이 팽팽했던 어려운 사건일수록 크게 움직입니다.<br>랭킹에서는 인기 재판, 배심원 티어, 그리고 AI 와 배심원이 얼마나 같은 판단을 했는지 분야별로 봅니다.</aside>
-</section>
-
-<!-- 8. 구조 (6:30 - 7:00) -->
-<section data-at="6:30" class="slide">
-  <p class="eyebrow">04 · 설계</p>
-  <h1 style="margin-bottom:16px">시스템 구조와 배포</h1>
-  <div class="arch">
-    <div class="box"><h3>Front-End</h3>
-      <div class="layer"><b>Vue 3</b> + Vite · 라우트 35개</div>
-      <div class="layer"><b>Pinia</b> · 인증 · 사건 스토어</div>
-      <div class="layer"><b>SSE</b> · 상담 스트리밍, 라이브 배심</div>
-      <div class="layer"><b>Vercel</b> 배포</div>
-    </div>
-    <div class="box"><h3>Back-End · Spring Boot 4.1</h3>
-      <div class="layer"><b>REST API 95개</b> · Swagger UI · JWT + 비회원 PIN 입장</div>
-      <div class="layer"><b>MyBatis</b> · MySQL 8 · <b>테이블 28개</b></div>
-      <div class="layer"><b>Spring AI</b> · Agent 5 · <b>@Tool 메서드 16</b> · 판사 Planner</div>
-      <div class="layer"><b>RAG</b> · 법령 조문 하이브리드 검색 (TF-IDF + 임베딩)</div>
-      <div class="layer"><b>Spring Batch 6</b> · Job 6종 · 스케줄러</div>
-      <p class="small muted" style="margin:6px 0 0">Render 배포 · GitLab CI 가 master 를 검증한 JAR 로 배포</p>
-    </div>
-    <div class="box"><h3>외부</h3>
-      <div class="layer">SSAFY GMS<br><span class="muted small">gpt-4o-mini · embedding-3-large</span></div>
-      <div class="layer">국가법령정보 Open API</div>
-      <div class="layer">언론사 RSS 6곳</div>
-      <div class="layer">통계청 KOSIS · NAVER 검색</div>
-    </div>
-  </div>
-  <span class="brand">탕탕</span><span class="page">8</span>
-  <aside class="notes">구조입니다. 프런트는 Vue 3 와 Pinia, 백엔드는 Spring Boot 와 MyBatis, MySQL 테이블 28개, REST API 95개입니다.<br>AI 는 Spring AI 로 에이전트 5개와 Tool 을 쓰고, Spring Batch Job 6개가 돕니다.<br>프런트는 Vercel, 백엔드는 Render 에 올렸고, GitLab CI 가 master 를 검증한 뒤 배포합니다.</aside>
-</section>
-
-<!-- 9. AI 설계 (7:00 - 8:00) -->
-<section data-at="7:00" class="slide">
-  <p class="eyebrow">05 · AI 활용 - 프롬프트와 Agent 설계</p>
-  <h1 style="margin-bottom:16px">AI 판사는 근거를 모은 뒤에만 판결합니다</h1>
-  <div class="grid2" style="grid-template-columns: 1.2fr 1fr">
-    <table>
-      <tr><th style="width:40px">#</th><th>판사 Planner 가 부르는 Tool</th></tr>
-      <tr><td>1</td><td><b>getCaseSummary · getStatement · getArguments</b><br><span class="muted small">당사자를 A / B 로 익명화, 순서 무작위 (위치 편향 방지)</span></td></tr>
-      <tr><td>2</td><td><b>extractIssues</b> - 쟁점과 유형 (사실 / 취향 / 약속)</td></tr>
-      <tr><td>3</td><td><b>searchLaws</b> - 쟁점별 실제 조문 (RAG) · <b>searchPrecedents</b> - 유사 판례</td></tr>
-      <tr><td>4</td><td><b>webSearch · getPublicStats</b> - <u>사실 쟁점에만</u></td></tr>
-      <tr><td>5</td><td>모은 결과만 근거로 주문 · 이유 · 탕탕 미션 → 서버가 인용을 검증</td></tr>
-    </table>
-    <div class="side">
-      <div class="card"><h3>Agent 5종</h3><p>상담(Consult) · 변호사(Lawyer) · 근거 담당(EvidenceDesk) · 쟁점 추출(IssueExtractor) · 판사(Judge)</p></div>
-      <div class="card"><h3>프롬프트는 파일로, 결과는 코드로 검사</h3><p>상담: 빠진 항목만 한 번에 하나씩 질문, 말 따라 하기 금지 · 진술서: 누가 한 말인지 · 금액 · 인용 누락 검사 후 재작성 · 판결: 지어낸 조문은 "관련 법령"으로 치환</p></div>
-      <div class="card"><h3>실패해도 멈추지 않음</h3><p>호출 3회 재시도 → 대체 응답 또는 휴정 후 배치 재처리 · 사건당 호출 상한 · 호출 로그</p></div>
-    </div>
-  </div>
-  <span class="brand">탕탕</span><span class="page">9</span>
-  <aside class="notes">AI 판사는 바로 판결을 쓰지 않습니다. Planner 가 먼저 사건, 진술서, 변론을 모으는데, 이때 <b>이름을 A, B 로 가리고 순서를 섞어</b> 위치 편향을 막습니다.<br>쟁점을 사실 · 취향 · 약속으로 나누고, 쟁점마다 법령과 판례를 찾고, <b>사실 쟁점일 때만</b> 웹 검색과 통계를 부릅니다.<br>모은 결과만 근거로 판결하고, 마지막에 서버가 인용을 검증합니다. <b>프롬프트는 파일로 관리하고, AI 결과는 코드로 한 번 더 검사한다</b>는 게 저희 원칙이었습니다.</aside>
-</section>
-
-<!-- 10. 데이터 · RAG (8:00 - 8:40) -->
-<section data-at="8:00" class="slide">
-  <p class="eyebrow">05 · AI 활용 - 데이터 수집 · 전처리 · 관리</p>
-  <h1 style="margin-bottom:16px">판결 근거는 실제 법령에서만 나옵니다</h1>
-  <div class="grid2" style="grid-template-columns: 1fr 1fr">
-    <div>
-      <h2>법령 RAG</h2>
-      <ul style="font-size:18px">
-        <li><b>legalCorpusJob</b> - 국가법령정보 API 에서 생활 분쟁 조문 58개 수집 → 항 · 호 단위 127개 검색 단위</li>
-        <li><b>AI 상황 설명</b>을 덧붙여 일상어 ↔ 법령 용어 연결 (document expansion)</li>
-        <li>키워드 + 임베딩 <b>하이브리드</b> 검색, 질의별 RRF</li>
-        <li>로컬 실험용 확장 자료: 법령 160종 조문 <b>14,163건</b></li>
-      </ul>
-      <div style="display:flex; gap:24px; margin-top:16px">
-        <div><div class="num">6 → 15<small>/17</small></div><p class="small muted" style="margin:0">개발 질의 hit@3</p></div>
-        <div><div class="num">0.700</div><p class="small muted" style="margin:0">보류 질의 MRR</p></div>
+    <div class="stack">
+      <div class="card panel" style="flex:1">
+        <div class="kicker">법률 상담이 필요할 때</div>
+        <h2>“보증금을 돌려받지 못했어요.”</h2>
+        <p>변호사 선임 비용이 부담스럽고, 상담을 받기 전에<br>무엇을 준비해야 할지도 막막합니다.</p>
+      </div>
+      <div class="card panel deep" style="flex:1">
+        <div class="kicker">일상의 다툼이 궁금할 때</div>
+        <h2>“친구가 빌려 간 우산을 안 돌려줘요.”</h2>
+        <p>이런 일에도 관련 법 조항이 있을까요?<br>재판을 한다면 어떤 판단이 나올까요?</p>
       </div>
     </div>
-    <div>
-      <h2>서비스 데이터</h2>
-      <table>
-        <tr><th>데이터</th><th>수집 · 가공</th></tr>
-        <tr><td>오늘의 사건</td><td>언론사 RSS 6곳 → 정제 · 논쟁 신호 필터 → AI 사건화 → 관리자 검토</td></tr>
-        <tr><td>주간 판례집</td><td>지난주 화제 판결 → AI 요지 · 총평 → PDF</td></tr>
-        <tr><td>공공 통계</td><td>KOSIS - 사실 쟁점의 근거</td></tr>
-        <tr><td>시연 재판</td><td>실제처럼 진행된 재판 46건 · 배심원 표 895개</td></tr>
-      </table>
-    </div>
   </div>
-  <span class="brand">탕탕</span><span class="page">10</span>
-  <aside class="notes">판결 근거가 되는 법령은 배치로 국가법령정보 API 에서 직접 모읍니다. 생활 분쟁에 걸리는 조문 58개를 127개 검색 단위로 나누고, 일상어로 물어도 찾을 수 있게 AI 가 쓴 상황 설명을 붙였습니다.<br>키워드와 임베딩을 합친 하이브리드 검색으로 <b>hit@3 이 6개에서 15개</b>로 올랐습니다.<br>AI 가 검색되지 않은 조문 번호를 쓰면 서버가 "관련 법령"으로 바꿔서, <b>지어낸 조문은 화면에 나가지 않습니다.</b></aside>
+  <aside class="notes">살다 보면 보증금을 돌려받지 못해 변호사를 찾아야 할 때가 있습니다. 선임 비용도 고민이고 어떤 자료를 가져가야 할지도 막막합니다. 반대로 빌려준 우산을 못 돌려받은 것처럼 가벼운 다툼도, 막상 재판을 한다면 어떤 판단이 나올지 궁금할 수 있죠.</aside>
 </section>
 
-<!-- 11. 알고리즘 · 배치 (8:40 - 9:10) -->
-<section data-at="8:40" class="slide">
-  <p class="eyebrow">06 · 알고리즘과 Spring Batch</p>
-  <h1 style="margin-bottom:16px">사람이 없어도 서비스가 돕니다</h1>
-  <div class="grid2" style="grid-template-columns: 1fr 1.15fr; gap:24px">
-    <div class="side">
-      <div class="card"><h3>Elo - 배심원 논리력</h3><p>난이도 D = 1500 + 400·(1−|2p−1|), 기대 E = 1/(1+10<sup>(D−R)/400</sup>), R' = R + 32(S−E). 선고 즉시 정산, 한 번만.</p></div>
-      <div class="card"><h3>Wilson score 하한 - 인기 재판</h3><p>표가 적은 사건이 1위를 차지하지 않게. 상위 20건 중 표 10개 미만 0건.</p></div>
-      <div class="card"><h3>TF-IDF + 코사인 + 최소 힙 - 판례 검색</h3><p>판례 1천 건 Top-3 정확도 95.8%, 질의당 0.1 ms</p></div>
-    </div>
-    <table>
-      <tr><th style="width:180px">Job</th><th style="width:110px">주기</th><th>하는 일</th></tr>
-      <tr><td><b>todayCaseJob</b></td><td>매일 07:00</td><td>뉴스 수집 · 정제 → AI 사건 후보</td></tr>
-      <tr><td><b>weeklyReportJob</b></td><td>월 06:00</td><td>주간 판례집 PDF</td></tr>
-      <tr><td><b>publicDefenderJob</b></td><td>10분</td><td>무응답 사건에 AI 국선변호인</td></tr>
-      <tr><td><b>verdictJob</b></td><td>매시</td><td>마감 사건 판결 · 선고, 실패 시 휴정 후 재시도</td></tr>
-      <tr><td><b>rankingJob</b></td><td>매일 04:00</td><td>Elo 보정, Wilson, AI vs 배심원 일치율</td></tr>
-      <tr><td><b>legalCorpusJob</b></td><td>일 05:30</td><td>법령 조문 수집 · 나누기 · 임베딩</td></tr>
-    </table>
+<section data-at="0:32" class="slide">
+  <header class="card head">
+    <div><div class="kicker">서비스가 해결하는 문제</div><h1>네 가지 고민에 탕탕은 이렇게 답합니다</h1></div>
+    <div class="folio">탕탕<br>03 / 16</div>
+  </header>
+  <div class="map">
+    <div class="card">무엇부터 설명해야 할지 모르겠어요.</div>
+    <img src="shots/arrow-right.svg" alt="해결 기능">
+    <div class="card deep answer"><strong>AI 상담과 진술서 작성</strong><p>대화를 통해 사실관계와 원하는 결과를 정리합니다.</p></div>
+    <div class="card">관련 법을 어떻게 찾을까요?</div>
+    <img src="shots/arrow-right.svg" alt="해결 기능">
+    <div class="card deep answer"><strong>법령 검색과 원문 링크</strong><p>사연과 관련된 조문을 찾아 출처를 연결합니다.</p></div>
+    <div class="card">상대는 어떻게 반박할까요?</div>
+    <img src="shots/arrow-right.svg" alt="해결 기능">
+    <div class="card deep answer"><strong>양측 AI 변호사의 모의 변론</strong><p>같은 사건을 서로 다른 입장에서 검토합니다.</p></div>
+    <div class="card">다른 사람들도 저와 같은 생각일까요?</div>
+    <img src="shots/arrow-right.svg" alt="해결 기능">
+    <div class="card deep answer"><strong>배심원 투표와 AI 판결</strong><p>다수 의견과 판결 이유를 함께 확인합니다.</p></div>
   </div>
-  <span class="brand">탕탕</span><span class="page">11</span>
-  <aside class="notes">알고리즘은 배심원 논리력에 Elo, 인기 재판에 Wilson score, 판례 검색에 TF-IDF 를 썼습니다.<br>배치 6개가 뉴스로 오늘의 사건을 만들고, 주간 판례집 PDF 를 만들고, 무응답 사건에 국선변호인을 붙이고, 마감된 재판을 선고합니다.</aside>
+  <aside class="notes">탕탕은 이런 고민을 네 가지 기능으로 풀었습니다. 상담을 통해 사연을 정리하고, 관련 조문 원문을 확인합니다. 이어 양쪽 변호사의 주장을 들어 보고 AI 판결과 배심원 의견을 비교합니다.</aside>
 </section>
 
-<!-- 12. 완성도 · 검증 (9:10 - 9:40) -->
-<section data-at="9:10" class="slide">
-  <p class="eyebrow">07 · 완성도 - 테스트로 에러 없이 동작</p>
-  <h1 style="margin-bottom:14px">발표 시나리오를 실제 AI 로 끝까지 돌려 봤습니다</h1>
-  <div class="grid2" style="grid-template-columns: 1fr 1.1fr">
-    <div>
-      <div style="display:flex; gap:26px; margin-bottom:14px">
-        <div><div class="num">154</div><p class="small muted" style="margin:0">백엔드 테스트 통과</p></div>
-        <div><div class="num">35</div><p class="small muted" style="margin:0">브라우저(Playwright) 통과</p></div>
-        <div><div class="num">3</div><p class="small muted" style="margin:0">API 흐름 검증 스크립트</p></div>
+<section data-at="0:48" class="slide">
+  <header class="card head">
+    <div><div class="kicker">기능 01　재판 접수</div><h1>회원가입 없이 재판을 열 수 있습니다</h1></div>
+    <div class="folio">탕탕<br>04 / 16</div>
+  </header>
+  <div class="grid features">
+    <figure class="card visual"><img class="anim" src="gifs/01-file-case.gif" alt="비회원 재판 접수 과정"><img class="still" src="shots/poster-01-file-case.png" alt="비회원 재판 접수 과정"></figure>
+    <div class="stack">
+      <div class="card panel deep"><h2>사건 접수</h2><p>분야와 사연, 제목을 입력하고 비밀번호를 정합니다.</p></div>
+      <div class="card panel "><h2>상대방 초대</h2><p>초대 링크를 공유하면 상대방도 자기 입장을 작성할 수 있습니다.</p></div>
+      <div class="card panel cream"><h2>내 재판 다시 열기</h2><p>입장번호 또는 재판번호와 비밀번호로 돌아옵니다.</p></div>
+    </div>
+  </div>
+  <aside class="notes">먼저 사건을 엽니다. 회원가입 없이 사연과 비밀번호를 입력하고 상대방에게 초대 링크를 보냅니다. 브라우저를 닫아도 재판번호와 비밀번호로 다시 들어올 수 있습니다.</aside>
+</section>
+
+<section data-at="1:02" class="slide">
+  <header class="card head">
+    <div><div class="kicker">기능 02　AI 변호사 상담</div><h1>답변을 모아 진술서 초안을 만듭니다</h1></div>
+    <div class="folio">탕탕<br>05 / 16</div>
+  </header>
+  <div class="grid features rev">
+    <figure class="card visual"><img class="anim" src="gifs/02-consult.gif" alt="AI 상담과 진술서 준비 목록"><img class="still" src="shots/poster-02-consult.png" alt="AI 상담과 진술서 준비 목록"></figure>
+    <div class="stack">
+      <div class="card panel "><h2>상담 시작</h2><p>일어난 일을 평소 쓰는 말로 설명합니다.</p></div>
+      <div class="card panel cream"><h2>추가 질문</h2><p>AI가 대화에서 빠진 시점이나 금액을 묻습니다.</p></div>
+      <div class="card panel deep"><h2>진술서 확인</h2><p>당사자가 사실과 요구 사항을 직접 확인하고 제출합니다.</p></div>
+    </div>
+  </div>
+  <aside class="notes">상담 화면에서는 AI 변호사가 필요한 내용을 되묻습니다. 오른쪽에서 준비된 항목을 확인할 수 있습니다. 상담을 마치면 대화로 만든 진술서를 읽고 잘못된 내용을 수정해 제출합니다.</aside>
+</section>
+
+<section data-at="1:18" class="slide">
+  <header class="card head">
+    <div><div class="kicker">기능 03　AI 변론</div><h1>양측 변호사가 세 번에 걸쳐 변론합니다</h1></div>
+    <div class="folio">탕탕<br>06 / 16</div>
+  </header>
+  <div class="grid features">
+    <figure class="card visual"><img class="anim" src="gifs/03-courtroom.gif" alt="AI 모의재판 화면"><img class="still" src="shots/poster-03-courtroom.png" alt="AI 모의재판 화면"></figure>
+    <div class="stack">
+      <div class="card panel "><h2>1　모두진술</h2><p>각자 의뢰인의 주장과 근거를 제시합니다.</p></div>
+      <div class="card panel deep"><h2>2　반박</h2><p>상대의 주장에 답합니다. 휴정 중에는 다음 전략을 상의합니다.</p></div>
+      <div class="card panel "><h2>3　최종변론</h2><p>핵심 쟁점과 원하는 결론을 정리합니다.</p></div>
+    </div>
+  </div>
+  <aside class="notes">법정에서는 양측 AI 변호사가 모두진술, 반박, 최종변론을 진행합니다. 휴정 중에는 의뢰인이 직접 자기 변호사에게 다음 변론에서 강조할 부분을 알려 줄 수 있습니다.</aside>
+</section>
+
+<section data-at="1:34" class="slide">
+  <header class="card head">
+    <div><div class="kicker">기능 04　법령 원문 확인</div><h1>발언 아래 출처를 누르면 해당 조문이 열립니다</h1></div>
+    <div class="folio">탕탕<br>07 / 16</div>
+  </header>
+  <div class="grid" style="grid-template-columns:1.4fr 1fr">
+    <figure class="card visual"><img src="shots/idea-source.png" alt="창업 아이디어 가상 재판의 출처 링크"></figure>
+    <div class="stack">
+      <div class="card panel deep" style="flex:1">
+        <h2>창업 아이디어 분쟁</h2>
+        <p>친구에게 사업 계획을 말한 자리가 거래를 협의하는 과정이었을까요?</p>
+        <p style="margin-top:18px"><a href="https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1029854161" target="_blank" rel="noopener">부정경쟁방지법 제2조 제1호 차목</a></p>
       </div>
-      <ul style="font-size:17px">
-        <li>명세서 필수 F1301 ~ F1310 구현 (사건 · 회원 CRUD, 로그인, AI 호출 · 스트리밍)</li>
-        <li>추가 · 심화: 커뮤니티, 검색 필터, 관리자, 랭킹, PDF, 외부 API, AI 데이터 분석</li>
-        <li>접수 → 상담 → 진술서 → 변론 → 배심 → 라이브 QR → 선고 → 항소까지 GMS 실호출</li>
-      </ul>
-    </div>
-    <div>
-      <h2>점검에서 찾아 고친 것</h2>
-      <table>
-        <tr><td>AI 변호사가 의뢰인 말을 그대로 따라 함</td><td class="ok">프롬프트 답변 형식</td></tr>
-        <tr><td>진술서에서 금액 · 사과 말이 빠짐</td><td class="ok">누락 검사 + 재작성</td></tr>
-        <tr><td>피고 진술서에 원고 요약이 증거로 섞임</td><td class="ok">증거 인용 검사</td></tr>
-        <tr><td>탕탕 미션이 이긴 쪽 주장을 거꾸로 시킴</td><td class="ok">판사 규칙 추가</td></tr>
-        <tr><td>비회원 재접수 시 409 오류</td><td class="ok">시연 데이터 초기화 보완</td></tr>
-        <tr><td>손님 배심원에게 "랭킹 등재" 안내</td><td class="ok">손님 표시</td></tr>
-      </table>
+      <figure class="card visual" style="height:192px"><img src="shots/idea-record.png" alt="재판 기록의 근거 설명과 국가법령정보센터 링크"></figure>
     </div>
   </div>
-  <span class="brand">탕탕</span><span class="page">12</span>
-  <aside class="notes">테스트는 백엔드 154개, 브라우저 35개가 통과합니다.<br>그리고 오늘 보여 드린 시나리오를 <b>실제 AI 로 처음부터 끝까지</b> 돌려 보면서 오른쪽 문제들을 찾아 고쳤습니다.</aside>
+  <div class="card cream" style="padding:13px 24px"><p class="small">가상 사건에서 AI 연결이 끊겼을 때 진술서로 구성한 대체 변론입니다. 재판 기록에서도 조문 설명과 원문을 확인할 수 있습니다.</p></div>
+  <aside class="notes">창업 아이디어를 친구가 사용했다고 주장한 가상 사건입니다. 발언 아래 출처를 누르면 원문이 열립니다. 여기서는 보관본에서 빠진 차목을 공식 조문으로 보완했습니다. 사업 조건을 협의한 자리였는지 등 추가로 확인할 질문을 얻을 수 있습니다.</aside>
 </section>
 
-<!-- 13. 회고 · 역할 (9:40 - 10:00) -->
-<section data-at="9:40" class="slide">
-  <p class="eyebrow">08 · 팀과 회고</p>
-  <h1 style="margin-bottom:16px">두 명이 나눠 맡고, master 하나로 모았습니다</h1>
-  <div class="grid2">
-    <div class="side">
-      <div class="card"><h3>유현서 (팀장)</h3><p>백엔드 · AI 에이전트 · 판사 Planner · 법령 RAG · 배치 · 배심원 Elo · 라이브 배심 · 시연 데이터 · 문서</p></div>
-      <div class="card"><h3>김보빈</h3><p>화면 디자인 · 모션 · 상담 / 재판 관리 화면 · 재판 없는 AI 상담 · 비회원 배심원 · 실시간 의견 · 유사 판례 원문 · 법령 확장 자료 · Vercel · GitLab CI 배포</p></div>
-    </div>
-    <div>
-      <div class="card" style="margin-bottom:16px"><h3>협업 방식</h3><p>기능 브랜치 → Merge Request → master · GitLab CI 가 master 를 테스트하고 배포 · 커밋 227개</p></div>
-      <h2>남은 과제</h2>
-      <ul style="font-size:18px">
-        <li>AI 가 드물게 주어를 바꿔 적는 경우 - 사람이 진술서를 확정하는 단계로 보완</li>
-        <li>판례는 생활 분쟁에 맞는 민사 판결이 적어 조문 위주</li>
-        <li>JWT 블랙리스트를 Redis 로 (서버 여러 대)</li>
-        <li>선고 · 국선변호인 배정 알림 (기획서 NF07) 미구현</li>
-        <li>판결은 재미를 위한 시뮬레이션이며 법적 효력이 없습니다</li>
-      </ul>
+<section data-at="1:52" class="slide">
+  <header class="card head">
+    <div><div class="kicker">기능 05　라이브 배심</div><h1>QR로 참여하고, 투표가 끝나면 결과를 봅니다</h1></div>
+    <div class="folio">탕탕<br>08 / 16</div>
+  </header>
+  <div class="grid" style="grid-template-columns:284px 1fr">
+    <figure class="card visual"><img class="mobile" src="shots/34-phone-voted.png" alt="휴대폰 배심원 투표 완료 화면"></figure>
+    <div class="card visual" style="display:grid;grid-template-columns:1fr 235px;gap:18px;padding:20px">
+      <figure><img class="anim" src="gifs/05-live-jury.gif" alt="발표장 라이브 배심 화면"><img class="still" src="shots/poster-05-live-jury.png" alt="발표장 라이브 배심 화면"></figure>
+      <div><h2 class="tech">SSE</h2><p style="font-size:18px;margin:8px 0 26px">Server-Sent Events</p>
+      <p style="font-size:20px">서버가 입장 인원과 투표 진행 상황을 발표 화면에 실시간으로 보냅니다.</p></div>
     </div>
   </div>
-  <span class="brand">탕탕</span><span class="page">13</span>
-  <aside class="notes">저희 둘은 이렇게 역할을 나눴고, 기능 브랜치와 Merge Request 로 master 하나에 모았습니다.<br>남은 과제는 선고 알림과 AI 주어 혼동 보완입니다. 들어 주셔서 감사합니다.</aside>
+  <div class="card deep" style="padding:14px 24px"><p class="small">실제 투표에는 현장에서 새로 연 세션의 QR 코드를 사용합니다. 위 화면은 녹화 예시입니다.</p></div>
+  <aside class="notes">발표장에서는 QR 코드로 참여할 수 있습니다. 서버에서 브라우저로 정보를 보내는 SSE를 이용해 입장 인원과 투표 상황을 실시간으로 보여줍니다. 마감 전에는 다른 사람의 선택을 숨깁니다.</aside>
 </section>
 
-<!-- 14. 마무리 -->
-<section data-at="10:00" class="slide dark" style="justify-content:center; align-items:center; text-align:center">
-  <div class="stamp" style="margin-bottom:28px">탕탕!</div>
-  <h1 style="font-size:54px">감사합니다</h1>
-  <p class="muted" style="font-size:21px">탕탕 · AI 분쟁 재판소 &nbsp;|&nbsp; 유현서 · 김보빈</p>
-  <p class="muted" style="font-size:17px; margin-top:4px">tangtang-court.vercel.app</p>
-  <aside class="notes">감사합니다. 질문 받겠습니다.</aside>
+<section data-at="2:08" class="slide">
+  <header class="card head">
+    <div><div class="kicker">기능 06　모의 판결</div><h1>AI 판결과 배심원 다수 의견을 비교합니다</h1></div>
+    <div class="folio">탕탕<br>09 / 16</div>
+  </header>
+  <div class="grid features rev">
+    <figure class="card visual"><img class="anim" src="gifs/06-verdict-elo.gif" alt="선고와 배심원 성적표"><img class="still" src="shots/poster-06-verdict-elo.png" alt="선고와 배심원 성적표"></figure>
+    <div class="stack">
+      <div class="card panel deep"><h2>독립적인 판단</h2><p>AI 판사는 이번 사건의 배심원 투표 결과를 보지 않습니다.</p></div>
+      <div class="card panel "><h2>판결문 열람</h2><p>판결의 결론과 이유, 인용한 조문을 확인합니다.</p></div>
+      <div class="card panel cream"><h2>배심원 성적표</h2><p>회원은 다수 의견과 내 선택이 얼마나 일치했는지 확인합니다.</p></div>
+    </div>
+  </div>
+  <aside class="notes">AI 판사는 이번 투표 결과를 보지 않고 판단합니다. 다수 의견과 결론이 다르면 판결문에서 어떤 진술과 조문이 판단에 영향을 미쳤는지 살펴볼 수 있습니다.</aside>
+</section>
+
+<section data-at="2:23" class="slide">
+  <header class="card head deep">
+    <div><div class="kicker">핵심 기술　AI 변호사의 법령 검색</div><h1 class="tech">Spring AI Tool Calling</h1></div>
+    <div class="folio">탕탕<br>10 / 16</div>
+  </header>
+  <div class="grid" style="grid-template-columns:1fr 1.3fr">
+    <div class="card panel">
+      <h2>양측이 공유하는 근거</h2>
+      <p>사건 요약과 진술서에서 쟁점을 뽑고, 두 변호사에게 같은 조문과 유사 사건을 제공합니다.</p>
+      <div style="display:flex;justify-content:space-around;margin-top:34px">
+        <img width="177" src="shots/court-P.svg" alt="원고 측 변호사"><img width="177" src="shots/court-D.svg" alt="피고 측 변호사">
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card panel "><h2>01　쟁점 추출</h2><p>두 진술이 엇갈리는 부분을 검색어로 정리합니다.</p></div>      <div class="card panel cream"><h2>02　searchLaws 호출</h2><p>변호사가 추가 자료를 요청하면 서버가 법령을 검색해 조문과 출처를 반환합니다.</p></div>      <div class="card panel "><h2>03　인용 대조</h2><p>답변에 쓴 법령명과 조문 번호를 제공한 자료와 대조합니다.</p></div>
+    </div>
+  </div>
+  <aside class="notes">AI 변호사가 조문을 찾는 데 쓴 기술은 Spring AI의 툴 콜링입니다. 먼저 두 변호사가 공통 근거를 받습니다. 변론 중 추가 자료가 필요하면 AI가 서버에 등록한 법령 검색 도구를 호출합니다. 서버는 실제 검색 결과를 돌려주고 변론에 인용한 번호를 다시 대조합니다.</aside>
+</section>
+
+<section data-at="2:45" class="slide">
+  <header class="card head">
+    <div><div class="kicker">핵심 기술　진술서와 변론 대조</div><h1 class="tech">LLM 기반 변론 검증</h1></div>
+    <div class="folio">탕탕<br>11 / 16</div>
+  </header>
+  <div class="grid">
+    <div class="card cream panel">
+      <div class="kicker">검증 전 예시</div>
+      <p class="lead">“피고도 300억 원의 수익을<br><span style="color:#99452c">인정했습니다.</span>”</p>
+    </div>
+    <div class="card deep panel">
+      <div class="kicker">진술서에 맞게 고친 예시</div>
+      <p class="lead">“<strong>원고는</strong> 피고가 300억 원을<br>벌었다고 <strong>주장합니다.</strong>”</p>
+    </div>
+  </div>
+  <div class="card panel" style="display:grid;grid-template-columns:285px 1fr;align-items:center;gap:25px">
+    <h2 style="font-size:30px;margin:0">LAWYER_CHECK</h2>
+    <p>변론 전문과 말풍선을 진술서와 대조합니다. 수정본도 재검사하고 끝까지 검증할 수 없으면 진술서 문장으로 대체합니다.</p>
+  </div>
+  <aside class="notes">법 조항이 맞아도 누가 한 말인지가 달라지면 안 됩니다. 예를 들어 원고가 주장한 금액을 피고도 인정했다고 쓰면 의미가 완전히 바뀝니다. 검증용 AI가 변론 전문과 짧은 발언을 모두 확인하고 수정본도 다시 검사합니다. 끝까지 검증에 실패하면 진술서 문장으로 대체합니다.</aside>
+</section>
+
+<section data-at="3:05" class="slide">
+  <header class="card head">
+    <div><div class="kicker">데이터 출처</div><h1>법령과 실제 판례, 가상 재판을 구분합니다</h1></div>
+    <div class="folio">탕탕<br>12 / 16</div>
+  </header>
+  <div class="grid" style="grid-template-columns:1fr 1.12fr">
+    <div class="card panel deep">
+      <h2>법령 보관본</h2>
+      <p class="number">14,163<small>개 조문</small></p>
+      <p>법령 160종, 생활 분쟁 10개 분야<br>2025년 8월 기준</p>
+      <p class="small" style="margin-top:36px">서버 시작 시 키워드 검색용 색인을 만듭니다.<br><a href="https://huggingface.co/datasets/mosshoon/korean-laws/tree/b4d1d2c71a1bc25b579e63abe2ef1f22c505e2e5" target="_blank" rel="noopener">mosshoon/korean-laws</a> 선별·가공　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+    </div>
+    <div class="stack">
+      <div class="card panel "><h2>법제처 국가법령정보 API</h2><p>법령 9종에서 조문 59개를 별도 수집 대상으로 선정했습니다.</p></div>      <div class="card panel "><h2>국가법령정보센터</h2><p>선물 분쟁에 참고할 대법원 판결 1건과 민법 조문 5개를 정리했습니다.</p></div>      <div class="card panel cream"><h2>시연용 가상 데이터</h2><p>재판 46건과 배심원 투표 895표를 사용합니다.</p></div>
+    </div>
+  </div>
+  <aside class="notes">운영 서버는 2025년 8월 기준 조문 14,163개를 키워드로 검색합니다. 법제처 API의 수집 대상 59개는 별도로 관리합니다. 실제 법원 판례와 서비스에서 생성한 가상 재판도 구분해서 보여줍니다.</aside>
+</section>
+
+<section data-at="3:22" class="slide">
+  <header class="card head deep">
+    <div><div class="kicker">핵심 기술　검색 증강 생성</div><h1 class="tech">RAG와 하이브리드 검색</h1></div>
+    <div class="folio">탕탕<br>13 / 16</div>
+  </header>
+  <div class="grid" style="grid-template-columns:1fr 1.16fr">
+    <div class="stack">
+      <div class="card panel cream" style="flex:1"><div class="kicker">실제 평가 질문</div><p class="lead">“친구한테 빌려준 우산을<br>안 돌려줘.”</p></div>
+      <div class="card panel deep" style="flex:1"><div class="kicker">정답 조문 중 하나</div><p class="lead"><a href="https://www.law.go.kr/법령/민법/제613조" target="_blank" rel="noopener">민법 제613조</a></p><p>차용물의 반환시기</p></div>
+    </div>
+    <div class="stack">
+      <div class="card panel "><h2>상황 설명 추가</h2><p>‘차용물’이라는 표현을 몰라도 찾을 수 있도록 조문에 일상어 예시를 붙입니다.</p></div>      <div class="card panel "><h2>TF-IDF와 임베딩 검색</h2><p>단어가 일치하는 조문과 질문의 의미에 가까운 조문을 각각 찾습니다.</p></div>      <div class="card panel "><h2>RRF 순위 결합</h2><p>두 검색 순위를 합쳐 상위 조문을 AI 답변의 참고 자료로 제공합니다.</p></div>
+    </div>
+  </div>
+  <aside class="notes">선별한 법령으로 진행한 RAG 실험입니다. 우산을 돌려받지 못한 사람이 차용물이라는 말을 알기는 어렵습니다. 그래서 조문에 일상적인 예시를 붙였습니다. 단어를 비교하는 TF-IDF와 의미를 비교하는 임베딩 검색을 각각 실행하고, RRF로 두 순위를 합쳐 AI에 제공합니다.</aside>
+</section>
+
+<section data-at="3:42" class="slide">
+  <header class="card head">
+    <div><div class="kicker">검색 성능 평가</div><h1>상위 세 결과에서 정답을 찾은 질문이 늘었습니다</h1></div>
+    <div class="folio">탕탕<br>14 / 16</div>
+  </header>
+  <div class="grid" style="grid-template-columns:2.12fr 1fr">
+    <div class="card panel">
+      <h2>개발 질문 17개 기준</h2>
+      <div class="chart">
+        <span>초기 검색</span><meter min="0" max="17" value="6" style="--tone:#98aba0" aria-label="초기 검색 6개"></meter><b>6개</b>
+        <span>상황 설명 추가</span><meter min="0" max="17" value="13" style="--tone:#648673" aria-label="상황 설명 추가 13개"></meter><b>13개</b>
+        <span>임베딩 모델 변경</span><meter min="0" max="17" value="14" style="--tone:#3c6956" aria-label="임베딩 모델 변경 14개"></meter><b>14개</b>
+        <span>기준과 자료 조정</span><meter min="0" max="17" value="15" style="--tone:#133d2e" aria-label="기준과 자료 조정 15개"></meter><b>15개</b>
+
+      </div>
+    </div>
+    <div class="card deep panel">
+      <h2>별도 평가 질문</h2>
+      <p class="number">8<small>/ 11개</small></p>
+      <p>검색 설정을 조정할 때 쓰지 않은 질문으로 평가했습니다.</p>
+    </div>
+  </div>
+  <div class="card cream" style="padding:17px 25px"><p class="small">조문 56개를 127개 검색 단위로 나눠 평가했습니다. 운영 보관본 14,163개는 이 실험에서 제외했습니다.</p></div>
+  <aside class="notes">검색 결과 세 개 안에 정답 조문이 있으면 성공으로 셌습니다. 개발 질문 17개 중 처음에는 6개, 상황 설명을 추가한 뒤에는 13개, 최종적으로 15개가 성공했습니다. 별도 평가 질문은 11개 중 8개였습니다. 이제 직접 보여드리겠습니다.</aside>
+</section>
+
+<section data-at="4:00" class="slide demo">
+  <div class="grid" style="grid-template-columns:1.12fr 1fr">
+    <div class="card deep panel">
+      <div class="kicker">탕탕　AI 분쟁 재판소</div>
+      <h1 style="font-size:72px;margin:12px 0 30px">서비스 시연</h1>
+      <p style="font-size:26px">양측 변론을 듣고<br>직접 배심원으로 참여해 보세요.</p>
+      <p style="margin-top:52px"><a href="https://tangtang-court.vercel.app/" target="_blank" rel="noopener">탕탕 서비스 열기 ↗</a></p>
+    </div>
+    <div class="stack" style="justify-content:center">
+      <div class="card panel "><h2>01　재판 입장</h2><p>오늘의 사건과 양측 입장을 확인합니다.</p></div>      <div class="card panel cream"><h2>02　AI 변론</h2><p>변호사가 인용한 조문 원문을 열어 봅니다.</p></div>      <div class="card panel "><h2>03　배심원 투표</h2><p>현장 QR로 참여하고 AI 판결과 비교합니다.</p></div>
+    </div>
+  </div>
+  <aside class="notes">이제 실제 서비스에서 재판을 진행하겠습니다. 양측의 변론을 들으신 후 발표 화면의 QR 코드를 찍고 투표해 주세요.</aside>
+</section>
+
+<section data-at="5:00" class="slide end">
+  <div class="grid">
+    <div class="card deep panel">
+      <div class="kicker">탕탕　AI 분쟁 재판소</div>
+      <h1>Q&amp;A</h1>
+      <p style="font-size:31px">궁금한 점을 질문해 주세요.</p>
+      <p style="margin-top:42px"><a href="https://tangtang-court.vercel.app/" target="_blank" rel="noopener">tangtang-court.vercel.app</a></p>
+      <p class="small" style="margin-top:26px">탕탕은 모의재판 서비스이며 판결에 법적 효력이 없습니다.</p>
+    </div>
+    <figure class="card cream visual"><img src="../../front/public/images/justice-scales.webp" alt="탕탕의 저울"></figure>
+  </div>
+  <aside class="notes">이상으로 발표를 마치겠습니다. 질문 받겠습니다. 감사합니다.</aside>
 </section>
 <div id="hud"></div><div id="notes"></div>
 <script>
@@ -413,7 +417,7 @@
   const show = i => {
     cur = Math.max(0, Math.min(slides.length - 1, i));
     slides.forEach((s, k) => s.classList.toggle('on', k === cur));
-    slides[cur].querySelectorAll('img.anim').forEach(img => { const base = img.src.split('?')[0]; img.src = base + '?t=' + Date.now(); });
+    slides[cur].querySelectorAll('img.anim').forEach(img => { if (img.src.startsWith('data:')) { const src = img.src; img.removeAttribute('src'); img.src = src; return; } const base = img.src.split('?')[0]; img.src = base + '?t=' + Date.now(); });
     const n = slides[cur].querySelector('.notes');
     notes.innerHTML = `<div style="font-size:14px;color:#9fb3a9;margin-bottom:6px">${cur + 1} / ${slides.length} · 목표 ${slides[cur].dataset.at || ''} 시작</div>` + (n ? n.innerHTML : '');
     history.replaceState(null, '', '#' + (cur + 1));
@@ -423,7 +427,8 @@
     if (!document.body.classList.contains('present')) return;
     if (start === null) { hud.textContent = `${cur + 1} / ${slides.length} · T 를 누르면 시간 측정 시작`; hud.className = ''; return; }
     const el = (Date.now() - start) / 1000, next = slides[cur + 1];
-    const due = next ? sec(next.dataset.at) : 600;
+    if (!next) { hud.textContent = ''; return; }
+    const due = sec(next.dataset.at);
     hud.textContent = `${cur + 1} / ${slides.length} · ${mmss(el)} 경과 · 이 장은 ${mmss(due)} 까지`;
     hud.className = el > due + 5 ? 'late' : '';
   };
@@ -442,7 +447,7 @@
     else if (k === 't' || k === 'T') { start = Date.now(); tick(); }
     else if (k === 'f' || k === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   });
-  document.addEventListener('click', e => { if (document.body.classList.contains('present') && !e.target.closest('#notes')) show(cur + (e.clientX < innerWidth / 3 ? -1 : 1)); });
+  document.addEventListener('click', e => { if (!e.target.closest('a') && document.body.classList.contains('present') && !e.target.closest('#notes')) show(cur + (e.clientX < innerWidth / 3 ? -1 : 1)); });
   if (/[?&]present/.test(location.search)) { if (/[?&]notes/.test(location.search)) document.body.classList.add('with-notes'); present(true); }
 })();
 </script>
