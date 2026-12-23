@@ -35,7 +35,8 @@ class StandaloneConsultationTest {
     @Test void unavailableAiDoesNotManufactureAnAnswerOrCreateAStatement() {
         FactSlotService facts = mock(FactSlotService.class);
         ConsultAgent agent = new ConsultAgent(mock(AiGateway.class), new Prompts(),
-            mock(ConsultTools.class), facts, mock(TrialRecordService.class), mock(com.ssafy.court.legal.LegalSearchService.class));
+            mock(ConsultTools.class), facts, mock(TrialRecordService.class), mock(com.ssafy.court.legal.LegalSearchService.class),
+            mock(com.ssafy.court.legal.LegalReranker.class));
         TrialCase c = new TrialCase(); c.setType("CONSULT");
         String reply = agent.fallbackReply(c, "P", List.of(), "근거가 무엇인가요?");
         assertTrue(reply.contains("현재 AI 응답 연결을 사용할 수 없습니다"));

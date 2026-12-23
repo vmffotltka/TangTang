@@ -18,6 +18,10 @@ spring.ai.openai.chat.model=gpt-4o-mini
 # court.ai.lawyer-model=gpt-4.1
 # 상담 대화 모델 (환경변수 AI_CONSULT_MODEL)
 # court.ai.consult-model=gpt-4.1
+# 판사·상담 법령 재선별: 별도 모델을 지정하지 않으면 court.ai.lawyer-model을 따릅니다.
+# legal.rerank.model=gpt-4.1
+# legal.rerank.enabled=true
+# legal.rerank.candidates=20
 # 판결문 모델 (환경변수 AI_JUDGE_MODEL)
 # court.ai.judge-model=gpt-4.1
 #   추론 모델(gpt-5 · gpt-6 계열)도 됩니다 - temperature 1, max_completion_tokens 로 자동 전환. 예: gpt-6.1-terra

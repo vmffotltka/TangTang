@@ -150,11 +150,12 @@ public class LegalSearchService {
 	/** strict=true 면 군말을 뺀 키워드와 의미 검색 양쪽에 걸린 것만 (상담 패널용, 위 클래스 설명) */
 	public Result search(String query, int k, Mode mode, boolean strict) {
 		Index idx = index;
-		if (query == null || query.isBlank()) return new Result(mode.name(), List.of());
+		if (query == null || query.isBlank() || k <= 0) return new Result(mode.name(), List.of());
 		if (idx.docs().isEmpty() && mode != Mode.DENSE && GiftEvidence.matches(query))
 			return new Result("CURATED", GiftEvidence.articles().stream().limit(k).map(d -> new Hit(d, 1, null, null)).toList());
-		List<Hit> archived = mode == Mode.DENSE || archive.size() == 0 ? List.of() : archive.search(query, k, strict);
-		if (idx.docs().isEmpty()) return new Result(archived.isEmpty() ? mode.name() : "ARCHIVE", archived);
+		// 최종 표시 개수로 먼저 자르면 뒤에 합치는 보관본이 후보에 들어오지 못합니다.
+		List<Hit> archived = mode == Mode.DENSE || archive.size() == 0 ? List.of() : archive.search(query, Math.max(CANDIDATES, k), strict);
+		if (idx.docs().isEmpty()) return new Result(archived.isEmpty() ? mode.name() : "ARCHIVE", archived.stream().limit(k).toList());
 
 		Map<Long, Double> sparseScores = new HashMap<>();
 		List<Long> sparseRank = new ArrayList<>();
@@ -201,24 +202,62 @@ public class LegalSearchService {
 		List<Hit> hits = new ArrayList<>();
 		Set<String> articles = new java.util.HashSet<>();
 		for (RankFusion.Fused f : RankFusion.rrf(List.of(sparseRank, denseRank), rrfK)) {
-			if (hits.size() >= k) break;
 			LegalDoc d = idx.docs().get(f.id());
 			if (strict && !passesStrict(sparseScores.get(f.id()), denseScores.get(f.id()), denseRan)) continue;
 			if (!articles.add(articleKey(d.getSourceKey()))) continue;
 			hits.add(new Hit(d, f.score(), sparseScores.get(f.id()), denseScores.get(f.id())));
 		}
 		if (!archived.isEmpty()) {
-			Map<String, Hit> combined = new LinkedHashMap<>();
-			for (Hit h : archived) {
-				String key = LegalCitations.keyOfRef(h.doc().getRef());
-				if (h.score() == 1 && idx.docs().values().stream().noneMatch(d -> LegalCitations.keyOfRef(d.getRef()).equals(key)))
-					combined.put(key, h);
-			}
-			for (Hit h : hits) combined.putIfAbsent(LegalCitations.keyOfRef(h.doc().getRef()), h);
-			for (Hit h : archived) combined.putIfAbsent(LegalCitations.keyOfRef(h.doc().getRef()), h);
-			return new Result(used + " + ARCHIVE", combined.values().stream().limit(k).toList());
+			return new Result(used + " + ARCHIVE", mergeSources(hits, archived, idx.docs().values(), k, rrfK));
 		}
-		return new Result(used, hits);
+		return new Result(used, hits.stream().limit(k).toList());
+	}
+
+	/**
+	 * 두 자료에서 더 높은 조문 순위로 합친 뒤 자릅니다 (동순위는 DB 우선).
+	 * 같은 조문을 두 자료에 보관했다는 이유만으로 점수를 더하지 않습니다.
+	 * 키워드·의미라는 서로 다른 검색 신호는 위에서 RRF로 합치지만, 여기서는 자료의 중복만 생길 수 있습니다.
+	 */
+	static List<Hit> mergeSources(List<Hit> current, List<Hit> archived, Collection<LegalDoc> databaseDocs, int k, int rrfK) {
+		Map<String, Long> ids = new LinkedHashMap<>();
+		Map<Long, Hit> byId = new LinkedHashMap<>();
+		List<List<Long>> rankings = new ArrayList<>();
+		for (List<Hit> source : List.of(current, archived)) {
+			List<Long> ranking = new ArrayList<>();
+			for (Hit hit : source) {
+				String key = LegalCitations.keyOfRef(hit.doc().getRef());
+				long id = ids.computeIfAbsent(key, ignored -> (long) ids.size());
+				byId.putIfAbsent(id, hit);
+				if (!ranking.contains(id)) ranking.add(id);
+			}
+			rankings.add(ranking);
+		}
+		// DB 조문이 검색 문턱 아래에 있어도 과거 보관본으로 덮어쓰지 않습니다.
+		for (LegalDoc doc : databaseDocs) {
+			Long id = ids.get(LegalCitations.keyOfRef(doc.getRef()));
+			if (id != null && byId.get(id).doc().getDocId() < 0)
+				byId.put(id, new Hit(doc, byId.get(id).score(), null, null));
+		}
+		Map<Long, Hit> selected = new LinkedHashMap<>();
+		// 사용자가 지정한 조문·기존 특례는 최우선으로 유지합니다.
+		for (Hit hit : archived) if (hit.score() == 1) {
+			long id = ids.get(LegalCitations.keyOfRef(hit.doc().getRef()));
+			Hit preferred = byId.get(id);
+			selected.putIfAbsent(id, new Hit(preferred.doc(), 1, preferred.sparse(), preferred.dense()));
+		}
+		Map<Long, Integer> bestRanks = new LinkedHashMap<>();
+		for (List<Long> ranking : rankings)
+			for (int i = 0; i < ranking.size(); i++) bestRanks.merge(ranking.get(i), i + 1, Math::min);
+		bestRanks.entrySet().stream().sorted(Map.Entry.comparingByValue()).forEach(entry -> {
+			Hit hit = byId.get(entry.getKey());
+			selected.putIfAbsent(entry.getKey(), new Hit(hit.doc(), 1.0 / (rrfK + entry.getValue()), hit.sparse(), hit.dense()));
+		});
+		return selected.values().stream().limit(k).toList();
+	}
+
+	/** 재선별 전 후보. Tool의 400자 요약보다 넉넉한 본문을 전달합니다. */
+	public List<Map<String, Object>> candidates(String query, int k) {
+		return search(query, k, Mode.HYBRID).hits().stream().map(h -> view(h, 2400)).toList();
 	}
 
 	/** 의미 검색을 돌렸으면 양쪽 모두에 걸려야 하고, 못 돌렸으면(임베딩 꺼짐) 키워드 점수가 높아야 합니다. */
@@ -230,10 +269,14 @@ public class LegalSearchService {
 	/** 판사 · 변호사 Tool 응답 - 하이브리드 상위 k 개 조문 (본문은 앞 400자) */
 	public Map<String, Object> toolResult(String query, int k) {
 		Result r = search(query, k, Mode.HYBRID);
+		return response(query, r.hits().stream().map(h -> view(h, 400)).toList());
+	}
+
+	public static Map<String, Object> response(String query, List<Map<String, Object>> laws) {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("query", query);
-		m.put("laws", r.hits().stream().map(h -> view(h, 400)).toList());
-		m.put("note", r.hits().isEmpty() ? "관련 조문을 찾지 못했습니다. 법령을 인용하지 마세요."
+		m.put("laws", laws);
+		m.put("note", laws.isEmpty() ? "관련 조문을 찾지 못했습니다. 법령을 인용하지 마세요."
 				: "자료 시점과 요지 표시를 확인하세요. 2025.08 보관본은 일부 항목이 생략될 수 있으므로 현행 여부를 원문에서 확인하도록 안내하세요. 이 사건에 실제로 들어맞는 조문만 '법령명 제N조' 형태로 인용하세요. 생활 분쟁이므로 법적 판단이 아니라 '취지' 참고입니다.");
 		return m;
 	}

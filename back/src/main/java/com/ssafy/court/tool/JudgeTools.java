@@ -78,6 +78,11 @@ public class JudgeTools {
 		return legalSearch.toolResult(query, k);
 	}
 
+	/** 재선별에 쓸 본문과 넓은 후보 목록 (LLM Tool로 노출하지 않음). */
+	public List<Map<String, Object>> lawCandidates(String query, int k) {
+		return legalSearch.candidates(query, k);
+	}
+
 	@Tool(description = "사실관계 확인이 필요한 쟁점을 외부 웹 검색으로 확인합니다. 유형이 FACT 인 쟁점에만 사용합니다.")
 	public Map<String, Object> webSearch(@ToolParam(description = "확인할 사실") String query) {
 		return factCheckService.webSearch(query);

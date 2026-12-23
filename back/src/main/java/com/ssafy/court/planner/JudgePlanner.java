@@ -13,9 +13,11 @@ import org.springframework.stereotype.Component;
 
 import com.ssafy.court.agent.IssueExtractor.Issue;
 import com.ssafy.court.algorithm.RankFusion;
+import com.ssafy.court.common.JsonUtil;
 import com.ssafy.court.domain.TrialCase;
 import com.ssafy.court.legal.GiftEvidence;
 import com.ssafy.court.legal.LegalCitations;
+import com.ssafy.court.legal.LegalReranker;
 import com.ssafy.court.tool.JudgeTools;
 
 import lombok.RequiredArgsConstructor;
@@ -27,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
  * <pre>
  * 1. getCaseSummary, getStatement, getArguments 로 사건 자료 수집 (A/B 익명화, 순서 무작위 - NF02)
  * 2. extractIssues 로 쟁점과 유형 추출
- * 3. 쟁점마다 searchPrecedents, searchLaws (법령 근거 - "제목+요약"과 쟁점별 법령 검색어로 하이브리드 검색, 질의별 순위를 RRF 로 합쳐 상위 5개)
+ * 3. 쟁점마다 searchPrecedents, searchLaws (질의별 순위를 RRF로 합친 넓은 후보를 재선별해 최대 5개)
  * 4. 유형이 FACT 인 쟁점에만 webSearch, getPublicStats - 취향(TASTE) · 약속(PROMISE) 다툼은 건너뜀 (NF09)
  * 5. getCategoryStats 로 과거 민심 참고
  * 6. 1~5 결과만 담아 JudgeAgent 에 넘김
@@ -45,6 +47,7 @@ public class JudgePlanner {
 	}
 
 	private final JudgeTools tools;
+	private final LegalReranker legalReranker;
 	private final Random random = new Random();
 
 	public Plan plan(TrialCase c) {
@@ -88,16 +91,20 @@ public class JudgePlanner {
 		trace.add("3. searchPrecedents x" + issues.size() + " → 판례 " + precedents.size() + "건");
 
 		// 3-1. 법령 근거 - "제목 + 요약"(상황이 가장 잘 드러남)과 쟁점별 법령 검색어(lawQuery, 쟁점 추출 때 함께 받은 법률 용어)로 검색하고,
-		//      질의별 순위를 다시 RRF 로 합쳐 상위 5개.
+		//      질의별 순위를 다시 RRF로 합친 후보를 익명화한 사건 기록으로 재선별해 최대 5개.
 		// 질의마다 점수 척도가 달라 점수로 합치면 약한 결과가 섞이므로 순위만 씁니다 (여러 질의에서 고르게 위에 오는 조문이 위로).
 		// 결과가 비면 판사는 법령을 인용하지 않습니다.
 		List<String> lawQueries = new ArrayList<>();
 		lawQueries.add(c.getTitle() + " " + (c.getSummary() == null ? "" : c.getSummary()));
 		issues.stream().map(Issue::lawQuery).filter(q -> q != null && !q.isBlank()).distinct().forEach(lawQueries::add);
-		List<Map<String, Object>> laws = gift ? GiftEvidence.laws() : searchLawsFused(lawQueries, 5);
+		List<Map<String, Object>> candidates = gift ? List.of() : searchLawsFused(lawQueries, legalReranker.candidateCount());
+		LegalReranker.Result selection = gift ? new LegalReranker.Result(GiftEvidence.laws(), "CURATED")
+				: legalReranker.rerank(c.getCaseId(), JsonUtil.write(Map.of("case", results.get("getCaseSummary"),
+						"statements", results.get("getStatement"), "issues", issues)), candidates, 5);
+		List<Map<String, Object>> laws = selection.laws();
 		results.put("searchLaws", laws);
 		trace.add("3-1. searchLaws x" + lawQueries.size() + " " + lawQueries.stream().skip(1).map(q -> "\"" + q + "\"").toList()
-				+ " → 조문 " + laws.size() + "건 " + laws.stream().map(l -> l.get("ref")).toList());
+				+ " → 후보 " + candidates.size() + "건 → " + selection.status() + " 조문 " + laws.size() + "건 " + laws.stream().map(l -> l.get("ref")).toList());
 
 		// 4. 사실 쟁점만 외부 확인
 		List<Map<String, Object>> stats = new ArrayList<>();
@@ -122,14 +129,13 @@ public class JudgePlanner {
 		return new Plan(aliases, issues, results, precedents, stats, trace, laws);
 	}
 
-	@SuppressWarnings("unchecked")
 	private List<Map<String, Object>> searchLawsFused(List<String> queries, int limit) {
 		Map<String, Long> ids = new LinkedHashMap<>();
 		Map<Long, Map<String, Object>> byId = new HashMap<>();
 		List<List<Long>> rankings = new ArrayList<>();
 		for (String q : queries) {
 			List<Long> ranking = new ArrayList<>();
-			for (Map<String, Object> law : (List<Map<String, Object>>) tools.searchLaws(q, 6).get("laws")) {
+			for (Map<String, Object> law : tools.lawCandidates(q, limit)) {
 				long id = ids.computeIfAbsent(LegalCitations.keyOfRef((String) law.get("ref")), k -> (long) ids.size());
 				byId.putIfAbsent(id, law);
 				if (!ranking.contains(id)) ranking.add(id);

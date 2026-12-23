@@ -1,0 +1,27 @@
+{
+  "description": "2026-12-23 frozen retrieval regression probes. Archive targets are topic/citation retrieval labels, not legal advice or an independent real-world test set. Legacy development/holdout queries remain separate. Legacy negatives about theft and lease renewal are excluded because the archive now covers them.",
+  "positive": [
+    {"query":"집주인이 전세 계약갱신 요구를 거절했어요", "expected":["주택임대차보호법 제6조의3"]},
+    {"query":"전세 보증금을 못 돌려받았고 집이 경매에 넘어가서 보증금 회수가 걱정돼요", "expected":["주택임대차보호법 제3조의2","주택임대차보호법 제8조"]},
+    {"query":"상가 임대인이 새 세입자를 거절해 권리금 회수기회를 방해했어요", "expected":["상가건물 임대차보호법 제10조의4"]},
+    {"query":"회사에서 매달 정해진 날짜에 임금을 지급하지 않고 월급이 밀렸어요", "expected":["근로기준법 제43조"]},
+    {"query":"정당한 이유 없이 회사에서 해고당했어요 해고 제한 규정이 있나요", "expected":["근로기준법 제23조"]},
+    {"query":"중고거래 판매자가 거짓말로 돈을 받고 물건을 보내지 않았어요 사기인가요", "expected":["형법 제347조"]},
+    {"query":"다른 사람이 현관 앞 택배를 훔쳤어요 절도 처벌 근거가 궁금해요", "expected":["형법 제329조"]},
+    {"query":"인터넷 쇼핑몰에서 산 물건을 받은 지 사흘인데 청약철회와 환불을 거절해요", "expected":["전자상거래 등에서의 소비자보호에 관한 법률 제17조"]},
+    {"query":"동의 없이 내 개인정보를 수집하고 이용했어요", "expected":["개인정보 보호법 제15조"]},
+    {"query":"운전자가 신호등의 신호를 무시했어요 신호 준수 의무가 있나요", "expected":["도로교통법 제5조"]},
+    {"query":"보험 계약할 때 중요한 보험약관을 주지도 설명하지도 않았어요", "expected":["상법 제638조의3"]},
+    {"query":"집이 경매로 팔리면 소액 임차인의 보증금 중 일정액을 보호받을 수 있나요", "expected":["주택임대차보호법 제8조"]}
+  ],
+  "negative": [
+    "오늘 점심 뭐 먹을까",
+    "진로 고민 대학원에 갈지 취업할지 모르겠어요",
+    "연애 상담 남자친구가 연락을 잘 안 해요",
+    "다이어트가 너무 힘들어요 어떻게 해야 할까요",
+    "커리어 고민 앞으로 커리어를 어떻게 정해야 할 지 고민이에요",
+    "인사를 안 하는 동기가 있어서 서운해요",
+    "친구 생일 선물로 뭘 사면 좋을까요",
+    "이번 주말에 볼 재미있는 영화를 추천해 주세요"
+  ]
+}

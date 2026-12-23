@@ -15,6 +15,59 @@ import com.ssafy.court.domain.LegalDoc;
 /** 임베딩이 꺼진 환경에서도 키워드 검색으로 동작하고, 같은 조문의 항 · 호는 하나로 모입니다. */
 class LegalSearchServiceTest {
 
+	private static LegalSearchService.Hit hit(long id, String ref, double score) {
+		return new LegalSearchService.Hit(doc(id, "test:" + id, ref, "본문 " + id, null), score, score, null);
+	}
+
+	@Test
+	void archiveCanEnterTopThreeEvenWhenDatabaseAlreadyFilledIt() {
+		var current = List.of(hit(1, "민법 제1조", 0.1), hit(2, "민법 제2조", 0.09), hit(3, "민법 제3조", 0.08));
+		var archived = List.of(hit(-1, "주택임대차보호법 제6조의3", 0.7), hit(-2, "주택임대차보호법 제6조", 0.6));
+		var results = LegalSearchService.mergeSources(current, archived, current.stream().map(LegalSearchService.Hit::doc).toList(), 3, 60);
+		assertThat(results).hasSize(3).extracting(h -> h.doc().getRef()).contains("주택임대차보호법 제6조의3");
+	}
+
+	@Test
+	void sharedArticleUsesCurrentTextAndDoesNotOccupyMultipleSlots() {
+		var current = List.of(hit(1, "민법 제750조 제1항", 0.1), hit(2, "민법 제759조", 0.09));
+		var archived = List.of(hit(-1, "민법 제750조", 0.8), hit(-2, "민법 제750조 제2항", 0.7));
+		var results = LegalSearchService.mergeSources(current, archived, current.stream().map(LegalSearchService.Hit::doc).toList(), 5, 60);
+		assertThat(results).hasSize(2);
+		assertThat(results.get(0).doc().getDocId()).isEqualTo(1);
+		assertThat(results.get(0).doc().getContent()).isEqualTo("본문 1");
+		assertThat(results.get(0).score()).isEqualTo(1.0 / 61);
+	}
+
+	@Test
+	void duplicateStorageDoesNotDisplaceTheBestDatabaseResult() {
+		var current = List.of(hit(1, "민법 제759조", 0.1), hit(2, "민법 제217조", 0.09));
+		var archived = List.of(hit(-2, "민법 제217조", 0.8), hit(-3, "도로교통법 제5조", 0.7));
+		var results = LegalSearchService.mergeSources(current, archived, current.stream().map(LegalSearchService.Hit::doc).toList(), 3, 60);
+		assertThat(results.get(0).doc().getRef()).isEqualTo("민법 제759조");
+		assertThat(results).extracting(h -> h.doc().getRef()).contains("도로교통법 제5조");
+	}
+
+	@Test
+	void explicitCitationKeepsPriorityAndUsesDatabaseVersionEvenBelowSearchThreshold() {
+		var newer = doc(9, "civil:750", "민법 제750조", "DB 최신 본문", null);
+		var results = LegalSearchService.mergeSources(List.of(hit(1, "민법 제1조", 0.1)),
+				List.of(hit(-1, "민법 제750조", 1)), List.of(newer), 1, 60);
+		assertThat(results.get(0).doc()).isSameAs(newer);
+		assertThat(results.get(0).score()).isEqualTo(1);
+	}
+
+	@Test
+	void realArchiveCompetesWithFullDatabaseResults() {
+		LegalSearchService s = service();
+		s.loadOnStartup();
+		s.replaceIndex(List.of(
+				doc(1, "test:1", "민법 제9901조", "임대차 계약갱신 요구", null),
+				doc(2, "test:2", "민법 제9902조", "임대차 계약갱신 요구", null),
+				doc(3, "test:3", "민법 제9903조", "임대차 계약갱신 요구", null)), "none");
+		assertThat(s.search("임대차 계약갱신 요구", 3, LegalSearchService.Mode.SPARSE).hits())
+				.anyMatch(h -> h.doc().getDocId() < 0);
+	}
+
 	private static LegalDoc doc(long id, String key, String ref, String content, String gloss) {
 		return LegalDoc.builder().docId(id).sourceKey(key).lawName(ref.substring(0, ref.indexOf(" 제"))).ref(ref).title("")
 				.content(content).gloss(gloss).url("https://www.law.go.kr/").build();
