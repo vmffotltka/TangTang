@@ -179,7 +179,6 @@ public class LiveJuryService {
 	}
 
 	/** 일반 재판도 라이브와 같은 손님 세션으로 투표와 댓글을 남깁니다. */
-	@Transactional
 	public Map<String, Object> joinCase(long caseId, AuthMember viewer, String clientKey) {
 		if (viewer != null) throw ApiException.conflict("이미 입장했습니다. 현재 이름으로 참여해 주세요.");
 		TrialCase c = caseDao.findAccess(caseId);
@@ -189,7 +188,6 @@ public class LiveJuryService {
 		return guestSession(clientKey);
 	}
 
-	@Transactional
 	public Map<String, Object> joinBoard(long boardId, AuthMember viewer, String clientKey) {
 		if (viewer != null) throw ApiException.conflict("현재 이름으로 참여해 주세요.");
 		Post post = boardDao.findById(boardId);
@@ -210,13 +208,10 @@ public class LiveJuryService {
 		m.setPassword("!");
 		m.setRole("USER");
 		m.setAccountType("GUEST");
-		String base = randomNickname();
+		// 동시 입장 시 같은 이름에 몰리지 않게 매번 새 후보를 고릅니다.
 		for (int i = 0; i < 5; i++) {
-			String nickname = switch (i) {
-				case 0 -> base;
-				case 1 -> PREFIXES.get(RANDOM.nextInt(PREFIXES.size())) + base;
-				default -> base + (1000 + RANDOM.nextInt(9000));
-			};
+			String base = randomNickname();
+			String nickname = i == 0 ? PREFIXES.get(RANDOM.nextInt(PREFIXES.size())) + base : base + (1000 + RANDOM.nextInt(9000));
 			m.setNickname(nickname);
 			try {
 				memberDao.insertGuest(m);
