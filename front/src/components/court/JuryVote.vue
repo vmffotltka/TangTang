@@ -13,6 +13,7 @@ import { stakes } from "@/utils/jury";
 const props = defineProps({
   trial: { type: Object, required: true },
   closed: Boolean,
+  guestEntry: Boolean,
   loggedIn: Boolean,
   nickname: String,
   busy: Boolean,
@@ -20,7 +21,7 @@ const props = defineProps({
   urgent: Boolean,
   seconds: Number,
 });
-const emit = defineEmits(["submit", "join", "close"]);
+const emit = defineEmits(["submit", "close"]);
 const choice = ref(""),
   opinion = ref("");
 const CHOICES = {
@@ -64,6 +65,13 @@ const toRanked = computed(() =>
     ? Math.max(0, standing.value.minVotes - standing.value.votes)
     : 0,
 );
+const canSubmit = computed(
+  () =>
+    open.value &&
+    !props.trial.mySide &&
+    !props.trial.myVote &&
+    (props.trial.canVote || props.guestEntry),
+);
 const waiting = computed(() => {
   if (c.value.status === "SENTENCED") return "배심원 투표가 종료되었습니다.";
   if (c.value.status === "CLOSED") return "판결 없이 종료된 재판입니다.";
@@ -86,7 +94,10 @@ const waiting = computed(() => {
         <p v-if="nickname" class="juror-name">
           <strong>{{ nickname }}</strong> 배심원으로 참여 중
         </p>
-        <p v-if="!trial.mySide && trial.canVote && open && !trial.myVote">
+        <p v-if="guestEntry && canSubmit" class="juror-name">
+          로그인 없이 투표할 수 있어요. 첫 투표나 댓글에 자동 별명이 붙어요.
+        </p>
+        <p v-if="canSubmit">
           {{
             giftDispute
               ? "선물을 보관하기로 약속했나요? 선물을 고를 때와 팔 때, 서로의 입장을 얼마나 생각했나요?"
@@ -142,7 +153,7 @@ const waiting = computed(() => {
       </div>
     </div>
     <form
-      v-else-if="!trial.mySide && trial.canVote && open"
+      v-else-if="canSubmit"
       @submit.prevent="emit('submit', { choice, opinion })"
     >
       <fieldset>
@@ -214,12 +225,6 @@ const waiting = computed(() => {
           >지금 투표 마감</AppButton
         >
       </div>
-      <AppButton
-        v-if="open && !loggedIn && !trial.mySide"
-        :loading="busy"
-        @click="emit('join')"
-        >로그인 없이 배심원 참여</AppButton
-      >
     </div>
   </section>
 </template>

@@ -44,6 +44,7 @@ const guestEntry = computed(
     !auth.loggedIn &&
     c.value?.type === "PUBLIC" &&
     c.value.status === "DELIBERATING" &&
+    !!c.value.voteDeadline &&
     !voteClosed.value,
 );
 const urgent = computed(
@@ -183,11 +184,15 @@ async function enterAsGuest() {
 async function joinJury() {
   if (await enterAsGuest()) await goJury();
 }
-const submitVote = (vote) =>
-  act(
+async function submitVote(vote) {
+  if (!auth.loggedIn && !(await enterAsGuest())) return;
+  if (gone || voteClosed.value || !data.value?.canVote || data.value.myVote)
+    return;
+  await act(
     () => http.post(`/cases/${id}/votes`, vote),
     "의견을 제출했습니다. 배심원의 선택은 선고 후 공개됩니다.",
   );
+}
 async function closeVote() {
   await act(
     async () => {
@@ -399,7 +404,7 @@ onBeforeUnmount(() => {
               "
               @submit="submitVote"
               :nickname="!isParty && auth.isGuest ? auth.member?.nickname : ''"
-              @join="joinJury"
+              :guest-entry="guestEntry"
             />
             <div class="card">
               <CommentSection

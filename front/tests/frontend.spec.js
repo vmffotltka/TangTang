@@ -483,16 +483,25 @@ test("jury time uses absolute timestamps and newest first in Seoul", async ({
   await page.close();
 });
 
+test("a guest can vote directly without joining or logging in", async ({
+  page,
+}) => {
+  const state = await installApi(page);
+  await page.goto("/cases/101");
+  const joins = () => state.requests.filter((r) => r.path.endsWith("/jurors"));
+  await page.getByRole("radio", { name: "화해 권고" }).check();
+  await page.getByLabel("판단 이유").fill("함께 사용했습니다.");
+  expect(joins()).toHaveLength(0);
+  await page.getByRole("button", { name: "배심원 의견 제출" }).click();
+  await expect(page.getByText("제출한 의견", { exact: true })).toBeVisible();
+  await expect(page.locator("#jury")).toContainText("라면물조절사");
+  expect(joins()).toHaveLength(1);
+});
 test("a guest juror gets one nickname for comments and voting without login", async ({
   page,
 }) => {
   const state = await installApi(page);
   await page.goto("/cases/101");
-  await page
-    .locator("#jury")
-    .getByRole("button", { name: "로그인 없이 배심원 참여" })
-    .click();
-  await expect(page.locator("#jury")).toContainText("라면물조절사");
   await page.getByLabel("의견 작성").fill("기록을 더 읽어 볼게요.");
   await page.getByRole("button", { name: "전송", exact: true }).click();
   await expect(page.getByText("기록을 더 읽어 볼게요.")).toBeVisible();
