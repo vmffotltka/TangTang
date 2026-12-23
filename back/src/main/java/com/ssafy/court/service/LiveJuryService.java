@@ -20,12 +20,14 @@ import com.ssafy.court.auth.JwtProvider;
 import com.ssafy.court.auth.PinHasher;
 import com.ssafy.court.common.ApiException;
 import com.ssafy.court.common.TextSafety;
+import com.ssafy.court.dao.BoardDao;
 import com.ssafy.court.dao.CaseDao;
 import com.ssafy.court.dao.LiveDao;
 import com.ssafy.court.dao.MemberDao;
 import com.ssafy.court.dao.VerdictDao;
 import com.ssafy.court.domain.LiveSession;
 import com.ssafy.court.domain.Member;
+import com.ssafy.court.domain.Post;
 import com.ssafy.court.domain.TrialCase;
 import com.ssafy.court.domain.Verdict;
 
@@ -55,6 +57,7 @@ public class LiveJuryService {
 
 	private final LiveDao liveDao;
 	private final CaseDao caseDao;
+	private final BoardDao boardDao;
 	private final MemberDao memberDao;
 	private final VerdictDao verdictDao;
 	private final VerdictService verdictService;
@@ -69,11 +72,11 @@ public class LiveJuryService {
 	/** 판결 실패 이유 (FAILED 일 때 화면에 보임) - 세션 코드 → 메시지 */
 	private final Map<String, String> failures = new ConcurrentHashMap<>();
 
-	public LiveJuryService(LiveDao liveDao, CaseDao caseDao, MemberDao memberDao, VerdictDao verdictDao, VerdictService verdictService,
+	public LiveJuryService(LiveDao liveDao, CaseDao caseDao, BoardDao boardDao, MemberDao memberDao, VerdictDao verdictDao, VerdictService verdictService,
 			RankingService rankingService, LiveHub hub, LiveJoinLimiter limiter, JwtProvider jwt, PinHasher hasher,
 			@Qualifier("taskExecutor") Executor executor, @Value("${court.live.max-jurors:500}") int maxJurors,
 			@Value("${court.live.vote-minutes:30}") int voteMinutes) {
-		this.liveDao = liveDao; this.caseDao = caseDao; this.memberDao = memberDao; this.verdictDao = verdictDao;
+		this.liveDao = liveDao; this.caseDao = caseDao; this.boardDao = boardDao; this.memberDao = memberDao; this.verdictDao = verdictDao;
 		this.verdictService = verdictService; this.rankingService = rankingService; this.hub = hub; this.limiter = limiter;
 		this.jwt = jwt; this.hasher = hasher; this.executor = executor; this.maxJurors = maxJurors; this.voteMinutes = voteMinutes;
 		hub.source(this::snapshot);
@@ -187,6 +190,18 @@ public class LiveJuryService {
 		boolean voting = "DELIBERATING".equals(c.getStatus()) && c.getVoteDeadline() != null && c.getVoteDeadline().isAfter(LocalDateTime.now());
 		if (!voting && !"SENTENCED".equals(c.getStatus()))
 			throw ApiException.conflict("지금은 배심원으로 참여할 수 없습니다.");
+		return guestSession(clientKey);
+	}
+
+	@Transactional
+	public Map<String, Object> joinBoard(long boardId, AuthMember viewer, String clientKey) {
+		if (viewer != null) throw ApiException.conflict("현재 이름으로 참여해 주세요.");
+		Post post = boardDao.findById(boardId);
+		if (post == null || post.isBlinded()) throw ApiException.notFound("게시글");
+		return guestSession(clientKey);
+	}
+
+	private Map<String, Object> guestSession(String clientKey) {
 		Map<String, Object> result = new LinkedHashMap<>();
 		issueGuest(clientKey, result);
 		return result;

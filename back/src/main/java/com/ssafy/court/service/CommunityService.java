@@ -121,7 +121,10 @@ public class CommunityService {
 	public Comment writeComment(AuthMember me, String targetType, long targetId, String content) {
 		String type = requireTargetType(targetType);
 		if ("CASE".equals(type)) recordService.requireReadableCase(targetId, me);
-		if ("BOARD".equals(type) && boardDao.findById(targetId) == null) throw ApiException.notFound("게시글");
+		if ("BOARD".equals(type)) {
+			Post post = boardDao.findById(targetId);
+			if (post == null || post.isBlinded()) throw ApiException.notFound("게시글");
+		}
 		Comment c = new Comment();
 		c.setTargetType(type);
 		c.setTargetId(targetId);

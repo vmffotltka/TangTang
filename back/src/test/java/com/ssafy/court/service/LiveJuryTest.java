@@ -21,12 +21,14 @@ import com.ssafy.court.auth.AuthMember;
 import com.ssafy.court.auth.JwtProvider;
 import com.ssafy.court.auth.PinHasher;
 import com.ssafy.court.common.ApiException;
+import com.ssafy.court.dao.BoardDao;
 import com.ssafy.court.dao.CaseDao;
 import com.ssafy.court.dao.LiveDao;
 import com.ssafy.court.dao.MemberDao;
 import com.ssafy.court.dao.VerdictDao;
 import com.ssafy.court.domain.LiveSession;
 import com.ssafy.court.domain.Member;
+import com.ssafy.court.domain.Post;
 import com.ssafy.court.domain.TrialCase;
 
 /** 라이브 배심 - 입장 제한, 전송 묶음, 진행 순서 규칙 */
@@ -37,13 +39,14 @@ class LiveJuryTest {
 
 	private final MemberDao members = mock(MemberDao.class);
 	private final LiveDao live = mock(LiveDao.class);
+	private final BoardDao boards = mock(BoardDao.class);
 	private final CaseDao cases = mock(CaseDao.class);
 	private final VerdictService verdicts = mock(VerdictService.class);
 	private final RankingService ranking = mock(RankingService.class);
 	private final LiveHub hub = mock(LiveHub.class);
 
 	private LiveJuryService service(int maxJurors) {
-		return new LiveJuryService(live, cases, members, mock(VerdictDao.class), verdicts, ranking, hub,
+		return new LiveJuryService(live, cases, boards, members, mock(VerdictDao.class), verdicts, ranking, hub,
 				new LiveJoinLimiter(120), mock(JwtProvider.class), mock(PinHasher.class), Runnable::run, maxJurors, 30);
 	}
 
@@ -193,6 +196,25 @@ class LiveJuryTest {
 		session("VOTING", 9L);
 		when(live.jurorCount(7L)).thenReturn(500);
 		assertThatThrownBy(() -> service(500).join("abc234", "민지", null, "10.0.0.1")).hasMessageContaining("가득");
+	}
+
+	@Test
+	void onlyVisibleBoardsAcceptNewCommenters() {
+		LiveJuryService service = service(500);
+		assertThatThrownBy(() -> service.joinBoard(1L, null, "ip")).isInstanceOf(ApiException.class);
+		Post post = new Post();
+		post.setBlinded(true);
+		when(boards.findById(1L)).thenReturn(post);
+		assertThatThrownBy(() -> service.joinBoard(1L, null, "ip")).isInstanceOf(ApiException.class);
+		post.setBlinded(false);
+		assertThatThrownBy(() -> service.joinBoard(1L, USER, "ip")).isInstanceOf(ApiException.class);
+		verify(members, never()).insertGuest(any());
+		when(members.insertGuest(any())).thenAnswer(call -> {
+			Member m = call.getArgument(0);
+			m.setMemberId(42L);
+			return 1;
+		});
+		assertThat(service.joinBoard(1L, null, "ip")).containsOnlyKeys("accessToken", "member");
 	}
 
 	@Test

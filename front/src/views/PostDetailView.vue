@@ -161,7 +161,12 @@ onMounted(load);
       </section>
 
       <section v-if="post && k.comments" class="card" style="margin-top: 16px">
-        <CommentSection target-type="BOARD" :target-id="id" />
+        <CommentSection
+          target-type="BOARD"
+          :target-id="id"
+          :guest-entry="!auth.loggedIn && !post.blinded"
+          :join-guest="() => auth.joinBoard(id)"
+        />
       </section>
       <p v-if="notice" class="info-box section" role="status">{{ notice }}</p>
       <AppDialog

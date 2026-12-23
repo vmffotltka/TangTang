@@ -41,6 +41,12 @@ public class LiveController {
 		return live.joinCase(id, viewer, request.getRemoteAddr());
 	}
 
+	@PostMapping("/api/boards/{id}/commenters")
+	@ResponseStatus(HttpStatus.CREATED)
+	public Map<String, Object> joinBoard(@PathVariable long id, @Login(required = false) AuthMember viewer, HttpServletRequest request) {
+		return live.joinBoard(id, viewer, request.getRemoteAddr());
+	}
+
 	@PostMapping("/api/live")
 	@ResponseStatus(HttpStatus.CREATED)
 	public Map<String, Object> create(@Login AuthMember me) {

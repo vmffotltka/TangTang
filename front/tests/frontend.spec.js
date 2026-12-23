@@ -735,6 +735,25 @@ test("verdict is announced before the document opens, and can be skipped", async
   await reveal.getByRole("button", { name: "판결 이유 읽기" }).click();
   await expect(page.locator("#judgment")).toBeInViewport();
 });
+test("board visitors get one nickname on first comment and keep it after reload", async ({
+  page,
+}) => {
+  const state = await installApi(page);
+  const joins = () =>
+    state.requests.filter((r) => r.path === "/boards/1/commenters");
+  await page.goto("/boards/1");
+  const input = page.getByLabel("의견 작성");
+  await input.fill("첫 댓글입니다.");
+  expect(joins()).toHaveLength(0);
+  await page.locator(".comment-composer button").click();
+  await expect(page.getByText("첫 댓글입니다.")).toBeVisible();
+  await page.reload();
+  await input.fill("두 번째 댓글입니다.");
+  await page.locator(".comment-composer button").click();
+  await expect(page.getByText("두 번째 댓글입니다.")).toBeVisible();
+  expect(joins()).toHaveLength(1);
+  expect(state.comments[0]).toMatchObject({ targetType: "BOARD", targetId: 1 });
+});
 test("a guest can comment on a public verdict without voting", async ({
   page,
 }) => {

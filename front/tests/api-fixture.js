@@ -479,19 +479,6 @@ export async function installApi(page, overrides = {}) {
             Object.assign(state.jury, { published: false, canChange: false });
           return json(state.jury);
         }
-        if (action === "/jurors" && method === "POST")
-          return json(
-            {
-              accessToken: "test-juror-token",
-              member: {
-                memberId: 87,
-                nickname: "라면물조절사",
-                accountType: "GUEST",
-                role: "USER",
-              },
-            },
-            201,
-          );
         if (action === "/votes/close") {
           const delay =
             url.searchParams.get("lastMinute") === "true" ? 60000 : 0;
@@ -519,11 +506,27 @@ export async function installApi(page, overrides = {}) {
         if (action.startsWith("/arguments/") || action === "/appeal")
           return json({ ok: true });
       }
+      if (
+        /^\/(cases\/\d+\/jurors|boards\/\d+\/commenters)$/.test(path) &&
+        method === "POST"
+      )
+        return json(
+          {
+            accessToken: "test-juror-token",
+            member: {
+              memberId: 87,
+              nickname: "라면물조절사",
+              accountType: "GUEST",
+              role: "USER",
+            },
+          },
+          201,
+        );
       if (path === "/comments") {
         if (method === "POST") {
           state.comments.push({
             ...body,
-            commentId: 1,
+            commentId: state.comments.length + 1,
             nickname: member.nickname,
             memberId: 1,
             createdAt: new Date().toISOString(),
