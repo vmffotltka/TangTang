@@ -196,7 +196,19 @@ class LiveJuryTest {
 	}
 
 	@Test
-	void onlyOpenPublicTrialsAcceptNewGuestJurors() {
+	void publicVerdictAcceptsGuestsForComments() {
+		TrialCase c = trial("SENTENCED");
+		c.setVoteDeadline(null);
+		when(members.insertGuest(any())).thenAnswer(call -> {
+			Member m = call.getArgument(0);
+			m.setMemberId(42L);
+			return 1;
+		});
+		assertThat(service(500).joinCase(9L, null, "ip")).containsOnlyKeys("accessToken", "member");
+	}
+
+	@Test
+	void privateHiddenAndExpiredTrialsRejectNewGuests() {
 		LiveJuryService service = service(500);
 		TrialCase c = trial("DELIBERATING");
 		assertThatThrownBy(() -> service.joinCase(9L, USER, "ip")).isInstanceOf(ApiException.class);

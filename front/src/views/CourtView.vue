@@ -47,6 +47,13 @@ const guestEntry = computed(
     !!c.value.voteDeadline &&
     !voteClosed.value,
 );
+const guestComment = computed(
+  () =>
+    guestEntry.value ||
+    (!auth.loggedIn &&
+      c.value?.type === "PUBLIC" &&
+      c.value.status === "SENTENCED"),
+);
 const urgent = computed(
   () =>
     c.value?.status === "DELIBERATING" &&
@@ -174,12 +181,12 @@ async function act(fn, message) {
   }
 }
 async function enterAsGuest() {
-  if (!guestEntry.value || busy.value) return;
+  if (!guestComment.value || busy.value) return;
+  let joined = false;
   await act(async () => {
-    const result = await http.post(`/cases/${id}/jurors`);
-    if (!auth.loggedIn && !gone) auth.save(result.accessToken, result.member);
+    joined = await auth.joinPublicCase(id);
   }, "");
-  return auth.loggedIn && !gone;
+  return joined && !gone;
 }
 async function joinJury() {
   if (await enterAsGuest()) await goJury();
@@ -412,7 +419,7 @@ onBeforeUnmount(() => {
                 :target-id="id"
                 title="배심원의 이야기"
                 discussion
-                :guest-entry="guestEntry"
+                :guest-entry="guestComment"
                 :joining="busy"
                 :join-guest="enterAsGuest"
                 :opinions="votes"

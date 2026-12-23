@@ -312,6 +312,12 @@ onMounted(load);
               target-type="CASE"
               :target-id="id"
               title="판결에 대한 이야기"
+              :guest-entry="
+                !auth.loggedIn &&
+                c.type === 'PUBLIC' &&
+                c.status === 'SENTENCED'
+              "
+              :join-guest="() => auth.joinPublicCase(id)"
             />
           </section>
         </div>

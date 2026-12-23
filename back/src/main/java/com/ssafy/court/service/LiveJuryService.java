@@ -184,8 +184,9 @@ public class LiveJuryService {
 		if (viewer != null) throw ApiException.conflict("이미 입장했습니다. 현재 이름으로 참여해 주세요.");
 		TrialCase c = caseDao.findById(caseId);
 		if (c == null || !c.isPublicCase() || c.isBlinded()) throw ApiException.notFound("공개 재판");
-		if (!"DELIBERATING".equals(c.getStatus()) || c.getVoteDeadline() == null || !c.getVoteDeadline().isAfter(LocalDateTime.now()))
-			throw ApiException.conflict("지금은 배심원 투표 기간이 아닙니다.");
+		boolean voting = "DELIBERATING".equals(c.getStatus()) && c.getVoteDeadline() != null && c.getVoteDeadline().isAfter(LocalDateTime.now());
+		if (!voting && !"SENTENCED".equals(c.getStatus()))
+			throw ApiException.conflict("지금은 배심원으로 참여할 수 없습니다.");
 		Map<String, Object> result = new LinkedHashMap<>();
 		issueGuest(clientKey, result);
 		return result;

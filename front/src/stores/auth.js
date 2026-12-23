@@ -36,6 +36,13 @@ export const useAuthStore = defineStore("auth", {
       s.member?.accountType === "GUEST" || s.member?.guest === true,
   },
   actions: {
+    async joinPublicCase(id) {
+      if (this.loggedIn) return true;
+      const result = await http.post(`/cases/${id}/jurors`);
+      if (this.loggedIn) return false;
+      this.save(result.accessToken, result.member);
+      return true;
+    },
     async login(email, password) {
       const res = await http.post(
         "/auth/login",
