@@ -25,7 +25,7 @@ const props = defineProps({
   targetType: String,
   targetId: [Number, String],
   title: { type: String, default: "댓글" },
-  /** 0 이면 전부, 아니면 최근 댓글 몇 개만 보이고 나머지는 "이전 댓글 더 보기" 로 */
+  /** 0이면 전부, 아니면 선택한 정렬 순서의 첫 댓글부터 표시 */
   limit: { type: Number, default: 0 },
   /** 입력칸을 한 줄로 시작해서 쓰는 만큼 늘어나게 (판결 페이지처럼 아래가 긴 화면) */
   compact: Boolean,
@@ -62,8 +62,9 @@ const hidden = computed(() =>
     ? Math.max(0, messages.value.length - props.limit)
     : 0,
 );
-// 판결 페이지의 댓글은 오래된 순이라 - 접을 때는 최근 것(아래쪽)을 남깁니다.
-const shown = computed(() => messages.value.slice(hidden.value));
+const shown = computed(() =>
+  hidden.value ? messages.value.slice(0, props.limit) : messages.value,
+);
 watch(messages, async (rows, previous) => {
   const el = list.value;
   if (!props.discussion || !el || atTop()) return;
@@ -265,12 +266,9 @@ onBeforeUnmount(() => {
         :aria-expanded="expanded"
         @click="expanded = !expanded"
       >
-        {{ hidden ? `이전 댓글 ${hidden}개 더 보기` : "최근 댓글만 보기" }}
-      </button><ul
-        ref="list"
-        class="comment-list"
-        @scroll="atTop() && (unread = false)"
-      >
+        {{ hidden ? `댓글 ${hidden}개 더 보기` : "댓글 접기" }}
+      </button>
+      <ul ref="list" class="comment-list" @scroll="atTop() && (unread = false)">
         <li
           v-for="comment in shown"
           :key="comment.voteId ? `vote-${comment.voteId}` : comment.commentId"

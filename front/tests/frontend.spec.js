@@ -775,6 +775,27 @@ test("comments default to newest first and switch order without fetching", async
   await expect(rows.first()).toContainText("방금 쓴 글");
   expect(state.requests.filter((r) => r.path === "/comments")).toHaveLength(1);
 });
+test("compact verdict shows the first three comments in the selected order", async ({
+  page,
+}) => {
+  const state = await installApi(page);
+  state.comments = [1, 2, 3, 4].map((commentId) => ({
+    commentId,
+    content: `의견 ${commentId}`,
+    createdAt: "2026-12-01T10:00:00",
+  }));
+  await page.goto("/cases/301/verdict");
+  await page.getByRole("button", { name: "바로 결과 보기" }).click();
+  const rows = page.locator(".comment-list li");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toContainText("의견 4");
+  await page.getByRole("button", { name: "댓글 1개 더 보기" }).click();
+  await expect(rows).toHaveCount(4);
+  await page.getByLabel("댓글 정렬").selectOption("oldest");
+  await page.getByRole("button", { name: "댓글 접기" }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toContainText("의견 1");
+});
 test("a guest can comment on a public verdict without voting", async ({
   page,
 }) => {
