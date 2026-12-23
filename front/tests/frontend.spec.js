@@ -45,7 +45,7 @@ test("home: three real-contract public cards, more navigation and no participant
 test("public list includes recent verdicts and filters ongoing cases without duplicates", async ({
   page,
 }) => {
-  await installApi(page);
+  const state = await installApi(page);
   await page.goto("/cases");
   await expect(page.locator(".case-card").first()).toHaveAttribute(
     "href",
@@ -57,6 +57,9 @@ test("public list includes recent verdicts and filters ongoing cases without dup
     "/cases/131",
   );
   await expect(page.locator(".case-card")).toHaveCount(12);
+  expect(
+    state.requests.filter((r) => r.path === "/cases" && r.query.status),
+  ).toHaveLength(1);
   const first = await page
     .locator(".case-card")
     .evaluateAll((items) => items.map((i) => i.getAttribute("href")));
@@ -875,6 +878,22 @@ test("a guest can comment on a public verdict without voting", async ({
     1,
   );
   expect(state.myVote).toBeFalsy();
+});
+test("replay defers comments and votes until the jury tab opens", async ({
+  page,
+}) => {
+  const state = await installApi(page);
+  await page.goto("/cases/301?stay=1");
+  await expect(
+    page.getByRole("heading", { name: "양측의 진술" }),
+  ).toBeVisible();
+  const juryReads = () =>
+    state.requests.filter(
+      (r) => r.path === "/comments" || r.path.endsWith("/votes"),
+    );
+  expect(juryReads()).toHaveLength(0);
+  await page.getByRole("button", { name: "배심원석", exact: true }).click();
+  await expect.poll(() => juryReads().length).toBe(2);
 });
 test("court shows one panel at a time below the stage", async ({ page }) => {
   await installApi(page);

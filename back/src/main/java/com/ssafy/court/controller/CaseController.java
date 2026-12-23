@@ -239,8 +239,7 @@ public class CaseController {
 	// ------------------------------------------------------------ 선고 (F14), 항소 (F17)
 	@GetMapping("/api/cases/{id}/verdict")
 	public Map<String, Object> verdict(@PathVariable long id, @Login(required = false) AuthMember viewer) {
-		recordService.requireReadableCase(id, viewer);
-		return verdictService.view(id);
+		return verdictService.view(recordService.requireReadableCase(id, viewer));
 	}
 
 	@PostMapping("/api/cases/{id}/appeal")

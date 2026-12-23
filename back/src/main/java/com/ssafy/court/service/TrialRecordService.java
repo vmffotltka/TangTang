@@ -56,6 +56,10 @@ public class TrialRecordService {
 		return requireReadableCase(requireCase(caseId), viewer);
 	}
 
+	public TrialCase requireAccess(long caseId, AuthMember viewer) {
+		return requireReadableCase(caseDao.findAccess(caseId), viewer);
+	}
+
 	TrialCase requireReadableCase(TrialCase c, AuthMember viewer) {
 		if (c == null) throw ApiException.notFound("사건");
 		boolean admin = viewer != null && viewer.isAdmin();
@@ -101,7 +105,10 @@ public class TrialRecordService {
 
 	/** 진술서를 "[사실1] ..." 처럼 번호 붙인 줄 목록으로 - 변론에서 항목 번호를 인용하게 합니다. */
 	public List<String> statementLines(long caseId, String side) {
-		Statement s = statementWithItems(caseId, side);
+		return statementLines(statementWithItems(caseId, side));
+	}
+
+	public List<String> statementLines(Statement s) {
 		List<String> lines = new ArrayList<>();
 		if (s == null) return lines;
 		Map<String, Integer> counters = new LinkedHashMap<>();

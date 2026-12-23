@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
@@ -17,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.court.auth.AuthMember;
 import com.ssafy.court.auth.JwtProvider;
-import com.ssafy.court.auth.PinHasher;
 import com.ssafy.court.common.ApiException;
 import com.ssafy.court.common.TextSafety;
 import com.ssafy.court.dao.BoardDao;
@@ -65,7 +63,6 @@ public class LiveJuryService {
 	private final LiveHub hub;
 	private final LiveJoinLimiter limiter;
 	private final JwtProvider jwt;
-	private final PinHasher hasher;
 	private final Executor executor;
 	private final int maxJurors;
 	private final int voteMinutes;
@@ -73,12 +70,12 @@ public class LiveJuryService {
 	private final Map<String, String> failures = new ConcurrentHashMap<>();
 
 	public LiveJuryService(LiveDao liveDao, CaseDao caseDao, BoardDao boardDao, MemberDao memberDao, VerdictDao verdictDao, VerdictService verdictService,
-			RankingService rankingService, LiveHub hub, LiveJoinLimiter limiter, JwtProvider jwt, PinHasher hasher,
+			RankingService rankingService, LiveHub hub, LiveJoinLimiter limiter, JwtProvider jwt,
 			@Qualifier("taskExecutor") Executor executor, @Value("${court.live.max-jurors:500}") int maxJurors,
 			@Value("${court.live.vote-minutes:30}") int voteMinutes) {
 		this.liveDao = liveDao; this.caseDao = caseDao; this.boardDao = boardDao; this.memberDao = memberDao; this.verdictDao = verdictDao;
 		this.verdictService = verdictService; this.rankingService = rankingService; this.hub = hub; this.limiter = limiter;
-		this.jwt = jwt; this.hasher = hasher; this.executor = executor; this.maxJurors = maxJurors; this.voteMinutes = voteMinutes;
+		this.jwt = jwt; this.executor = executor; this.maxJurors = maxJurors; this.voteMinutes = voteMinutes;
 		hub.source(this::snapshot);
 	}
 
@@ -185,7 +182,7 @@ public class LiveJuryService {
 	@Transactional
 	public Map<String, Object> joinCase(long caseId, AuthMember viewer, String clientKey) {
 		if (viewer != null) throw ApiException.conflict("이미 입장했습니다. 현재 이름으로 참여해 주세요.");
-		TrialCase c = caseDao.findById(caseId);
+		TrialCase c = caseDao.findAccess(caseId);
 		if (c == null || !c.isPublicCase() || c.isBlinded()) throw ApiException.notFound("공개 재판");
 		// 공개 재판 댓글은 투표 전후에도 열려 있습니다. 투표 마감은 VoteService에서 별도로 검증합니다.
 		if (c.isEnded()) throw ApiException.notFound("공개 재판");
@@ -209,7 +206,8 @@ public class LiveJuryService {
 	private Member issueGuest(String clientKey, Map<String, Object> result) {
 		if (!limiter.tryAcquire(clientKey)) throw ApiException.conflict("입장이 너무 많습니다. 잠시 뒤 다시 시도하세요.");
 		Member m = new Member();
-		m.setPassword(hasher.hash("guest", UUID.randomUUID().toString()));
+		// 이메일이 없는 배심원은 토큰만 사용합니다. 비밀번호 로그인에 사용할 수 없는 값입니다.
+		m.setPassword("!");
 		m.setRole("USER");
 		m.setAccountType("GUEST");
 		String base = randomNickname();

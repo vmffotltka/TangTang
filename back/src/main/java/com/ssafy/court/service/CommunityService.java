@@ -113,7 +113,7 @@ public class CommunityService {
 
 	// ------------------------------------------------------------ 댓글 (사건 방청석 / 자유게시판)
 	public List<Comment> comments(String targetType, long targetId, AuthMember viewer) {
-		if ("CASE".equals(targetType)) recordService.requireReadableCase(targetId, viewer);
+		if ("CASE".equals(targetType)) recordService.requireAccess(targetId, viewer);
 		return commentDao.findByTarget(requireTargetType(targetType), targetId);
 	}
 

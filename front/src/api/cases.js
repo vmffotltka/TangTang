@@ -1,75 +1,14 @@
 import http from "./http";
 
 // PUBLIC: 오늘의 사건과, 양쪽이 공개에 동의한 재판. 비공개 재판은 목록에 섞지 않습니다.
-export const ACTIVE_STATUSES = [
-  "FILED",
-  "CONSULTING",
-  "ARGUING",
-  "DELIBERATING",
-  "JUDGING",
-  "RECESS",
-];
 export async function getPublicPreview(limit = 3) {
   const result = await http.get("/cases", {
     params: { type: "PUBLIC", size: limit, page: 1, sort: "latest" },
   });
   return result.items || [];
 }
-export async function getPublicCases(params = {}) {
-  if (!["ACTIVE", "ENDED"].includes(params.status))
-    return http.get("/cases", { params: { ...params, type: "PUBLIC" } });
-  // Merge individually paginated server statuses without treating private cases as public.
-  const page = Math.max(1, Number(params.page) || 1);
-  const size = Math.min(50, Math.max(1, Number(params.size) || 12));
-  const needed = page * size;
-  const batchSize = Math.min(50, needed);
-  const groups = await Promise.all(
-    (params.status === "ENDED" ? ["SENTENCED", "CLOSED"] : ACTIVE_STATUSES).map(
-      async (status) => {
-        const first = await http.get("/cases", {
-          params: {
-            ...params,
-            type: "PUBLIC",
-            status,
-            page: 1,
-            size: batchSize,
-          },
-        });
-        const pages = Math.ceil(Math.min(needed, first.total) / batchSize);
-        const rest = await Promise.all(
-          Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
-            http.get("/cases", {
-              params: {
-                ...params,
-                type: "PUBLIC",
-                status,
-                page: i + 2,
-                size: batchSize,
-              },
-            }),
-          ),
-        );
-        return {
-          total: first.total,
-          items: [first, ...rest].flatMap((r) => r.items),
-        };
-      },
-    ),
-  );
-  const items = groups
-    .flatMap((g) => g.items)
-    .sort(
-      (a, b) =>
-        (params.sort === "popular"
-          ? Number(b.wilsonScore || 0) - Number(a.wilsonScore || 0)
-          : 0) || b.caseId - a.caseId,
-    );
-  return {
-    items: items.slice((page - 1) * size, page * size),
-    total: groups.reduce((n, g) => n + g.total, 0),
-    page,
-    size,
-  };
+export function getPublicCases(params = {}) {
+  return http.get("/cases", { params: { ...params, type: "PUBLIC" } });
 }
 export async function getMyCases() {
   const page = await http.get("/members/me");

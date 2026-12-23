@@ -29,7 +29,11 @@ public interface CaseDao {
 	String FILTER = """
 			<where>
 			  c.blinded = 0 AND c.deleted_at IS NULL
-			  <if test='status != null and status != ""'> AND c.status = #{status}</if>
+			  <choose>
+			    <when test="status == 'ACTIVE'">AND c.status IN ('FILED','CONSULTING','ARGUING','DELIBERATING','JUDGING','RECESS')</when>
+			    <when test="status == 'ENDED'">AND c.status IN ('SENTENCED','CLOSED')</when>
+			    <when test='status != null and status != ""'>AND c.status = #{status}</when>
+			  </choose>
 			  <if test='category != null and category != ""'> AND c.category = #{category}</if>
 			  <if test='type != null and type != ""'> AND c.type = #{type}</if>
 			  <if test='q != null and q != ""'> AND (c.title LIKE CONCAT('%', #{q}, '%') OR c.summary LIKE CONCAT('%', #{q}, '%'))</if>
@@ -50,6 +54,10 @@ public interface CaseDao {
 
 	@Select("SELECT " + COLUMNS + " WHERE c.case_id = #{id} AND c.deleted_at IS NULL")
 	TrialCase findById(long id);
+
+	/** 투표·댓글 조회 권한 확인에는 판결 집계, 회원 조인, 사건 본문이 필요하지 않습니다. */
+	@Select("SELECT case_id, type, status, plaintiff_id, defendant_id, blinded, vote_deadline FROM trial_case WHERE case_id = #{id} AND deleted_at IS NULL")
+	TrialCase findAccess(long id);
 
 	@Select("SELECT * FROM trial_case WHERE case_id = #{id} AND deleted_at IS NULL FOR UPDATE")
 	TrialCase lockById(long id);

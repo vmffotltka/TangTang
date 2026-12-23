@@ -1,5 +1,12 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import http from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
@@ -113,8 +120,24 @@ const partyName = (side) => {
 };
 /** 법정 아래에는 한 번에 하나만 보여줍니다. 배심원을 받는 중이면 배심원석부터 엽니다. */
 const picked = ref("");
+const replay = route.query.stay === "1";
+const juryOpened = ref(!replay);
 const tab = computed(
   () => picked.value || (c.value.status === "DELIBERATING" ? "jury" : "record"),
+);
+watch(
+  () => data.value && tab.value,
+  async (value) => {
+    if (value !== "jury" || juryOpened.value) return;
+    juryOpened.value = true;
+    const current = revision;
+    try {
+      const rows = await http.get(`/cases/${id}/votes`);
+      if (!gone && current === revision) votes.value = rows;
+    } catch (e) {
+      if (!gone && current === revision) error.value = e.message;
+    }
+  },
 );
 async function goJury() {
   picked.value = "jury";
@@ -130,7 +153,7 @@ async function load() {
   try {
     const [detail, opinions] = await Promise.all([
       cases.fetchCase(id),
-      http.get(`/cases/${id}/votes`),
+      juryOpened.value ? http.get(`/cases/${id}/votes`) : [],
     ]);
     if (current !== revision || gone) return;
     if (data.value?.case.status === "DELIBERATING" && !picked.value)
@@ -265,6 +288,7 @@ async function likeVote(v, up) {
 }
 /** 변론이나 판결이 만들어지는 동안은 자주, 그 밖에는 느긋하게 확인합니다. */
 function schedule() {
+  if (["SENTENCED", "CLOSED"].includes(c.value?.status)) return;
   const live =
     c.value?.status === "JUDGING" ||
     (c.value?.status === "ARGUING" && !roundReady.value);
@@ -387,7 +411,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div v-show="tab === 'jury'">
+        <div v-if="juryOpened" v-show="tab === 'jury'">
           <JuryConsent
             v-if="data.jury && c.status !== 'CLOSED'"
             :id="id"

@@ -55,7 +55,7 @@ public class VoteService {
 
 	/** 블라인드: 선고 전에는 다른 배심원의 선택을 가리고 한 줄 의견만 보여 줍니다. */
 	public List<JuryVote> opinions(long caseId, AuthMember viewer) {
-		TrialCase c = recordService.requireReadableCase(caseId, viewer);
+		TrialCase c = recordService.requireAccess(caseId, viewer);
 		boolean reveal = "SENTENCED".equals(c.getStatus());
 		List<JuryVote> votes = voteDao.findByCase(caseId);
 		for (JuryVote v : votes) {

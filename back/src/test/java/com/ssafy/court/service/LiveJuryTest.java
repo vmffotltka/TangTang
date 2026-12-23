@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 
 import com.ssafy.court.auth.AuthMember;
 import com.ssafy.court.auth.JwtProvider;
-import com.ssafy.court.auth.PinHasher;
 import com.ssafy.court.common.ApiException;
 import com.ssafy.court.dao.BoardDao;
 import com.ssafy.court.dao.CaseDao;
@@ -47,7 +46,7 @@ class LiveJuryTest {
 
 	private LiveJuryService service(int maxJurors) {
 		return new LiveJuryService(live, cases, boards, members, mock(VerdictDao.class), verdicts, ranking, hub,
-				new LiveJoinLimiter(120), mock(JwtProvider.class), mock(PinHasher.class), Runnable::run, maxJurors, 30);
+				new LiveJoinLimiter(120), mock(JwtProvider.class), Runnable::run, maxJurors, 30);
 	}
 
 	private LiveSession session(String phase, Long caseId) {
@@ -70,6 +69,7 @@ class LiveJuryTest {
 		c.setVoteDeadline(LocalDateTime.now().plusMinutes(5));
 		when(cases.lockById(9L)).thenReturn(c);
 		when(cases.findById(9L)).thenReturn(c);
+		when(cases.findAccess(9L)).thenReturn(c);
 		return c;
 	}
 
@@ -224,6 +224,8 @@ class LiveJuryTest {
 		c.setVoteDeadline(LocalDateTime.now().minusMinutes(1));
 		when(members.insertGuest(any())).thenAnswer(call -> {
 			Member m = call.getArgument(0);
+			assertThat(m.getEmail()).isNull();
+			assertThat(m.getPassword()).isEqualTo("!");
 			m.setMemberId(42L);
 			return 1;
 		});

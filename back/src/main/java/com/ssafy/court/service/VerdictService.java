@@ -136,8 +136,8 @@ public class VerdictService {
 	}
 
 	/** 선고 화면 (S08) */
-	public Map<String, Object> view(long caseId) {
-		TrialCase c = recordService.requireCase(caseId);
+	public Map<String, Object> view(TrialCase c) {
+		long caseId = c.getCaseId();
 		List<Verdict> verdicts = verdictDao.findByCase(caseId);
 		if (verdicts.isEmpty()) throw ApiException.notFound("판결문");
 		Map<String, Object> m = new LinkedHashMap<>();

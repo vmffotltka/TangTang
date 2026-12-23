@@ -139,9 +139,14 @@ public class CaseService {
 		d.put("case", c);
 		d.put("statusLabel", CaseStatus.valueOf(c.getStatus()).label());
 		d.put("mySide", mySide);
-		List<Map<String, Object>> statements = statementDao.findByCase(caseId).stream()
+		List<Statement> all = statementDao.findByCase(caseId);
+		var items = statementDao.findCaseItems(caseId);
+		List<Map<String, Object>> statements = all.stream()
 				.filter(s -> s.isConfirmed() || s.getSide().equals(mySide))
-				.map(s -> statementView(caseId, s)).toList();
+				.map(s -> {
+					s.setItems(items.stream().filter(i -> s.getStatementId().equals(i.getStatementId())).toList());
+					return statementView(s);
+				}).toList();
 		d.put("statements", statements);
 		d.put("arguments", HuddleService.hideOthersPlans(recordService.arguments(caseId), mySide));
 		d.put("myVote", viewerId == null ? null : voteDao.findMine(caseId, viewerId));
@@ -151,17 +156,17 @@ public class CaseService {
 				"isMatched", v.getIsMatched() == null ? "" : v.getIsMatched())).toList());
 		d.put("myReaction", viewerId == null ? null : voteDao.myReaction("CASE", caseId, viewerId));
 		if (mySide != null) {
-			d.put("jury", JuryConsentService.view(c, mySide, statementDao.findByCase(caseId)));
+			d.put("jury", JuryConsentService.view(c, mySide, all));
 		}
 		return d;
 	}
 
-	private Map<String, Object> statementView(long caseId, Statement s) {
+	private Map<String, Object> statementView(Statement s) {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("side", s.getSide());
 		m.put("confirmed", s.isConfirmed());
 		m.put("publicDefender", s.isPublicDefender());
-		m.put("lines", recordService.statementLines(caseId, s.getSide()));
+		m.put("lines", recordService.statementLines(s));
 		return m;
 	}
 

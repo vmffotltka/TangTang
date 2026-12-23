@@ -29,6 +29,11 @@ public interface StatementDao {
 	@Select("SELECT * FROM statement_item WHERE statement_id = #{statementId} ORDER BY order_no, item_id")
 	List<StatementItem> findItems(long statementId);
 
+	@Select("""
+			SELECT i.* FROM statement_item i JOIN statement s ON s.statement_id = i.statement_id
+			WHERE s.case_id = #{caseId} ORDER BY i.statement_id, i.order_no, i.item_id""")
+	List<StatementItem> findCaseItems(long caseId);
+
 	@Insert("INSERT INTO statement_item (statement_id, item_type, slot, content, order_no) VALUES (#{statementId}, #{itemType}, #{slot}, #{content}, #{orderNo})")
 	@Options(useGeneratedKeys = true, keyProperty = "itemId")
 	int insertItem(StatementItem item);

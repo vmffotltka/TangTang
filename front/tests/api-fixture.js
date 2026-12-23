@@ -247,7 +247,15 @@ export async function installApi(page, overrides = {}) {
               state.privateCase,
               { ...publicCases[0], caseId: 301, status: "SENTENCED" },
             ];
-        for (const key of ["status", "type", "category"])
+        const filter = url.searchParams.get("status");
+        if (filter === "ACTIVE" || filter === "ENDED")
+          items = items.filter(
+            (c) =>
+              ["SENTENCED", "CLOSED"].includes(c.status) ===
+              (filter === "ENDED"),
+          );
+        else if (filter) items = items.filter((c) => c.status === filter);
+        for (const key of ["type", "category"])
           if (url.searchParams.get(key))
             items = items.filter((c) => c[key] === url.searchParams.get(key));
         if (url.searchParams.get("q"))
