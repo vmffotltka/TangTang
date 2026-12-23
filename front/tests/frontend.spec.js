@@ -1099,10 +1099,14 @@ test("a logged-out visitor can watch a public trial while it is still being argu
   await installApi(page);
   await page.goto("/cases/100"); // 공개 · 변론 중 (ARGUING)
   const stage = page.getByRole("region", { name: "법정" });
-  await expect(stage.getByRole("button", { name: "재판 입장하기" })).toBeVisible();
+  await expect(
+    stage.getByRole("button", { name: "재판 입장하기" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "로그인 없이 배심원 참여" }),
   ).toHaveCount(0); // 투표는 변론이 끝난 뒤에 열립니다
   await stage.getByRole("button", { name: "재판 입장하기" }).click();
-  await expect(stage.getByRole("button", { name: "모두진술", exact: true })).toBeVisible();
+  await expect(
+    stage.getByRole("button", { name: "모두진술", exact: true }),
+  ).toBeVisible();
 });
