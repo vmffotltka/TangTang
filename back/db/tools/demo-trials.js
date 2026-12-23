@@ -1,9 +1,10 @@
-// 시연 재판 24건 - 실제 재판 흐름(진술서 → 3라운드 변론 → 배심원 투표 · 토론 → AI 판결)을 그대로 따릅니다.
+// 시연 재판 40건 - 실제 재판 흐름(진술서 → 3라운드 변론 → 배심원 투표 · 토론 → AI 판결)을 그대로 따릅니다.
 // 사건 내용은 demo-cases-*.js, 인용 조문은 demo-laws.json (국가법령정보센터 수집본에서 옮긴 원문) 입니다.
 // 변론 · 판결문에 쓴 조문은 실제 서비스처럼 근거 카드(grounds) · 근거 법령(cited_laws)으로 자동 연결합니다.
 const LAWS = require('./demo-laws.json');
 // 사건 번호가 접수 순서를 따르도록 접수 시각 순으로 정렬합니다 (심리 중 사건이 가장 최근).
-const CASES = [...require('./demo-cases-1'), ...require('./demo-cases-2'), ...require('./demo-cases-3')]
+const CASES = [...require('./demo-cases-1'), ...require('./demo-cases-2'), ...require('./demo-cases-3'),
+  ...require('./demo-cases-4'), ...require('./demo-cases-5')]
   .sort((a, b) => (a.live ? 1e6 - a.live.ago : a.at) - (b.live ? 1e6 - b.live.ago : b.at));
 
 const ROUND = ['', '모두진술', '반박', '최종변론'];
@@ -30,8 +31,8 @@ module.exports = function buildDemo({ q, J, users, start, eloEvents }) {
   // 배심원마다 "감" - 높을수록 다수 의견 쪽에 설 확률이 큽니다 (랭킹이 자연스럽게 벌어지게)
   const skill = {};
   users.forEach((u) => (skill[u] = 0.3 + rnd() * 0.5));
-  // 시연 계정은 2위권, 가장 최근 선고에서 배심원장으로 승급하도록 맞춘 값입니다.
-  skill[DEMO_USER] = Number(process.env.DEMO_SKILL || 0.75);
+  // 시연 계정이 배심원장 등급 · 랭킹 2위권에 오도록 맞춘 값입니다 (사건을 더하면 다시 맞춥니다).
+  skill[DEMO_USER] = Number(process.env.DEMO_SKILL || 0.55);
   [users[5], users[17], users[29]].forEach((u) => (skill[u] = 0.12)); // 소신파
 
   const wilson = (up, n) => {

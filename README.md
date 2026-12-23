@@ -218,8 +218,8 @@
 | 오늘의 사건 | 언론사 6곳의 RSS · [2026-12-11 기사 367건](docs/batch/news-dataset-20261211.csv) | 중복과 부적합 기사를 걸러낸 뒤 AI가 후보 4건을 논쟁으로 바꾸고 1건을 공개 재판으로 등록했습니다. [AI를 끈 실행 369건](docs/batch/news-dataset-20261209.csv)과 [처리 결과](docs/batch/RUN_LOG.md)를 비교할 수 있습니다. |
 | 법령 검색 자료 | 법제처 국가법령정보 Open API · [현재 수집 대상](back/src/main/resources/legal/corpus.json)은 법령 9종의 조문 59개 | 상담 · 변론 · 판결에서 관련 조문을 찾아 원문 링크를 표시합니다. [2026-12-11 평가용 CSV](docs/rag/legal-corpus-20261211.csv)는 당시 조문 56개를 127개 검색 단위로 나누고 AI 상황 설명을 붙인 자료입니다. |
 | 실제 판례와 조문 요지 | 국가법령정보센터 · [대법원 2010다5878 판결](https://law.go.kr/LSW/precInfoP.do?precSeq=144219) 1건과 [민법 조문 5개](back/src/main/java/com/ssafy/court/legal/GiftEvidence.java) | 선물 재판매 사건에서 양측 변호사와 판사가 증여에 별도 의무가 있었는지 검토합니다. 원래 사건은 증여 부동산의 상속세 부담을 다뤘으므로 유사 판례로 표시합니다. |
-| 시연용 가상 재판 | [생성기](back/db/tools/generate-data.js)로 만든 [초기 데이터](back/db/data.sql) · 회원 41명, 재판 46건, 진술서 89건, 변론 260건, 판결문 37건 | 재판 진행 과정을 재생하고 서비스 안에서 선고된 유사 사건을 검색합니다. 판결문 수에는 항소심도 포함됩니다. |
-| 시연용 배심원 활동 | 같은 초기 데이터에 포함된 투표 895표, 재판 댓글 201건, Elo 변동 이력 770건 | 배심원 토론, AI 판결과 배심원 다수 의견 비교, 개인별 논리력 점수와 순위 변화를 시연합니다. |
+| 시연용 가상 재판 | [생성기](back/db/tools/generate-data.js)로 만든 [초기 데이터](back/db/data.sql) · 회원 41명, 재판 62건, 진술서 121건, 변론 356건, 판결문 53건 | 재판 진행 과정을 재생하고 서비스 안에서 선고된 유사 사건을 검색합니다. 판결문 수에는 항소심도 포함됩니다. |
+| 시연용 배심원 활동 | 같은 초기 데이터에 포함된 투표 1,283표, 재판 댓글 299건, Elo 변동 이력 1,158건 | 배심원 토론, AI 판결과 배심원 다수 의견 비교, 개인별 논리력 점수와 순위 변화를 시연합니다. |
 
 **검색 평가와 확장 실험**
 
@@ -305,7 +305,7 @@ DB 127개 청크와 보관 조문 14,163개를 같은 조건에 넣고 질문 48
 .
 ├─ back/                         Spring Boot (포트 8080)
 │  ├─ db/schema.sql              DDL - 28개 테이블 (Spring Batch 메타 테이블은 서버 시작 때 자동 생성)
-│  ├─ db/data.sql                시연 데이터 (회원 41, 사건 46, 투표 895) - db/tools/generate-data.js 로 생성
+│  ├─ db/data.sql                시연 데이터 (회원 41, 사건 62, 투표 1,283) - db/tools/generate-data.js 로 생성
 │  └─ src/main/java/com/ssafy/court
 │     ├─ batch/                  ★ Spring Batch
 │     │  ├─ config/              Job 6종 정의 (BatchJobsConfig), Job 실행 기록 리스너 (BatchLogListener)
