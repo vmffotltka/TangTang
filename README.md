@@ -11,7 +11,7 @@
 
 ![탕탕 메인 화면](docs/presentation/shots/00-home.png)
 
-> **평가 항목 바로 보기** → [평가 항목 대응표](#평가-항목-대응표) · 필수 F1301 ~ F1310 모두 구현 · 산출물 14종 제출 · [최종 보고서](docs/FINAL_REPORT.md) · [발표 자료](docs/presentation/탕탕_발표자료.pdf)
+> **평가 항목 바로 보기** → [평가 항목 대응표](#평가-항목-대응표) · 필수 F1301 ~ F1310 모두 구현 · 산출물 14종 제출 · [최종 보고서](docs/FINAL_REPORT.md) · [PPTX (GIF 포함)](docs/presentation/탕탕_발표자료_GIF.pptx) · [PDF (정지 이미지)](docs/presentation/탕탕_발표자료_이미지.pdf)
 
 ## 목차
 
@@ -55,8 +55,31 @@
 | 〃 | DB Schema.sql | [back/db/schema.sql](back/db/schema.sql) (시연 데이터 [data.sql](back/db/data.sql)) | ✅ |
 | 〃 | 활용 데이터 셋 | [전체 데이터와 사용처](#활용-데이터셋) · [news-dataset-20261211.csv](docs/batch/news-dataset-20261211.csv) (언론사 RSS 367건 + AI 가공), 합성 데이터 [data.sql](back/db/data.sql) · [생성기](back/db/tools/generate-data.js) | ✅ |
 | 결과 정리 | 최종 보고서 | [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) | ✅ |
-| 〃 | 발표 자료 (PDF) | [PDF](docs/presentation/탕탕_발표자료.pdf) · [슬라이드](docs/presentation/slides.html) · [5분 발표 대본](docs/presentation/SCRIPT.md) | ✅ |
+| 〃 | 발표 자료 (PPTX · PDF) | [PPTX (GIF 포함)](docs/presentation/탕탕_발표자료_GIF.pptx) · [PDF (정지 이미지)](docs/presentation/탕탕_발표자료_이미지.pdf) · [5분 발표 대본](docs/presentation/SCRIPT.md) | ✅ |
 | 〃 | 외부 API 및 생성형 AI 활용 정리 | [docs/AI_USAGE.md](docs/AI_USAGE.md) | ✅ |
+
+PPTX와 PDF는 슬라이드 수·순서·본문·배치가 같은 **18장 구성**입니다. PPTX의 시연 GIF 5종은 PDF에서 각 GIF의 대표 장면을 뽑은 정지 이미지로 대체했습니다. 서비스 배경은 우산 · 보증금 · 빌려준 돈 · 중고 거래의 네 가지 생활 분쟁으로 소개합니다. 시연 직전 15~16번 슬라이드에서는 **축의금 ‘0 하나 더’ 사건**을 원고와 피고의 입장으로 나누어 설명합니다.
+
+[시연 사연 · 쟁점 · 발표 안내](docs/presentation/DEMO_CASE.md) · 인물 SVG: [원고](docs/presentation/assets/plaintiff.svg) / [피고](docs/presentation/assets/defendant.svg)
+
+<details>
+<summary>서비스 배경과 시연 사건 미리보기</summary>
+
+**서비스 배경 — 네 가지 생활 분쟁**
+
+![우산·보증금·빌려준 돈·중고 거래의 네 가지 생활 분쟁](docs/presentation/previews/02-background.png)
+
+**시연 사건 — 원고의 입장**
+
+![축의금 0 하나 더 사건: 원고의 입장](docs/presentation/previews/15-plaintiff.png)
+
+**시연 사건 — 피고의 입장**
+
+![축의금 0 하나 더 사건: 피고의 입장](docs/presentation/previews/16-defendant.png)
+
+</details>
+
+이전 [HTML 슬라이드](docs/presentation/slides.html)는 참고용으로 보존합니다.
 
 제출 파일 이름: `Final_[주제명]_지역_반_성명1_성명2.zip` 형식으로 압축해 제출합니다.
 
@@ -329,7 +352,7 @@ DB 127개 청크와 보관 조문 14,163개를 같은 조건에 넣고 질문 48
    ├─ AI_USAGE.md                외부 API 및 생성형 AI 활용 정리
    ├─ RAG.md                     법령 근거 검색 (RAG) - 수집 · 검색 · 평가 · 인용 검증
    ├─ rag/                       법령 데이터셋 CSV, 평가 질의 · 스크립트 · 결과
-   ├─ presentation/              발표 자료 (PDF · HTML 원본)
+   ├─ presentation/              발표 자료 (GIF PPTX · 이미지 PDF · 기존 HTML)
    ├─ BATCH_REPORT.md            Spring Batch 고찰 보고서
    ├─ ALGORITHM_REPORT.md        알고리즘 성능 테스트 결과 보고서
    ├─ SCENARIOS.md               시나리오별 화면 (원고 · 피고 · 배심원 · 관리자 · 커뮤니티)
