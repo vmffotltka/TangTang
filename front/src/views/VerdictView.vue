@@ -11,7 +11,7 @@ import { useRoute } from "vue-router";
 import http from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
 import JuryConsent from "@/components/court/JuryConsent.vue";
-import LawList from "@/components/LawList.vue";
+import VerdictLaws from "@/components/VerdictLaws.vue";
 import { useCasesStore } from "@/stores/cases";
 import { downloadVerdictCard, shareVerdictLink } from "@/utils/shareCard";
 const cases = useCasesStore();
@@ -238,6 +238,7 @@ onMounted(load);
                 </li>
               </ol>
             </section>
+            <VerdictLaws :key="v.instance" :trial="c" :verdict="v" />
             <section v-if="v.penalty" class="mission">
               <h3>탕탕 미션 🎯</h3>
               <p class="pre">{{ md(v.penalty) }}</p>
@@ -263,25 +264,11 @@ onMounted(load);
           <p v-if="shareMsg" class="info-box" role="status">{{ shareMsg }}</p>
 
           <details
-            v-if="
-              v.citedLaws?.length ||
-              v.citedPrecedents?.length ||
-              v.publicStats?.length
-            "
+            v-if="v.citedPrecedents?.length || v.publicStats?.length"
             class="fold"
           >
             <summary>판단에 참고한 자료</summary>
             <div class="sources">
-              <section v-if="v.citedLaws?.length" class="judgment-section">
-                <h3>근거 법령</h3>
-                <p class="small muted">
-                  판결 이유에 인용하고 검색 결과로 확인한 국가법령정보센터
-                  조문입니다.
-                </p>
-                <LawList
-                  :laws="v.citedLaws.map((l) => ({ ...l, content: l.excerpt }))"
-                />
-              </section>
               <section
                 v-if="v.citedPrecedents?.length"
                 class="judgment-section"

@@ -722,6 +722,58 @@ test("gift resale shows the Supreme Court source in the courtroom and record", a
   ).toHaveAttribute("href", url);
 });
 
+test("records load cited laws only when expanded and link to the original", async ({
+  page,
+}) => {
+  const law = {
+    ref: "민법 제613조",
+    excerpt: "조문 발췌",
+    url: "https://www.law.go.kr/법령/민법/제613조",
+  };
+  const state = await installApi(page, { citedLaws: [law] });
+  await page.goto("/precedents?q=공동");
+  const panel = page.locator(".verdict-laws");
+  await expect(panel).toBeVisible();
+  const loads = () => state.requests.filter((r) => r.path.endsWith("/verdict"));
+  expect(loads()).toHaveLength(0);
+  await panel.locator("summary").click();
+  await expect(panel.getByText("조문 발췌")).toBeVisible();
+  await expect(panel.locator(".law-source")).toHaveAttribute(
+    "href",
+    new URL(law.url).href,
+  );
+  await panel.locator("summary").click();
+  await panel.locator("summary").click();
+  expect(loads()).toHaveLength(1);
+  expect(state.requests.some((r) => r.path === "/legal/search")).toBe(false);
+});
+test("verdict separates search matches from actual citations", async ({
+  page,
+}) => {
+  const state = await installApi(page, {
+    lawMatches: [{ ref: "민법 제613조", content: "참고용 조문" }],
+  });
+  await page.goto("/cases/301/verdict");
+  await page.getByRole("button", { name: "바로 결과 보기" }).click();
+  const panel = page.locator(".verdict-laws");
+  await panel.locator("summary").click();
+  await expect(panel.getByText("참고용 조문")).toBeVisible();
+  await expect(panel).toContainText("참고 자료입니다");
+  expect(
+    state.requests.find((r) => r.path === "/legal/search").query.strict,
+  ).toBe("true");
+});
+test("private verdict never sends case details to law search", async ({
+  page,
+}) => {
+  const state = await installApi(page, { verdictType: "PRIVATE" });
+  await page.goto("/cases/301/verdict");
+  await page.getByRole("button", { name: "바로 결과 보기" }).click();
+  const panel = page.locator(".verdict-laws");
+  await panel.locator("summary").click();
+  await expect(panel.getByText(/비공개 사건은/)).toBeVisible();
+  expect(state.requests.some((r) => r.path === "/legal/search")).toBe(false);
+});
 test("verdict is announced before the document opens, and can be skipped", async ({
   page,
 }) => {

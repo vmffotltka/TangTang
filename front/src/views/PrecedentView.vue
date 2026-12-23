@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import http from "@/api/http";
 import { CATEGORIES, formatDate, rulingLabel } from "@/utils/format";
 import LawList from "@/components/LawList.vue";
+import VerdictLaws from "@/components/VerdictLaws.vue";
 import CategoryMark from "@/components/CategoryMark.vue";
 import PageLayout from "@/layouts/PageLayout.vue";
 import PageHeading from "@/components/ui/PageHeading.vue";
@@ -135,21 +136,30 @@ onMounted(() => {
         description="다른 표현이나 분야로 다시 검색해보세요."
         retry
         @retry="search"
-        ><div v-if="results" class="records">
-          <RouterLink
-            v-for="p in results"
-            :key="p.caseId"
-            :to="`/cases/${p.caseId}/verdict`"
-            class="record"
-            ><CategoryMark :name="p.category" />
-            <div>
-              <h2>{{ p.title }}</h2>
-              <p>{{ md(p.orderText) }}</p>
-            </div>
-            <span class="badge">{{ rulingLabel(p.ruling) }}</span></RouterLink
-          >
-        </div></AsyncState
       >
+        <template #action>
+          <RouterLink
+            class="chip"
+            :to="{
+              path: '/precedents',
+              query: { tab: 'laws', lq: route.query.q },
+            }"
+            >같은 검색어로 법령 찾기</RouterLink
+          >
+        </template>
+        <div v-if="results" class="records">
+          <article v-for="p in results" :key="p.caseId" class="record-card">
+            <RouterLink :to="`/cases/${p.caseId}/verdict`" class="record"
+              ><CategoryMark :name="p.category" />
+              <div>
+                <h2>{{ p.title }}</h2>
+                <p>{{ md(p.orderText) }}</p>
+              </div>
+              <span class="badge">{{ rulingLabel(p.ruling) }}</span></RouterLink
+            >
+            <VerdictLaws :trial="p" />
+          </article></div
+      ></AsyncState>
     </section>
     <section v-else-if="tab === 'laws'">
       <form class="search wide" role="search" @submit.prevent="searchLaws">
@@ -220,14 +230,16 @@ onMounted(() => {
   display: grid;
   gap: 12px;
 }
-.record {
-  display: flex;
-  align-items: center;
-  gap: 20px;
+.record-card {
   padding: 22px 26px;
   border-radius: var(--radius);
   background: #fff;
   box-shadow: 0 0 0 1px var(--line);
+}
+.record {
+  display: flex;
+  align-items: center;
+  gap: 20px;
   transition: translate 0.2s var(--ease);
 }
 .record:hover {
@@ -270,10 +282,12 @@ onMounted(() => {
   overflow: hidden;
 }
 @media (max-width: 640px) {
+  .record-card {
+    padding: 18px;
+  }
   .record {
     flex-wrap: wrap;
     gap: 12px 14px;
-    padding: 18px;
   }
   .record > div {
     flex-basis: calc(100% - 70px);

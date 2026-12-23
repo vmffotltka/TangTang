@@ -132,6 +132,7 @@ export async function installApi(page, overrides = {}) {
     penalty: "구매 내역을 함께 확인하고 합의한 내용을 기록하세요.",
     jury: { P: 3, D: 2, SETTLE: 8, result: "SETTLE" },
     isMatched: true,
+    citedLaws: state.citedLaws || [],
     citedPrecedents: ["모의2026-90"],
     publicStats: [],
     createdAt: "2026-12-11T11:00:00",
@@ -171,7 +172,10 @@ export async function installApi(page, overrides = {}) {
       if (path === "/legal/status")
         return json({ documents: 0, laws: [], embeddingAvailable: false });
       if (path === "/legal/search")
-        return json({ items: [], source: "국가법령정보센터" });
+        return json({
+          items: state.lawMatches || [],
+          source: "국가법령정보센터",
+        });
       if (path === "/access/login") return json(accessResult());
       if (path === "/access/cases") {
         Object.assign(state.privateCase, {
@@ -498,7 +502,11 @@ export async function installApi(page, overrides = {}) {
         }
         if (action === "/verdict")
           return json({
-            case: { ...c, status: "SENTENCED" },
+            case: {
+              ...c,
+              status: "SENTENCED",
+              type: state.verdictType || c.type,
+            },
             verdicts: [verdict],
             appeal: null,
           });
