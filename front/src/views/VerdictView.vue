@@ -6,7 +6,7 @@ import VerdictReveal from "@/components/court/VerdictReveal.vue";
 import JuryEloResult from "@/components/court/JuryEloResult.vue";
 import AppDialog from "@/components/ui/AppDialog.vue";
 import AsyncState from "@/components/ui/AsyncState.vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import http from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
@@ -78,8 +78,17 @@ async function load() {
     loading.value = false;
   }
 }
-const readJudgment = () =>
-  document.getElementById("judgment")?.scrollIntoView({ block: "start" });
+/** 판결 이유는 접어 두었다가 - 선고 장면의 버튼으로 열고 닫습니다 */
+const reasonsOpen = ref(false);
+const replayTo = computed(() => ({ path: `/cases/${id}`, query: { stay: "1" } }));
+async function toggleReasons() {
+  reasonsOpen.value = !reasonsOpen.value;
+  if (!reasonsOpen.value) return;
+  await nextTick();
+  document
+    .getElementById("judgment-reasons")
+    ?.scrollIntoView({ block: "start", behavior: "smooth" });
+}
 async function appeal() {
   if (busy.value || !appealReason.value.trim()) return;
   busy.value = true;
@@ -172,7 +181,10 @@ onMounted(load);
         </div>
         <VerdictReveal
           :verdict="v"
-          @read="readJudgment"
+          :title="c.title"
+          :replay-to="replayTo"
+          :reasons-open="reasonsOpen"
+          @read="toggleReasons"
           @revealed="revealed = true"
         />
         <div v-show="revealed" class="after">
@@ -183,9 +195,23 @@ onMounted(load);
               <span>{{ formatDate(v.createdAt) }} · {{ v.instance }}심</span>
             </header>
             <p class="judgment-order pre">{{ md(v.orderText) }}</p>
-            <section>
-              <h3>왜 이렇게 판단했나요?</h3>
-              <ol class="judgment-reasons">
+            <section id="judgment-reasons" class="reasons-fold">
+              <button
+                type="button"
+                class="reasons-toggle"
+                :aria-expanded="reasonsOpen"
+                @click="toggleReasons"
+              >
+                <h3>왜 이렇게 판단했나요?</h3>
+                <span
+                  >{{ reasonsOpen ? "접기" : `이유 ${v.reasons?.length || 0}가지 펼치기`
+                  }}<AppIcon
+                    name="down"
+                    :size="16"
+                    :class="{ flip: reasonsOpen }"
+                /></span>
+              </button>
+              <ol v-show="reasonsOpen" class="judgment-reasons">
                 <li v-for="(reason, i) in v.reasons" :key="i">
                   <h4>{{ md(reason.issue) }}</h4>
                   <p class="pre">{{ md(reason.judgment) }}</p>
@@ -208,10 +234,6 @@ onMounted(load);
               variant="secondary"
               @click="shareLink"
               >링크 공유</AppButton
-            ><AppButton
-              :to="{ path: `/cases/${id}`, query: { stay: '1' } }"
-              variant="secondary"
-              >재판 다시 보기</AppButton
             >
           </div>
           <p v-if="shareMsg" class="info-box" role="status">{{ shareMsg }}</p>
@@ -397,6 +419,39 @@ onMounted(load);
 .judgment-document section p {
   color: var(--ink-2);
   font-size: 1.05rem;
+}
+.reasons-fold {
+  scroll-margin-top: 92px;
+}
+.reasons-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.judgment-document .reasons-toggle h3 {
+  margin: 0;
+}
+.reasons-toggle span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--green);
+  font-size: 0.92rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.reasons-toggle .flip {
+  rotate: 180deg;
 }
 .judgment-reasons {
   display: grid;
