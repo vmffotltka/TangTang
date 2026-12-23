@@ -55,9 +55,19 @@ public class VoteService {
 
 	/** 블라인드: 선고 전에는 다른 배심원의 선택을 가리고 한 줄 의견만 보여 줍니다. */
 	public List<JuryVote> opinions(long caseId, AuthMember viewer) {
+		return opinions(recordService.requireAccess(caseId, viewer), viewer);
+	}
+
+	public record JuryState(String status, LocalDateTime voteDeadline, int upCount, int downCount, List<JuryVote> opinions) {}
+
+	public JuryState juryState(long caseId, AuthMember viewer) {
 		TrialCase c = recordService.requireAccess(caseId, viewer);
+		return new JuryState(c.getStatus(), c.getVoteDeadline(), c.getUpCount(), c.getDownCount(), opinions(c, viewer));
+	}
+
+	private List<JuryVote> opinions(TrialCase c, AuthMember viewer) {
 		boolean reveal = "SENTENCED".equals(c.getStatus());
-		List<JuryVote> votes = voteDao.findByCase(caseId);
+		List<JuryVote> votes = voteDao.findByCase(c.getCaseId());
 		for (JuryVote v : votes) {
 			boolean mine = viewer != null && Objects.equals(v.getMemberId(), viewer.memberId());
 			if (!reveal && !mine) v.setChoice(null);

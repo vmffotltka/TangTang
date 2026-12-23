@@ -56,7 +56,7 @@ public interface CaseDao {
 	TrialCase findById(long id);
 
 	/** 투표·댓글 조회 권한 확인에는 판결 집계, 회원 조인, 사건 본문이 필요하지 않습니다. */
-	@Select("SELECT case_id, type, status, plaintiff_id, defendant_id, blinded, vote_deadline FROM trial_case WHERE case_id = #{id} AND deleted_at IS NULL")
+	@Select("SELECT case_id, type, status, plaintiff_id, defendant_id, blinded, vote_deadline, up_count, down_count FROM trial_case WHERE case_id = #{id} AND deleted_at IS NULL")
 	TrialCase findAccess(long id);
 
 	@Select("SELECT * FROM trial_case WHERE case_id = #{id} AND deleted_at IS NULL FOR UPDATE")

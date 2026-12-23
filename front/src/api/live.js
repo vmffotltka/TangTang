@@ -18,7 +18,15 @@ export const deliberatingCases = () =>
 
 /** 실시간 상태 (SSE) - 끊기면 브라우저가 알아서 다시 붙습니다. 반환: 닫기 */
 export function watchLive(code, onState, onError) {
-  const es = new EventSource(`${API_BASE_URL}/live/${code}/stream`);
+  return watchState(`/live/${code}/stream`, onState, onError);
+}
+
+export function watchComments(id, onState, onError) {
+  return watchState(`/cases/${id}/comments/stream`, onState, onError);
+}
+
+function watchState(path, onState, onError) {
+  const es = new EventSource(`${API_BASE_URL}${path}`);
   es.addEventListener("state", (e) => onState(JSON.parse(e.data)));
   es.onerror = () => onError?.(es.readyState);
   return () => es.close();

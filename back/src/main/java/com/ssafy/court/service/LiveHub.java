@@ -55,18 +55,46 @@ public class LiveHub {
 	}
 
 	public SseEmitter subscribe(String code, Long caseId) {
-		Set<SseEmitter> set = listeners.computeIfAbsent(code, k -> ConcurrentHashMap.newKeySet());
-		if (set.size() >= maxListeners) throw ApiException.conflict("접속자가 너무 많습니다. 잠시 뒤 다시 시도하세요.");
 		watch(code, caseId);
+		return register(code, JsonUtil.write(source.apply(code)));
+	}
+
+	/** 같은 시각에 들어온 방청객은 다음 tick에서 한 번에 첫 목록을 받습니다. */
+	SseEmitter subscribeShared(String code) {
+		return register(code, null);
+	}
+
+	private SseEmitter register(String code, String initial) {
 		SseEmitter emitter = new SseEmitter(TimeUnit.HOURS.toMillis(2));
-		Runnable remove = () -> set.remove(emitter);
+		Runnable remove = () -> listeners.computeIfPresent(code, (k, set) -> {
+			set.remove(emitter);
+			return set.isEmpty() ? null : set;
+		});
 		emitter.onCompletion(remove);
 		emitter.onTimeout(remove);
 		emitter.onError(e -> remove.run());
-		set.add(emitter);
-		send(emitter, set, JsonUtil.write(source.apply(code)));
-		touch(code); // 접속자 수가 바뀌었으니 다른 화면에도
+		Set<SseEmitter> set = listeners.compute(code, (k, current) -> {
+			if (current == null) current = ConcurrentHashMap.newKeySet();
+			if (current.size() >= maxListeners) throw ApiException.conflict("접속자가 너무 많습니다. 잠시 뒤 다시 시도하세요.");
+			current.add(emitter);
+			return current;
+		});
+		if (initial != null) send(emitter, set, initial);
+		touch(code);
 		return emitter;
+	}
+
+	void keepAlive() {
+		ticker.scheduleWithFixedDelay(() -> listeners.forEach((code, set) -> {
+			for (SseEmitter emitter : set) {
+				try {
+					emitter.send(SseEmitter.event().comment("keep-alive"));
+				} catch (IOException | IllegalStateException e) {
+					set.remove(emitter);
+				}
+			}
+			listeners.computeIfPresent(code, (key, current) -> current.isEmpty() ? null : current);
+		}), 15, 15, TimeUnit.SECONDS);
 	}
 
 	public void watch(String code, Long caseId) {
@@ -114,6 +142,7 @@ public class LiveHub {
 				for (SseEmitter emitter : set.toArray(SseEmitter[]::new)) send(emitter, set, json);
 				broadcasts.incrementAndGet();
 			} catch (RuntimeException e) {
+				if (listeners.remove(code, set)) set.forEach(SseEmitter::complete);
 				log.warn("[라이브] {} 상태 전송 실패: {}", code, e.getMessage());
 			}
 		}

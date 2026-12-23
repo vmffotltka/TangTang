@@ -294,6 +294,16 @@ export async function installApi(page, overrides = {}) {
                 ? { ...publicCases[0], caseId: 301, status: "SENTENCED" }
                 : publicCases.find((x) => x.caseId === id);
         if (!c) return json({ message: "사건을 찾을 수 없습니다." }, 404);
+        if (action === "/jury-state")
+          return json({
+            ...c,
+            voteDeadline: state.voteDeadline || c.voteDeadline,
+            opinions: state.myVote
+              ? [{ ...state.myVote, memberId: member.memberId }]
+              : [],
+          });
+        if (action === "/comments/stream")
+          return route.fulfill({ status: 204 });
         if (action === "/my-jury")
           return json({
             voted: true,

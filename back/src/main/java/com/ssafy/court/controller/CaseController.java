@@ -226,6 +226,11 @@ public class CaseController {
 		return voteService.vote(id, me, req.choice(), req.opinion());
 	}
 
+	@GetMapping("/api/cases/{id}/jury-state")
+	public VoteService.JuryState juryState(@PathVariable long id, @Login(required = false) AuthMember viewer) {
+		return voteService.juryState(id, viewer);
+	}
+
 	@GetMapping("/api/cases/{id}/votes")
 	public List<JuryVote> votes(@PathVariable long id, @Login(required = false) AuthMember viewer) {
 		return voteService.opinions(id, viewer);

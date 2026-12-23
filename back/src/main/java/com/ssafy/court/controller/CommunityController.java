@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +24,7 @@ import com.ssafy.court.domain.Post;
 import com.ssafy.court.domain.Qna;
 import com.ssafy.court.domain.Report;
 import com.ssafy.court.domain.TrialCase;
+import com.ssafy.court.service.CommentStream;
 import com.ssafy.court.service.CommunityService;
 import com.ssafy.court.service.PrecedentService;
 import com.ssafy.court.service.RankingService;
@@ -53,6 +56,7 @@ public class CommunityController {
 	}
 
 	private final CommunityService community;
+	private final CommentStream commentStream;
 	private final PrecedentService precedentService;
 	private final RankingService rankingService;
 
@@ -114,6 +118,11 @@ public class CommunityController {
 	}
 
 	// ------------------------------------------------------------ 댓글
+	@GetMapping(value = "/api/cases/{id}/comments/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+	public SseEmitter commentStream(@PathVariable long id) {
+		return commentStream.subscribe(id);
+	}
+
 	@GetMapping("/api/comments")
 	public List<Comment> comments(@RequestParam String targetType, @RequestParam long targetId, @Login(required = false) AuthMember viewer) {
 		return community.comments(targetType, targetId, viewer);

@@ -8,6 +8,7 @@ import {
   watch,
 } from "vue";
 import http from "@/api/http";
+import { watchComments } from "@/api/live";
 import { useAuthStore } from "@/stores/auth";
 import { timeAgo } from "@/utils/format";
 import AppButton from "./ui/AppButton.vue";
@@ -22,6 +23,7 @@ const props = defineProps({
   opinions: { type: Array, default: () => [] },
   joining: Boolean,
   live: Boolean,
+  publicStream: Boolean,
   targetType: String,
   targetId: [Number, String],
   title: { type: String, default: "댓글" },
@@ -83,6 +85,8 @@ let timer,
   fetching = false,
   request = 0,
   delay = POLL_INTERVAL;
+let disconnect, initialTimer;
+let streaming = false;
 function atTop() {
   return !list.value || list.value.scrollTop <= 1;
 }
@@ -144,7 +148,7 @@ async function write() {
       content: draft.trim(),
     });
     if (content.value === draft) content.value = "";
-    await load();
+    if (!streaming) await load();
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -164,7 +168,7 @@ async function saveEdit(id) {
   try {
     await http.put(`/comments/${id}`, { content: editText.value.trim() });
     editing.value = null;
-    await load();
+    if (!streaming) await load();
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -178,7 +182,7 @@ async function remove() {
   try {
     await http.delete(`/comments/${removeId.value}`);
     removeOpen.value = false;
-    await load();
+    if (!streaming) await load();
   } catch (e) {
     error.value = e.message;
     removeOpen.value = false;
@@ -188,18 +192,59 @@ async function remove() {
 }
 function schedule() {
   clearTimeout(timer);
-  if (props.live && !document.hidden && !fetching)
+  if (props.live && !document.hidden && !fetching && !streaming)
     timer = setTimeout(() => (busy.value ? schedule() : load(true)), delay);
 }
-watch(() => props.live, schedule);
+function stopStream() {
+  clearTimeout(initialTimer);
+  disconnect?.();
+  disconnect = undefined;
+  streaming = false;
+}
+function connect() {
+  stopStream();
+  clearTimeout(timer);
+  timer = undefined;
+  if (document.hidden) return;
+  if (!props.live || !props.publicStream || !window.EventSource) {
+    if (!fetching && (loading.value || props.live)) load();
+    return;
+  }
+  // 연결이 느리거나 끊긴 경우에만 기존 조회 방식으로 복구합니다.
+  function fallback() {
+    clearTimeout(initialTimer);
+    if (!streaming && timer != null) return;
+    streaming = false;
+    if (loading.value && !fetching) load();
+    else schedule();
+  }
+  initialTimer = setTimeout(fallback, POLL_INTERVAL);
+  disconnect = watchComments(
+    props.targetId,
+    (state) => {
+      clearTimeout(initialTimer);
+      clearTimeout(timer);
+      timer = undefined;
+      streaming = true;
+      request++;
+      fetching = false;
+      loading.value = false;
+      delay = POLL_INTERVAL;
+      comments.value = state.comments;
+    },
+    fallback,
+  );
+}
+watch(() => [props.live, props.publicStream], connect);
 onMounted(() => {
-  document.addEventListener("visibilitychange", schedule);
-  load();
+  document.addEventListener("visibilitychange", connect);
+  connect();
 });
 onBeforeUnmount(() => {
   request++;
   clearTimeout(timer);
-  document.removeEventListener("visibilitychange", schedule);
+  stopStream();
+  document.removeEventListener("visibilitychange", connect);
 });
 </script>
 <template>

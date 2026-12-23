@@ -105,6 +105,25 @@ class LiveJuryTest {
 	}
 
 	@Test
+	void thirtyViewersShareOneCommentReadPerChange() {
+		LiveHub comments = new LiveHub(60_000, 30);
+		AtomicInteger reads = new AtomicInteger();
+		comments.source(code -> Map.of("revision", reads.incrementAndGet()));
+		try {
+			for (int i = 0; i < 30; i++) comments.subscribeShared("1");
+			comments.flush();
+			comments.flush();
+			assertThat(reads.get()).isEqualTo(1);
+			for (int i = 0; i < 30; i++) comments.touch("1");
+			comments.touch("2");
+			comments.flush();
+			assertThat(reads.get()).isEqualTo(2);
+		} finally {
+			comments.stop();
+		}
+	}
+
+	@Test
 	void onlyAdminsHost() {
 		assertThatThrownBy(() -> service(500).create(USER)).isInstanceOf(ApiException.class);
 		session("LOBBY", null);

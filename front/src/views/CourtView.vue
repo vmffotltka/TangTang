@@ -286,6 +286,26 @@ async function likeVote(v, up) {
     "배심원 의견에 반응을 남겼습니다.",
   );
 }
+// 투표 중에는 진술서와 변론을 다시 가져오거나 조회 수를 올리지 않습니다.
+async function refresh() {
+  if (c.value?.status !== "DELIBERATING" || isParty.value) return load();
+  const current = revision;
+  try {
+    const state = await http.get(`/cases/${id}/jury-state`);
+    if (current !== revision || gone || busy.value) return;
+    if (state.status !== c.value.status) return load();
+    const mine = state.opinions.find(
+      (v) => v.memberId === auth.member?.memberId && v.choice,
+    );
+    if (!!mine !== !!data.value.myVote) return load();
+    c.value.voteDeadline = state.voteDeadline;
+    c.value.upCount = state.upCount;
+    c.value.downCount = state.downCount;
+    votes.value = state.opinions;
+  } catch {
+    if (current === revision && !gone && !busy.value) await load();
+  }
+}
 /** 변론이나 판결이 만들어지는 동안은 자주, 그 밖에는 느긋하게 확인합니다. */
 function schedule() {
   if (["SENTENCED", "CLOSED"].includes(c.value?.status)) return;
@@ -300,7 +320,7 @@ function schedule() {
         !busy.value &&
         !["SENTENCED", "CLOSED"].includes(c.value?.status)
       )
-        await load();
+        await refresh();
       if (!gone) schedule();
     },
     live ? 3000 : 10000,
@@ -447,6 +467,7 @@ onBeforeUnmount(() => {
                 :joining="busy"
                 :join-guest="enterAsGuest"
                 :opinions="votes"
+                :public-stream="c.type === 'PUBLIC' && !c.blinded"
                 :live="
                   tab === 'jury' && !['CLOSED', 'SENTENCED'].includes(c.status)
                 "

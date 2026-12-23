@@ -3,6 +3,7 @@ package com.ssafy.court.service;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +36,7 @@ public class CommunityService {
 	private final ReportDao reportDao;
 	private final CaseDao caseDao;
 	private final TrialRecordService recordService;
+	private final ApplicationEventPublisher events;
 
 	// ------------------------------------------------------------ 공지사항
 	public PageResult<Post> notices(int page, int size) {
@@ -112,6 +114,11 @@ public class CommunityService {
 	}
 
 	// ------------------------------------------------------------ 댓글 (사건 방청석 / 자유게시판)
+	private void notifyComments(Comment comment) {
+		if (comment != null && "CASE".equals(comment.getTargetType()))
+			events.publishEvent(new CommentStream.Changed(comment.getTargetId()));
+	}
+
 	public List<Comment> comments(String targetType, long targetId, AuthMember viewer) {
 		if ("CASE".equals(targetType)) recordService.requireAccess(targetId, viewer);
 		return commentDao.findByTarget(requireTargetType(targetType), targetId);
@@ -120,7 +127,7 @@ public class CommunityService {
 	@Transactional
 	public Comment writeComment(AuthMember me, String targetType, long targetId, String content) {
 		String type = requireTargetType(targetType);
-		if ("CASE".equals(type)) recordService.requireReadableCase(targetId, me);
+		if ("CASE".equals(type)) recordService.requireAccess(targetId, me);
 		if ("BOARD".equals(type)) {
 			Post post = boardDao.findById(targetId);
 			if (post == null || post.isBlinded()) throw ApiException.notFound("게시글");
@@ -131,6 +138,7 @@ public class CommunityService {
 		c.setMemberId(me.memberId());
 		c.setContent(TextSafety.scrub(TextSafety.mask(content.strip())));
 		commentDao.insert(c);
+		notifyComments(c);
 		return c;
 	}
 
@@ -142,6 +150,7 @@ public class CommunityService {
 		if (!Objects.equals(c.getMemberId(), me.memberId())) throw ApiException.forbidden("작성자만 수정할 수 있습니다.");
 		if (c.isBlinded()) throw ApiException.conflict("신고 처리로 가려진 댓글은 고칠 수 없습니다.");
 		commentDao.updateContent(id, TextSafety.scrub(TextSafety.mask(content.strip())));
+		notifyComments(c);
 		return commentDao.findById(id);
 	}
 
@@ -150,6 +159,7 @@ public class CommunityService {
 		if (c == null) throw ApiException.notFound("댓글");
 		if (!me.isAdmin() && !Objects.equals(c.getMemberId(), me.memberId())) throw ApiException.forbidden("작성자만 삭제할 수 있습니다.");
 		commentDao.delete(id);
+		notifyComments(c);
 	}
 
 	private static String requireTargetType(String type) {
@@ -233,7 +243,10 @@ public class CommunityService {
 		switch (r.getTargetType()) {
 		case "CASE" -> caseDao.updateBlinded(r.getTargetId(), blind);
 		case "BOARD" -> boardDao.updateBlinded(r.getTargetId(), blind);
-		default -> commentDao.updateBlinded(r.getTargetId(), blind);
+		default -> {
+			commentDao.updateBlinded(r.getTargetId(), blind);
+			notifyComments(commentDao.findById(r.getTargetId()));
+		}
 		}
 		reportDao.handle(reportId, status);
 	}

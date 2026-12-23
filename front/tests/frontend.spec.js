@@ -302,6 +302,47 @@ test("creator can shorten and close voting while staying public", async ({
   await expect(page.locator("#jury")).toContainText("판결을 기다립니다");
   expect(state.jury.published).toBe(true);
 });
+test("connected jury receives comment events without polling", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.EventSource = class extends EventTarget {
+      constructor(url) {
+        super();
+        window.juryStream = this;
+        this.url = url;
+      }
+      close() {
+        this.closed = true;
+      }
+    };
+  });
+  const state = await installApi(page);
+  await page.goto("/cases/101");
+  await page.waitForFunction(() =>
+    window.juryStream?.url.includes("/cases/101/comments/stream"),
+  );
+  await page.evaluate(() => {
+    const comments = [
+      {
+        commentId: 42,
+        nickname: "라면물조절사",
+        content: "실시간 수신",
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    window.juryStream.dispatchEvent(
+      new MessageEvent("state", { data: JSON.stringify({ comments }) }),
+    );
+  });
+  await expect(page.getByText("실시간 수신")).toBeVisible();
+  await page.waitForTimeout(3200);
+  expect(state.requests.filter((r) => r.path === "/comments")).toHaveLength(0);
+  await page.getByRole("button", { name: "재판 기록", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.juryStream.closed))
+    .toBe(true);
+});
 test("jury polling keeps both drafts and the final countdown", async ({
   page,
 }) => {
