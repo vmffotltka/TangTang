@@ -754,6 +754,27 @@ test("board visitors get one nickname on first comment and keep it after reload"
   expect(joins()).toHaveLength(1);
   expect(state.comments[0]).toMatchObject({ targetType: "BOARD", targetId: 1 });
 });
+test("comments default to newest first and switch order without fetching", async ({
+  page,
+}) => {
+  const state = await installApi(page);
+  const createdAt = "2026-12-01T10:00:00";
+  state.comments = [
+    { commentId: 1, content: "먼저 쓴 글", createdAt },
+    { commentId: 3, content: "방금 쓴 글", createdAt: "2026-12-01T10:01:00" },
+    { commentId: 2, content: "같은 초에 쓴 글", createdAt },
+  ];
+  await page.goto("/boards/1");
+  const rows = page.locator(".comment-list li");
+  const order = page.getByLabel("댓글 정렬");
+  await expect(rows.first()).toContainText("방금 쓴 글");
+  await expect(rows.nth(1)).toContainText("같은 초에 쓴 글");
+  await order.selectOption("oldest");
+  await expect(rows.first()).toContainText("먼저 쓴 글");
+  await order.selectOption("latest");
+  await expect(rows.first()).toContainText("방금 쓴 글");
+  expect(state.requests.filter((r) => r.path === "/comments")).toHaveLength(1);
+});
 test("a guest can comment on a public verdict without voting", async ({
   page,
 }) => {

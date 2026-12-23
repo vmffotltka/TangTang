@@ -39,14 +39,18 @@ const auth = useAuthStore(),
   notice = ref("");
 const list = ref(null),
   unread = ref(false);
+const order = ref("latest");
 const postedAt = (item) => item.createdAtMillis ?? Date.parse(item.createdAt);
 const messages = computed(() => {
-  if (!props.discussion) return comments.value;
-  return [...comments.value, ...props.opinions].sort(
+  const rows = props.discussion
+    ? [...comments.value, ...props.opinions]
+    : [...comments.value];
+  rows.sort(
     (a, b) =>
       postedAt(b) - postedAt(a) ||
       (b.commentId ?? b.voteId) - (a.commentId ?? a.voteId),
   );
+  return order.value === "oldest" ? rows.reverse() : rows;
 });
 watch(messages, async (rows, previous) => {
   const el = list.value;
@@ -190,6 +194,15 @@ onBeforeUnmount(() => {
     <header>
       <h3>{{ title }}</h3>
       <span>{{ messages.length }}</span>
+      <select
+        v-if="!discussion"
+        v-model="order"
+        class="comment-order"
+        aria-label="댓글 정렬"
+      >
+        <option value="latest">최신순</option>
+        <option value="oldest">오래된순</option>
+      </select>
       <AppButton v-if="unread" size="sm" variant="secondary" @click="latest"
         >새 글 보기 ↑</AppButton
       >
@@ -348,6 +361,18 @@ onBeforeUnmount(() => {
 .comments > header > span {
   font-size: 0.92rem;
   color: var(--muted);
+}
+.comment-order {
+  margin-left: auto;
+  width: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
 }
 .comment-composer {
   border: 2px solid var(--line-strong);
