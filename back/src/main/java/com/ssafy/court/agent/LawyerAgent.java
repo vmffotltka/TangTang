@@ -129,6 +129,8 @@ public class LawyerAgent {
 
 		String feedback = null;
 		Draft rough = null;
+		// 사실 확인에서 지적 받은 초안들 - 다 써도 통과하지 못하면 지적 문장을 뺄 수 있는 것부터 씁니다.
+		List<Map.Entry<Draft, List<String>>> flaggedDrafts = new ArrayList<>();
 		boolean repeatChecked = false;
 		for (int attempt = 0; attempt < 3; attempt++) {
 			try {
@@ -159,17 +161,87 @@ public class LawyerAgent {
 					log.warn("[변론] 사건 {} {}라운드 {} 측이 상대 편을 들어 재생성 ({}번째)", c.getCaseNo(), round, side, attempt + 1);
 					continue;
 				}
-				if (check.unsupported().isEmpty()) return draft;
-				log.info("[변론] 사건 {} {}라운드 {} 측 - 기록에 없는 말 {}개를 고쳐 씁니다", c.getCaseNo(), round, side, check.unsupported().size());
+				List<String> problems = factualOnly(check.unsupported());
+				if (problems.isEmpty()) return draft;
+				flaggedDrafts.add(Map.entry(draft, problems));
+				log.info("[변론] 사건 {} {}라운드 {} 측 - 기록에 없는 말 {}개를 고쳐 씁니다: {}", c.getCaseNo(), round, side, problems.size(), problems);
 				rough = draft;
-				feedback = "[사실 확인관의 지적 - 이 부분만 빼거나 기록에 맞게 고치고, 나머지 논리 · 길이 · 근거는 유지합니다]\n- " + String.join("\n- ", check.unsupported());
+				feedback = "[사실 확인관의 지적 - 이 부분만 빼거나 기록에 맞게 고치고, 나머지 논리 · 길이 · 근거는 유지합니다]\n- " + String.join("\n- ", problems);
 			} catch (AiException e) {
 				log.info("[변론] 규칙 기반 변론으로 대체: {}", e.getMessage());
 				break;
 			}
 		}
+		// 세 번 고쳐도 지적이 남으면 - 지적이 가장 적었던 AI 변론에서 그 문장만 뺍니다. 통째로 틀 문안으로 바꾸면
+		// 세 라운드가 모두 진술서 복사가 되어, 개정 때 읽은 진술과 모두진술 · 반박 · 최종변론이 같은 말이 됩니다 (실행 중 있었음).
+		flaggedDrafts.sort(java.util.Comparator.comparingInt(e -> e.getValue().size()));
+		for (Map.Entry<Draft, List<String>> flagged : flaggedDrafts) {
+			Draft trimmed = withoutFlagged(flagged.getKey(), flagged.getValue());
+			if (trimmed == null) continue;
+			log.info("[변론] 사건 {} {}라운드 {} 측 - 지적 받은 문장 {}개를 빼고 씁니다", c.getCaseNo(), round, side, flagged.getValue().size());
+			return verify(trimmed, laws, evidence);
+		}
 		Draft draft = fallback(c, side, round, instruction, publicDefender);
 		return opening(draft, round, evidence, laws);
+	}
+
+	/**
+	 * 확인관이 스스로 "의견 · 평가"라고 적은 지적은 사실 오류로 세지 않습니다. 프롬프트로 빼라고 해도 적어서,
+	 * 실행 중 변론 6개가 모두 세 번 고쳐 쓰고도 통과하지 못했습니다 (예: "'신뢰와 상식' - 이는 의견 또는 평가임").
+	 * 기록에 없다거나 상대가 인정하지 않았다는 말이 함께 있으면 사실 문제이므로 남깁니다.
+	 */
+	/** 지적 구절의 2글자 짝이 이만큼 들어 있는 문장을 그 지적의 문장으로 봅니다 (확인관이 구절을 조금씩 바꿔 옮겨서 0.6 은 자주 놓쳤습니다). */
+	static final double FLAG_MATCH = 0.5;
+
+	static List<String> factualOnly(List<String> unsupported) {
+		return unsupported.stream().filter(u -> {
+			int at = u.indexOf(" - ");
+			String reason = at < 0 ? u : u.substring(at + 3);
+			return !OPINION_NOTE.matcher(reason).find() || FACT_NOTE.matcher(reason).find();
+		}).toList();
+	}
+
+	private static final Pattern OPINION_NOTE = Pattern.compile("(의견|평가|해석)(\\s*(또는|이나|·)\\s*(의견|평가|해석))?(임|입니다|일 뿐|이지|에 해당|이므로|으로 볼)|평가는 가능|사실이 아니라 의견");
+	private static final Pattern FACT_NOTE = Pattern.compile("기록에 없|근거 없|인정하지 않|인정한 (사실|적)|인정했다는 (근거|진술|사실)|확인되지 않|진술(이|은) 없|부풀|뒤바뀌");
+
+	/**
+	 * 지적 받은 구절이 든 문장을 본문과 말풍선에서 뺍니다. 지적의 앞부분("구절 - 이유")을 문장과 2글자 짝으로 맞춥니다.
+	 * 찾지 못한 지적이 있거나, 남은 글이 원래의 절반이 안 되거나, 말풍선이 비면 null - 그때는 규칙 기반 변론을 씁니다.
+	 */
+	static Draft withoutFlagged(Draft d, List<String> flagged) {
+		List<Set<String>> marks = flagged.stream().map(LawyerAgent::flaggedPhrase).map(LawyerAgent::bigrams).toList();
+		Set<Integer> found = new java.util.HashSet<>();
+		java.util.function.Predicate<String> bad = sentence -> {
+			Set<String> mine = bigrams(sentence);
+			boolean hit = false;
+			for (int i = 0; i < marks.size(); i++) {
+				Set<String> m = marks.get(i);
+				if (m.size() >= 5 && m.stream().filter(mine::contains).count() >= FLAG_MATCH * m.size()) {
+					found.add(i);
+					hit = true;
+				}
+			}
+			return hit;
+		};
+		List<String> paragraphs = new ArrayList<>();
+		for (String paragraph : d.content().split("\n")) {
+			String kept = java.util.Arrays.stream(paragraph.split("(?<=[.!?。])\\s+")).filter(s -> !bad.test(s)).collect(java.util.stream.Collectors.joining(" ")).strip();
+			if (!kept.isEmpty() || paragraph.isBlank()) paragraphs.add(kept);
+		}
+		String content = String.join("\n", paragraphs).replaceAll("\n{3,}", "\n\n").strip();
+		List<String> speech = d.summary().lines().filter(l -> !l.isBlank() && !bad.test(l)).toList();
+		// 어느 문장인지 찾지 못한 지적이 있으면 지어낸 말이 남을 수 있어 쓰지 않습니다.
+		if (found.size() < marks.size() || speech.isEmpty() || content.length() < Math.max(120, d.content().strip().length() / 2)) return null;
+		return new Draft(content, String.join("\n", speech), d.aiUsed(), d.grounds());
+	}
+
+	/** "'구절' - 이유", "원고 측 변론문: '구절' 중 ~ 부분 - 이유" 에서 구절만 */
+	static String flaggedPhrase(String flagged) {
+		int at = flagged.indexOf(" - ");
+		String phrase = at < 0 ? flagged : flagged.substring(0, at);
+		Matcher quoted = Pattern.compile("['‘“\"]([^'’”\"]{6,})['’”\"]").matcher(phrase);
+		if (quoted.find()) phrase = quoted.group(1);
+		return phrase.replaceFirst("^(원고|피고) 측 변론문\\s*:\\s*", "").replaceFirst("(이?라는 |는 )?(부분|단정|표현|사실)$", "").strip();
 	}
 
 	/** 모델이 인용을 생략하거나 응답하지 않아도 모두진술과 법정 말풍선에서 근거를 확인할 수 있게 합니다. */
@@ -332,10 +404,14 @@ public class LawyerAgent {
 		try {
 			String answer = ai.call("LAWYER_CHECK", c.getCaseId(), client -> client.prompt().system(prompts.get("lawyer-check"))
 					.user(record + "\n\n[확인할 변론문 - " + TrialRecordService.sideLabel(side) + " 측 변호사가 씀]\n" + d.content() + "\n\n[법정 발언]\n" + d.summary())
-					.options(AiGateway.options(model, 0.0, 500)).call().content());
+					// 지적이 많으면 500토큰에서 JSON 이 잘려 "확인 불가"가 되고, 그 변론은 틀 문안으로 바뀌었습니다 (실행 중 피고 측 세 라운드 모두).
+					.options(AiGateway.options(model, 0.0, 1500)).call().content());
 			JsonNode n = JsonUtil.tree(answer);
 			String checkedSide = n.path("side").asText("").strip().toUpperCase();
-			if (!Set.of("P", "D").contains(checkedSide) || !n.path("unsupported").isArray()) return null;
+			if (!Set.of("P", "D").contains(checkedSide) || !n.path("unsupported").isArray()) {
+				log.info("[변론] 사건 {} {} 측 사실 확인 결과를 읽지 못함: {}", c.getCaseNo(), side, cut(answer, 200));
+				return null;
+			}
 			List<String> unsupported = new ArrayList<>();
 			for (JsonNode problem : n.path("unsupported")) {
 				if (!problem.isTextual() || problem.asText().isBlank()) return null;
@@ -343,6 +419,7 @@ public class LawyerAgent {
 			}
 			return new Check(checkedSide, unsupported);
 		} catch (AiException | IllegalArgumentException e) {
+			log.info("[변론] 사건 {} {} 측 사실 확인 실패: {}", c.getCaseNo(), side, e.getMessage());
 			return null;
 		}
 	}

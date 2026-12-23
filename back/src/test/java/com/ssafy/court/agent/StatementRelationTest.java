@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -45,5 +46,20 @@ class StatementRelationTest {
 		for (String r : names) out = ConsultAgent.relationToOther(out, r);
 		assertEquals("본인이 미안하다고 했지만 상대방이 계속 화를 냈다.", out);
 		assertFalse(ConsultAgent.relationNames("친구 사이").contains("사이"));
+	}
+
+	@Test
+	void 의뢰인이_말했으면_슬롯_메모는_진술서에_넘기지_않는다() {
+		// 실행 중 피고 상담 메모 "대학 동기 결혼식에 50만 원을 받음"(원고 요약의 시점)이 진술서를 "본인이 상대방 결혼식에서 받았다"로 뒤집었습니다.
+		Map<String, String> slots = Map.of("WHAT", "대학 동기 결혼식에 50만 원의 축의금을 받음");
+		assertTrue(ConsultAgent.slotsForDraft(slots, List.of("대학 동기가 제 결혼식에 50만 원을 보냈어요.")).isEmpty());
+		assertEquals(slots, ConsultAgent.slotsForDraft(slots, List.of()));
+		assertEquals(slots, ConsultAgent.slotsForDraft(slots, List.of(" ")));
+	}
+
+	@Test
+	void 여러_사람을_가리키는_호칭은_그대로_둔다() {
+		assertEquals("본인이 다른 동기들 결혼식에는 5만 원을 냈다", ConsultAgent.relationToOther("본인이 다른 동기들 결혼식에는 5만 원을 냈다", "동기"));
+		assertEquals("상대방이 동기들 앞에서 말했다", ConsultAgent.relationToOther("동기가 동기들 앞에서 말했다", "동기"));
 	}
 }

@@ -20,6 +20,55 @@ export function groundFor(line, grounds = []) {
   });
 }
 
+/**
+ * 법정에서 변호사가 하는 말은 "~합니다"체로 맞춥니다. 진술서 항목("본인이 50만 원을 보냈다")이나
+ * 모델이 가끔 쓰는 "~했다 / ~한다"로 끝나는 문장의 끝만 바꿉니다.
+ *  보냈다 → 보냈습니다 · 주장한다 → 주장합니다 · 먹는다 → 먹습니다 · 사이이다 → 사이입니다 · 있다 → 있습니다
+ */
+const HANGUL = 0xac00;
+const withFinal = (ch, jong) => {
+  const code = ch.charCodeAt(0) - HANGUL;
+  return String.fromCharCode(HANGUL + code - (code % 28) + jong);
+};
+const finalOf = (ch) => {
+  const code = ch.charCodeAt(0) - HANGUL;
+  return code >= 0 && code < 11172 ? code % 28 : -1;
+};
+const PLAIN_END = /([가-힣])다(?=[.!?]?["'”’)\]]*\s*$)/;
+export function polite(sentence) {
+  return sentence.replace(PLAIN_END, (whole, last, at) => {
+    const before = sentence.slice(0, at);
+    if (/(습니|입니|합니|ㅂ니)$/.test(before + last)) return whole;
+    if (last === "니") return before.endsWith("아") ? "닙니다" : whole; // 아니다 → 아닙니다 / 이미 "~니다"
+    if (last === "는" && before) return "습니다"; // 먹는다 → 먹습니다
+    const jong = finalOf(last);
+    if (jong < 0) return whole;
+    if (jong === 4) return `${withFinal(last, 17)}니다`; // ㄴ: 한다 → 합니다
+    if (jong === 0) return `${withFinal(last, 17)}니다`; // 받침 없음: 이다 → 입니다
+    return `${last}습니다`; // 보냈다 → 보냈습니다 · 있다 → 있습니다
+  });
+}
+/**
+ * 진술서의 "본인 · 상대방"을 법정에서 부르는 이름으로 - 원고 측 변호사에게 본인은 원고, 상대방은 피고입니다.
+ * 원고 · 피고는 받침이 없어 조사를 바꿉니다 (본인이 → 원고가).
+ */
+const JOSA = { 이: "가", 은: "는", 을: "를", 과: "와" };
+export function named(text, side) {
+  const me = side === "D" ? "피고" : "원고";
+  const other = side === "D" ? "원고" : "피고";
+  return String(text || "").replace(
+    /(?<![가-힣])(본인|상대방)(이|은|을|과)?/g,
+    (m, who, josa) => (who === "본인" ? me : other) + (josa ? JOSA[josa] : ""),
+  );
+}
+
+/** 문단 안의 문장마다 끝을 "~합니다"체로 */
+export const politeText = (text) =>
+  String(text || "")
+    .split(/(?<=[.!?])(\s+)/)
+    .map((part) => (/^\s+$/.test(part) ? part : polite(part)))
+    .join("");
+
 /** 긴 문단을 말풍선 하나에 담기 좋은 길이로 나눕니다. */
 export function toLines(text, limit = 56) {
   const lines = [];
@@ -78,7 +127,9 @@ export function buildScript(trial, { lean = false, party = false } = {}) {
     speak(
       `s${s.side}`,
       s.side,
-      (s.lines || []).slice(0, 3).flatMap((line) => toLines(line)),
+      (s.lines || [])
+        .slice(0, 3)
+        .flatMap((line) => toLines(named(line, s.side)).map(polite)),
       {
         chapter: "open",
         label: "진술",
@@ -104,7 +155,7 @@ export function buildScript(trial, { lean = false, party = false } = {}) {
         speak(
           `r${round}${side}`,
           side,
-          toLines(a.summary || a.content),
+          toLines(named(a.summary || a.content, side)).map(politeText),
           {
             chapter: round,
             label: ROUND[round],

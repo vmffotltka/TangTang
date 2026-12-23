@@ -12,6 +12,7 @@ import AppIcon from "@/components/ui/AppIcon.vue";
 import LawSource from "@/components/LawSource.vue";
 import GavelMark from "@/components/GavelMark.vue";
 import CourtCharacter from "./CourtCharacter.vue";
+import JuryGallery from "./JuryGallery.vue";
 import { buildScript } from "@/utils/trialScript";
 import { playGavel } from "@/utils/gavelSound";
 
@@ -265,8 +266,10 @@ defineExpose({ enter });
       <div :class="['seat seat-J', { on: active === 'J' }]">
         <CourtCharacter role="J" :talking="speaking && active === 'J'" />
         <div class="bench">
+          <i class="panel" /><span class="panel"
+            ><b class="plate">AI 판사</b></span
+          ><i class="panel" />
           <span class="bench-gavel"><GavelMark ref="gavel" /></span>
-          <b>AI 판사</b>
         </div>
       </div>
       <div
@@ -280,10 +283,19 @@ defineExpose({ enter });
           :pose="active === side ? beat.pose : 'idle'"
         />
         <div class="podium">
-          <b>{{ side === "P" ? "원고" : "피고" }} 측</b>
-          <span>{{ side === "P" ? plaintiff : defendant }}</span>
+          <span class="panel"
+            ><b class="plate">{{ side === "P" ? "원고" : "피고" }}</b
+            ><span class="who">{{
+              side === "P" ? plaintiff : defendant
+            }}</span></span
+          >
         </div>
       </div>
+      <JuryGallery
+        :active="active"
+        :waiting="!entered"
+        :stir="entered && beat.kind === 'title' ? beat.key : ''"
+      />
       <Transition name="burst">
         <div
           v-if="entered && beat.kind === 'title'"
@@ -544,7 +556,7 @@ defineExpose({ enter });
 .seat.on {
   scale: 1.06;
 }
-.idle .bench b {
+.idle .bench .plate {
   visibility: hidden;
 }
 .seat > .character {
@@ -562,47 +574,107 @@ defineExpose({ enter });
 .seat-D {
   right: 8%;
 }
+/* 홈 첫 화면(HeroCourt)과 같은 책상 - 짙은 호두나무 + 황동 몰딩 · 명패 */
 .bench,
 .podium {
   position: relative;
-  border-radius: 5px 5px 0 0;
-  background: var(--brown);
-  border-top: 5px solid var(--gold);
+  display: flex;
+  gap: 7%;
+  border-radius: 4px 4px 0 0;
   text-align: center;
   line-height: 1.35;
+  background:
+    linear-gradient(90deg, #0000004d, transparent 10% 90%, #0000004d),
+    repeating-linear-gradient(
+      90deg,
+      #ffffff06 0 3px,
+      transparent 3px 11px,
+      #0000000f 11px 12px
+    ),
+    linear-gradient(#6b3b22, #4b2816 55%, #361c10);
+  box-shadow:
+    inset 0 -10px 18px #0000004d,
+    0 -1px 0 #00000040;
+}
+.bench::before,
+.podium::before {
+  content: "";
+  position: absolute;
+  left: -2.5%;
+  right: -2.5%;
+  bottom: 100%;
+  height: 8px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(#fbeec8, #dcb878 40%, #a77b3c 75%, #74511f);
+  box-shadow: 0 3px 4px #00000073;
+}
+.panel {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  border-radius: 2px;
+  background: linear-gradient(#00000038, #0000001a);
+  box-shadow:
+    inset 2px 2px 3px #00000080,
+    inset -1px -1px 0 #ffffff1f,
+    0 0 0 1px #d6ae6a26;
+}
+.plate {
+  padding: 2px 12px 3px;
+  border-radius: 3px;
+  background: linear-gradient(#fff3cf, #e2c27f 45%, #b38646 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffffb3,
+    inset 0 -1px 0 #7a541f80,
+    0 2px 3px #00000080;
+  color: #3b2410;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  text-shadow: 0 1px 0 #fff6;
+  white-space: nowrap;
 }
 .bench {
   width: 190%;
   margin-left: -45%;
-  padding: 11px 0 13px;
+  padding: 9px 6% 11px;
   font-size: 0.86rem;
-  box-shadow: 0 12px 24px #0005;
+  box-shadow:
+    inset 0 -10px 18px #0000004d,
+    0 12px 24px #0005;
+}
+.bench .panel {
+  min-height: 30px;
+}
+.bench .panel:nth-child(2) {
+  flex: 1.6;
 }
 .bench-gavel {
   position: absolute;
   right: 11%;
-  bottom: 100%;
+  bottom: calc(100% + 4px);
   width: 46px;
   height: 46px;
-  --gavel-light: #f1dfbb;
-  --gavel-mid: #c2a372;
-  --gavel-dark: #84693e;
+  --gavel-light: #f3dca6;
+  --gavel-mid: #c99a52;
+  --gavel-dark: #8a5f27;
 }
 .podium {
-  width: 116%;
-  margin-left: -8%;
-  padding: 10px 8px 14px;
+  width: 120%;
+  margin-left: -10%;
+  padding: 9px 8% 12px;
 }
-.podium b,
-.podium span {
-  display: block;
+.podium .panel {
+  padding: 7px 4px;
 }
-.podium b {
-  font-size: 0.95rem;
-}
-.podium span {
-  font-size: 0.8rem;
-  color: #c7d6cd;
+.podium .who {
+  max-width: 100%;
+  font-size: 0.76rem;
+  color: #ecd9b4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -956,9 +1028,18 @@ defineExpose({ enter });
     right: 5%;
   }
   .bench {
-    padding: 6px 0 8px;
+    padding: 6px 8% 8px;
     width: 170%;
     margin-left: -35%;
+  }
+  .bench i.panel {
+    display: none;
+  }
+  .plate {
+    padding: 2px 8px;
+    font-size: 0.74rem;
+    letter-spacing: 0.1em;
+    text-indent: 0.1em;
   }
   .bench-gavel {
     width: 34px;

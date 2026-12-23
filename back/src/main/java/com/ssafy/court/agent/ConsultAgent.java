@@ -156,10 +156,10 @@ public class ConsultAgent {
 		Map<String, String> slots = factSlotService.filledSlots(c.getCaseId(), side);
 		try {
 			Map<String, Object> summary = recordService.caseSummaryFor(c.getCaseId(), side);
-			String request = "사건: " + JsonUtil.write(summary) + "\n저장된 사실 슬롯: " + JsonUtil.write(slots)
-					+ "\n" + PRONOUN_NOTE + "\n상담 기록:\n" + transcript(history);
 			// 의뢰인이 실제로 한 말 - 진술서 항목의 근거 발언(quote)이 여기 있어야 합니다. 원고에게는 직접 쓴 사건 요약도 의뢰인의 말입니다.
 			List<String> said = new ArrayList<>(history.stream().filter(m -> !"AI".equals(m.getRole())).map(ConsultMessage::getContent).toList());
+			String request = "사건: " + JsonUtil.write(summary) + "\n저장된 사실 슬롯: " + JsonUtil.write(slotsForDraft(slots, said))
+					+ "\n" + PRONOUN_NOTE + "\n상담 기록:\n" + transcript(history);
 			if ("P".equals(side) && summary.get("summary") != null) said.add(String.valueOf(summary.get("summary")));
 			List<StatementItem> items = List.of();
 			int fewest = Integer.MAX_VALUE;
@@ -192,6 +192,16 @@ public class ConsultAgent {
 		slots.forEach((slot, content) -> items.add(StatementItem.of("WANT".equals(slot) ? "CLAIM" : "FACT", slot, content)));
 		if (items.isEmpty()) items.add(StatementItem.of("CLAIM", null, c.getSummary()));
 		return items;
+	}
+
+	/**
+	 * 의뢰인이 상담에서 직접 말했으면 슬롯 메모는 넘기지 않습니다 - 진술서의 근거는 의뢰인의 말입니다.
+	 * 실행 중 피고 상담 AI가 원고 요약의 "대학 동기 결혼식에"를 그대로 메모해("대학 동기"는 원고 시점에서 피고 본인),
+	 * 진술서가 "제 결혼식에 동기가 보냈다"는 피고의 말 대신 메모를 따라 "본인이 상대방 결혼식에서 받았다"로 뒤집혔습니다.
+	 * 같은 입력에서 메모를 빼면 3번 모두 맞게 썼습니다. 상담 기록이 없을 때(규칙 기반 대체 등)만 메모를 씁니다.
+	 */
+	static Map<String, String> slotsForDraft(Map<String, String> slots, List<String> said) {
+		return said.stream().anyMatch(s -> s != null && !s.isBlank()) ? Map.of() : slots;
 	}
 
 	/** 상담 기록의 1인칭 · 호칭을 진술서의 두 낱말로 옮기는 기준 (실제 사건에서 "내가 준 선물을 남자친구가 팔았다"가 "본인이 팔았다"로 뒤집힌 일이 있었습니다) */
@@ -296,6 +306,12 @@ public class ConsultAgent {
 		StringBuilder out = new StringBuilder();
 		int from = 0;
 		for (int i = content.indexOf(r); i >= 0; i = content.indexOf(r, from)) {
+			// "다른 동기들"은 다툼 상대가 아니라 여러 사람이라 그대로 둡니다 (실행 중 "다른 상대방들 결혼식"이 됨).
+			if (i + r.length() < content.length() && content.charAt(i + r.length()) == '들') {
+				out.append(content, from, i + r.length());
+				from = i + r.length();
+				continue;
+			}
 			out.append(content, from, i).append("상대방");
 			from = i + r.length();
 			// "상대방"은 받침이 있어 받침 없는 호칭 뒤 조사(가·는·를·와·로·랑)를 받침 있는 꼴로 바꿉니다
