@@ -217,10 +217,11 @@ class LiveJuryTest {
 		assertThat(service.joinBoard(1L, null, "ip")).containsOnlyKeys("accessToken", "member");
 	}
 
-	@Test
-	void publicVerdictAcceptsGuestsForComments() {
-		TrialCase c = trial("SENTENCED");
-		c.setVoteDeadline(null);
+	@org.junit.jupiter.params.ParameterizedTest
+	@org.junit.jupiter.params.provider.ValueSource(strings = {"DELIBERATING", "JUDGING", "RECESS", "SENTENCED"})
+	void publicTrialAcceptsGuestsForCommentsAfterVoting(String status) {
+		TrialCase c = trial(status);
+		c.setVoteDeadline(LocalDateTime.now().minusMinutes(1));
 		when(members.insertGuest(any())).thenAnswer(call -> {
 			Member m = call.getArgument(0);
 			m.setMemberId(42L);
@@ -230,7 +231,7 @@ class LiveJuryTest {
 	}
 
 	@Test
-	void privateHiddenAndExpiredTrialsRejectNewGuests() {
+	void privateHiddenAndClosedTrialsRejectNewGuests() {
 		LiveJuryService service = service(500);
 		TrialCase c = trial("DELIBERATING");
 		assertThatThrownBy(() -> service.joinCase(9L, USER, "ip")).isInstanceOf(ApiException.class);
@@ -240,7 +241,7 @@ class LiveJuryTest {
 		c.setBlinded(true);
 		assertThatThrownBy(() -> service.joinCase(9L, null, "ip")).isInstanceOf(ApiException.class);
 		c.setBlinded(false);
-		c.setVoteDeadline(LocalDateTime.now().minusMinutes(1));
+		c.setStatus("CLOSED");
 		assertThatThrownBy(() -> service.joinCase(9L, null, "ip")).isInstanceOf(ApiException.class);
 		verify(members, never()).insertGuest(any());
 	}

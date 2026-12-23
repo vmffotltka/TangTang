@@ -187,9 +187,8 @@ public class LiveJuryService {
 		if (viewer != null) throw ApiException.conflict("이미 입장했습니다. 현재 이름으로 참여해 주세요.");
 		TrialCase c = caseDao.findById(caseId);
 		if (c == null || !c.isPublicCase() || c.isBlinded()) throw ApiException.notFound("공개 재판");
-		boolean voting = "DELIBERATING".equals(c.getStatus()) && c.getVoteDeadline() != null && c.getVoteDeadline().isAfter(LocalDateTime.now());
-		if (!voting && !"SENTENCED".equals(c.getStatus()))
-			throw ApiException.conflict("지금은 배심원으로 참여할 수 없습니다.");
+		// 공개 재판 댓글은 투표 전후에도 열려 있습니다. 투표 마감은 VoteService에서 별도로 검증합니다.
+		if (c.isEnded()) throw ApiException.notFound("공개 재판");
 		return guestSession(clientKey);
 	}
 

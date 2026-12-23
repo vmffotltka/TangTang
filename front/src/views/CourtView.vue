@@ -49,10 +49,10 @@ const guestEntry = computed(
 );
 const guestComment = computed(
   () =>
-    guestEntry.value ||
-    (!auth.loggedIn &&
-      c.value?.type === "PUBLIC" &&
-      c.value.status === "SENTENCED"),
+    !auth.loggedIn &&
+    c.value?.type === "PUBLIC" &&
+    !c.value.blinded &&
+    !["CLOSED", "DELETED"].includes(c.value.status),
 );
 const urgent = computed(
   () =>
@@ -242,7 +242,7 @@ const groundsOf = (a) =>
   }));
 async function readyToReact() {
   if (auth.loggedIn) return true;
-  if (guestEntry.value) return enterAsGuest();
+  if (guestComment.value) return enterAsGuest();
   await router.push({ name: "login", query: { redirect: route.fullPath } });
   return false;
 }

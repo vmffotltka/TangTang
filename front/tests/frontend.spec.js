@@ -483,6 +483,20 @@ test("jury time uses absolute timestamps and newest first in Seoul", async ({
   await page.close();
 });
 
+test("after voting closes a guest can comment during recess without a ballot", async ({
+  page,
+}) => {
+  const state = await installApi(page);
+  await page.goto("/cases/103");
+  await page.getByRole("button", { name: "배심원석", exact: true }).click();
+  await expect(page.locator("#jury input[type=radio]")).toHaveCount(0);
+  await page.getByLabel("의견 작성").fill("판결 기다리는 중입니다.");
+  await page.getByRole("button", { name: "전송", exact: true }).click();
+  await expect(page.getByText("판결 기다리는 중입니다.")).toBeVisible();
+  expect(
+    state.requests.filter((r) => r.path === "/cases/103/jurors"),
+  ).toHaveLength(1);
+});
 test("a guest can vote directly without joining or logging in", async ({
   page,
 }) => {
