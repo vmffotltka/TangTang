@@ -191,10 +191,24 @@ onMounted(load);
           <JuryEloResult v-if="revealed && myJury?.voted" :result="myJury" />
           <article id="judgment" class="judgment-document">
             <header class="judgment-heading">
-              <h2>판결문</h2>
-              <span>{{ formatDate(v.createdAt) }} · {{ v.instance }}심</span>
+              <div>
+                <span class="judgment-meta"
+                  >{{ c.caseNo }} · {{ v.instance }}심 ·
+                  {{ formatDate(v.createdAt) }}</span
+                >
+                <h2>판결문</h2>
+              </div>
+              <span
+                :key="`${v.instance}-${revealed}`"
+                :class="['judgment-seal', `seal-${v.ruling}`]"
+                aria-hidden="true"
+                ><small>선 고</small><b>{{ rulingLabel(v.ruling) }}</b></span
+              >
             </header>
-            <p class="judgment-order pre">{{ md(v.orderText) }}</p>
+            <div class="judgment-order">
+              <span class="order-label">주 문</span>
+              <p class="pre">{{ md(v.orderText) }}</p>
+            </div>
             <section id="judgment-reasons" class="reasons-fold">
               <button
                 type="button"
@@ -222,20 +236,24 @@ onMounted(load);
               <h3>탕탕 미션 🎯</h3>
               <p class="pre">{{ md(v.penalty) }}</p>
             </section>
-            <p class="judgment-footnote">
-              AI 모의재판의 결과이며 법적 효력이 없습니다.
-            </p>
+            <footer class="judgment-footer">
+              <p class="judgment-footnote">
+                AI 모의재판의 결과이며 법적 효력이 없습니다.
+              </p>
+              <div class="next-actions">
+                <AppButton size="sm" icon="bookmark" @click="saveCard"
+                  >판결 카드 저장</AppButton
+                ><AppButton
+                  v-if="c.type === 'PUBLIC'"
+                  size="sm"
+                  icon="share"
+                  variant="secondary"
+                  @click="shareLink"
+                  >링크 공유</AppButton
+                >
+              </div>
+            </footer>
           </article>
-
-          <div class="next-actions">
-            <AppButton @click="saveCard">판결 카드 저장</AppButton
-            ><AppButton
-              v-if="c.type === 'PUBLIC'"
-              variant="secondary"
-              @click="shareLink"
-              >링크 공유</AppButton
-            >
-          </div>
           <p v-if="shareMsg" class="info-box" role="status">{{ shareMsg }}</p>
 
           <details
@@ -334,6 +352,8 @@ onMounted(load);
               target-type="CASE"
               :target-id="id"
               title="판결에 대한 이야기"
+              :limit="3"
+              compact
               :guest-entry="
                 !auth.loggedIn &&
                 c.type === 'PUBLIC' &&
@@ -375,53 +395,123 @@ onMounted(load);
 }
 .after {
   display: grid;
-  gap: 18px;
+  gap: 14px;
   width: min(820px, 100%);
   margin-inline: auto;
 }
 .judgment-document {
+  position: relative;
   scroll-margin-top: 92px;
-  padding: 40px 46px;
-  border-radius: 24px;
-  background: #fff;
+  padding: 28px 32px 22px;
+  border-radius: 20px;
+  background:
+    linear-gradient(90deg, var(--gold-2) 0 4px, transparent 4px),
+    #fff;
   box-shadow: 0 0 0 1px var(--line);
 }
 .judgment-heading {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
 }
-.judgment-heading h2 {
-  font-size: 1.7rem;
-  font-weight: 800;
-}
-.judgment-heading span {
+.judgment-meta {
+  display: block;
+  margin-bottom: 2px;
   color: var(--muted);
+  font-size: 0.86rem;
+  letter-spacing: 0.01em;
+}
+.judgment-heading h2 {
+  font-family: var(--serif);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+/* 판결 도장 - 선고가 끝나면 쾅 찍힙니다 */
+.judgment-seal {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 92px;
+  height: 92px;
+  margin: -6px -4px -18px 0;
+  border: 3px solid #b8322a;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 4.5px #b8322acc;
+  color: #b8322a;
+  text-align: center;
+  rotate: -12deg;
+  opacity: 0.88;
+  mix-blend-mode: multiply;
+  animation: seal 0.5s 0.15s var(--ease) both;
+}
+.judgment-seal small {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+}
+.judgment-seal b {
+  font-family: var(--serif);
+  font-size: 1.22rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.seal-SETTLE b {
+  font-size: 1.02rem;
+}
+@keyframes seal {
+  from {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+  70% {
+    opacity: 0.95;
+    transform: scale(0.94);
+  }
 }
 .judgment-order {
-  margin: 20px 0 34px;
-  padding: 24px 26px;
-  border-radius: var(--radius);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 14px;
+  margin: 18px 0 20px;
+  padding: 16px 20px;
+  border-radius: 14px;
   background: var(--tint);
+}
+.order-label {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--brown);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+}
+.judgment-order p {
   color: var(--brown);
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.12rem;
+  font-weight: 750;
   line-height: 1.6;
 }
 .judgment-document section + section {
-  margin-top: 34px;
+  margin-top: 16px;
 }
 .judgment-document h3 {
-  margin-bottom: 14px;
-  font-size: 1.2rem;
+  margin-bottom: 10px;
+  font-size: 1.08rem;
 }
 .judgment-document section p {
   color: var(--ink-2);
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 .reasons-fold {
   scroll-margin-top: 92px;
+  border-block: 1px solid var(--line);
 }
 .reasons-toggle {
   display: flex;
@@ -429,8 +519,7 @@ onMounted(load);
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  margin-bottom: 14px;
-  padding: 0;
+  padding: 12px 0;
   border: 0;
   background: none;
   color: inherit;
@@ -446,7 +535,7 @@ onMounted(load);
   align-items: center;
   gap: 4px;
   color: var(--green);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -455,15 +544,15 @@ onMounted(load);
 }
 .judgment-reasons {
   display: grid;
-  gap: 22px;
-  margin: 0;
+  gap: 14px;
+  margin: 0 0 16px;
   padding: 0;
   list-style: none;
   counter-reset: reason;
 }
 .judgment-reasons li {
   position: relative;
-  padding-left: 46px;
+  padding-left: 38px;
   counter-increment: reason;
 }
 .judgment-reasons li::before {
@@ -472,51 +561,63 @@ onMounted(load);
   left: 0;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--brown);
   color: #fff;
+  font-size: 0.85rem;
   font-weight: 800;
 }
 .judgment-reasons h4 {
-  margin-bottom: 4px;
-  padding-top: 3px;
-  font-size: 1.1rem;
+  margin-bottom: 2px;
+  padding-top: 1px;
+  font-size: 1.02rem;
+}
+.judgment-reasons p {
+  line-height: 1.7;
 }
 .judgment-document .mission {
-  padding: 18px 22px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 16px;
   border: 1.5px dashed var(--gold-2);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--gold-soft);
-  transform: rotate(-0.6deg);
 }
 .judgment-document .mission h3 {
-  margin-bottom: 6px;
+  flex: none;
+  margin: 0;
   color: var(--gold);
-  font-size: 1.05rem;
+  font-size: 0.92rem;
 }
 .judgment-document .mission p {
   color: var(--ink);
-  font-size: 1.12rem;
+  font-size: 1.02rem;
   font-weight: 700;
 }
-@media (prefers-reduced-motion: reduce) {
-  .judgment-document .mission {
-    transform: none;
-  }
+.judgment-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 18px;
 }
 .judgment-footnote {
-  margin-top: 34px;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
 }
 .next-actions {
   display: flex;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-block: 4px 8px;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .judgment-seal {
+    animation: none;
+  }
 }
 .sources {
   display: grid;
@@ -553,12 +654,31 @@ onMounted(load);
 }
 @media (max-width: 640px) {
   .judgment-document {
-    padding: 26px 20px;
-    border-radius: 20px;
+    padding: 22px 18px 18px;
+    border-radius: 16px;
+  }
+  .judgment-seal {
+    width: 72px;
+    height: 72px;
+    margin-bottom: -8px;
+  }
+  .judgment-seal b {
+    font-size: 1rem;
   }
   .judgment-order {
-    padding: 18px;
-    font-size: 1.12rem;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+  .judgment-order .order-label {
+    justify-self: start;
+  }
+  .judgment-order p {
+    font-size: 1.04rem;
+  }
+  .judgment-document .mission {
+    flex-direction: column;
+    gap: 4px;
   }
 }
 </style>

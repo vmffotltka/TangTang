@@ -25,6 +25,10 @@ const props = defineProps({
   targetType: String,
   targetId: [Number, String],
   title: { type: String, default: "댓글" },
+  /** 0 이면 전부, 아니면 최근 댓글 몇 개만 보이고 나머지는 "이전 댓글 더 보기" 로 */
+  limit: { type: Number, default: 0 },
+  /** 입력칸을 한 줄로 시작해서 쓰는 만큼 늘어나게 (판결 페이지처럼 아래가 긴 화면) */
+  compact: Boolean,
 });
 const auth = useAuthStore(),
   comments = ref([]),
@@ -48,6 +52,14 @@ const messages = computed(() => {
       (b.commentId ?? b.voteId) - (a.commentId ?? a.voteId),
   );
 });
+const expanded = ref(false);
+const hidden = computed(() =>
+  props.limit && !expanded.value
+    ? Math.max(0, messages.value.length - props.limit)
+    : 0,
+);
+// 판결 페이지의 댓글은 오래된 순이라 - 접을 때는 최근 것(아래쪽)을 남깁니다.
+const shown = computed(() => messages.value.slice(hidden.value));
 watch(messages, async (rows, previous) => {
   const el = list.value;
   if (!props.discussion || !el || atTop()) return;
@@ -186,7 +198,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <section class="comments" :class="{ discussion }">
+  <section class="comments" :class="{ discussion, compact }">
     <header>
       <h3>{{ title }}</h3>
       <span>{{ messages.length }}</span>
@@ -204,7 +216,7 @@ onBeforeUnmount(() => {
       ><textarea
         :id="`comment-${targetType}-${targetId}`"
         v-model="content"
-        :rows="discussion ? 1 : 2"
+        :rows="discussion || compact ? 1 : 2"
         @keydown.enter="sendOnEnter"
         maxlength="500"
         :placeholder="
@@ -233,13 +245,21 @@ onBeforeUnmount(() => {
     </p>
     <p v-if="notice" class="info-box" role="status">{{ notice }}</p>
     <AsyncState :loading="loading" :error="error" retry @retry="load()"
-      ><ul
+      ><button
+        v-if="hidden || (limit && expanded && messages.length > limit)"
+        type="button"
+        class="comment-more"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        {{ hidden ? `이전 댓글 ${hidden}개 더 보기` : "최근 댓글만 보기" }}
+      </button><ul
         ref="list"
         class="comment-list"
         @scroll="atTop() && (unread = false)"
       >
         <li
-          v-for="comment in messages"
+          v-for="comment in shown"
           :key="comment.voteId ? `vote-${comment.voteId}` : comment.commentId"
         >
           <header>
@@ -489,6 +509,55 @@ onBeforeUnmount(() => {
   font-size: 1.02rem;
   line-height: 1.8;
   margin-top: 4px;
+}
+.comment-more {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 9px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--green);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.comment-more:hover {
+  background: var(--paper-2);
+}
+.compact > header {
+  margin-bottom: 12px;
+}
+.compact .comment-composer {
+  display: flex;
+  align-items: flex-end;
+  border-radius: 14px;
+}
+.compact .comment-composer textarea {
+  min-width: 0;
+  min-height: 48px;
+  max-height: 160px;
+  padding: 12px 14px;
+  resize: none;
+  field-sizing: content;
+}
+.compact .comment-composer footer {
+  flex: none;
+  gap: 10px;
+  padding: 8px;
+}
+.compact .comment-list {
+  margin-top: 6px;
+}
+.compact .comment-list > li {
+  padding: 12px 0;
+}
+.compact .comment-list li > p {
+  margin-top: 2px;
+  font-size: 0.98rem;
+  line-height: 1.65;
 }
 .comment-empty {
   text-align: center;
