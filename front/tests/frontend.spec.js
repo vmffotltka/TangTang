@@ -419,7 +419,7 @@ test("parties agree to open a trial and either one can take it back", async ({
   const consent = page.getByRole("region", { name: "공개 설정" });
   await expect(consent).toContainText("상대가 배심원 투표를 선택했어요");
   await consent.getByRole("button", { name: "동의해요" }).click();
-  await expect(consent).toContainText("변론이 끝나면 배심원이 와요");
+  await expect(consent).toContainText("모두에게 공개돼요");
   expect(state.jury.mine).toBe(true);
 
   state.jury.published = true;
@@ -1091,4 +1091,18 @@ test("signup and login forms render and reject external redirect", async ({
   await page.getByLabel("비밀번호", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   await expect(page).toHaveURL("/");
+});
+
+test("a logged-out visitor can watch a public trial while it is still being argued", async ({
+  page,
+}) => {
+  await installApi(page);
+  await page.goto("/cases/100"); // 공개 · 변론 중 (ARGUING)
+  const stage = page.getByRole("region", { name: "법정" });
+  await expect(stage.getByRole("button", { name: "재판 입장하기" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "로그인 없이 배심원 참여" }),
+  ).toHaveCount(0); // 투표는 변론이 끝난 뒤에 열립니다
+  await stage.getByRole("button", { name: "재판 입장하기" }).click();
+  await expect(stage.getByRole("button", { name: "모두진술", exact: true })).toBeVisible();
 });

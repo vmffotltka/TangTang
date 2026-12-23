@@ -160,6 +160,21 @@ class JuryConsentServiceTest {
 		return at.getValue();
 	}
 
+	@Test
+	void whenTheSecondPartyAgreesMidDebateSpectatorsCanWatch() {
+		d.setOpenToJury(true);
+		p.setOpenToJury(true); // 저장 뒤의 상태 (updateOpenToJury 는 목이라 직접 맞춥니다)
+		service.change(1L, PLAINTIFF, true);
+		verify(cases).publish(1L);
+	}
+
+	@Test
+	void oneSidedConsentMidDebateStaysPrivate() {
+		p.setOpenToJury(true);
+		service.change(1L, PLAINTIFF, true);
+		verify(cases, never()).publish(anyLong());
+	}
+
 	private static Statement statement(String side) {
 		Statement s = new Statement();
 		s.setSide(side);

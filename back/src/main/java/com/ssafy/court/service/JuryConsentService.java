@@ -23,7 +23,8 @@ import com.ssafy.court.domain.TrialCase;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 배심원 공개 동의 (F12) - 당사자 사건은 원고와 피고가 모두 동의해야 변론이 끝난 뒤 공개되고 배심원 투표가 열립니다.
+ * 배심원 공개 동의 (F12) - 당사자 사건은 원고와 피고가 모두 동의하면 변론이 시작될 때 공개되고(방청),
+ * 변론이 끝나면 배심원 투표가 열립니다.
  * 한쪽이라도 동의하지 않으면 비공개로 두고, 올 수 없는 배심원을 기다리지 않고 바로 판결합니다.
  * 공개한 뒤에도 당사자 한쪽이 언제든 비공개로 되돌릴 수 있습니다.
  */
@@ -78,6 +79,8 @@ public class JuryConsentService {
 			Statement mine = statementDao.find(caseId, side);
 			if (mine == null || !mine.isConfirmed()) throw ApiException.conflict("진술서를 제출할 때 고를 수 있습니다.");
 			statementDao.updateOpenToJury(caseId, side, open);
+			// 변론 중에 나머지 한쪽도 동의하면 그때부터 공개 (변론 시작 때 공개하는 것과 같은 규칙)
+			if (open && "ARGUING".equals(c.getStatus()) && agreed(caseId, "P") && agreed(caseId, "D")) caseDao.publish(caseId);
 		}
 		return view(caseDao.findById(caseId), side, statementDao.findByCase(caseId));
 	}

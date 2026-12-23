@@ -166,6 +166,9 @@ public class StatementService {
 		Statement d = statementDao.find(c.getCaseId(), "D");
 		if (p == null || d == null || !p.isConfirmed() || !d.isConfirmed()) return false;
 		if (caseDao.transition(c.getCaseId(), "CONSULTING", "ARGUING") == 0) return false;
+		// 양측이 배심원 공개에 동의했으면 변론부터 공개합니다 - 방청객(배심원)이 변론 중간에도 들어와 지켜볼 수 있게.
+		// 투표는 그대로 변론이 끝난 뒤에 열립니다 (JuryConsentService.openDeliberation).
+		if (p.isOpenToJury() && d.isOpenToJury()) caseDao.publish(c.getCaseId());
 		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 			@Override public void afterCommit() { debateService.startAsync(c.getCaseId()); }
 		});

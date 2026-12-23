@@ -32,8 +32,11 @@ const message = computed(() => {
     };
   if (mine && opponentAgreed)
     return {
-      title: "변론이 끝나면 배심원이 와요",
-      text: "둘 다 동의했어요. 그때부터 모두에게 공개돼요.",
+      title:
+        props.status === "ARGUING"
+          ? "모두에게 공개돼요"
+          : "변론이 시작되면 모두에게 공개돼요",
+      text: "둘 다 동의했어요. 방청객이 변론을 지켜보고, 변론이 끝나면 배심원 투표가 열려요.",
     };
   if (mine)
     return {
