@@ -37,7 +37,7 @@
 | 심화 기능 F1313 · F1314 | 외부 API 4종(법제처 국가법령정보 포함) + 생성형 AI 데이터 분석(AI 판사, **법령 근거 RAG**) 구현 |
 | 비기능 NF1301 ~ NF1304 | 4 / 4 대응 |
 | 제출 산출물 (명세서 1.6) | **14 / 14 제출** |
-| 검증 | [통합 테스트](docs/upgrade/master-integration.md) · [AI 호출 및 API 테스트](docs/AI_USAGE.md) · [법령 검색 평가](docs/RAG.md#4-검색과-평가) |
+| 검증 | [통합 테스트](docs/upgrade/master-integration.md) · [AI 호출 및 API 테스트](docs/AI_USAGE.md) · [법령 검색 평가](docs/RAG.md#4-검색과-평가) · [RAG 변경·로컬 48질의 비교](docs/rag/CHANGE_20261223.md) |
 
 ### 1. 제출 산출물 (명세서 1.6)
 
@@ -224,7 +224,29 @@
 **검색 평가와 확장 실험**
 
 - **검색 평가** · [개발 질의 17개](docs/rag/queries_dev.py)와 [보류 질의 11개](docs/rag/queries_holdout.py)로 정답 조문이 상위 3개 안에 드는지 확인했습니다. [상담 패널 평가](docs/rag/eval-strict-20261218.txt)에서는 무관한 질문 11개 중 조문이 표시된 경우가 11개에서 4개로 줄었습니다.
-- **서버 법령 검색** · [생활 분쟁 법령 160종 · 조문 14,163개](docs/rag/legal-202508/README.md)는 2025년 8월 자료를 10개 분야로 분류한 검색 범위 확장용 자료입니다. 서버 시작 시 메모리에 색인을 구성합니다. 위 검색 평가에는 포함하지 않았습니다. 원본과 가공 범위, CC BY 4.0 출처는 링크에 정리했습니다.
+- **서버 법령 검색** · [생활 분쟁 법령 160종 · 조문 14,163개](docs/rag/legal-202508/README.md)는 2025년 8월 자료를 10개 분야로 분류한 검색 범위 확장용 자료입니다. 서버 시작 시 키워드 색인을 구성합니다. 기존 모델 평가에는 포함하지 않았으며, [오프라인 비교](docs/rag/CHANGE_20261223.md)에는 DB 127개 청크와 함께 포함했습니다. 최신 법령 개정이 반영되지 않을 수 있습니다. 원본과 가공 범위, CC BY 4.0 출처는 링크에 정리했습니다.
+
+**검색 후보와 재선별**
+
+DB의 TF-IDF·임베딩 순위는 RRF로 결합하고, 보관본은 키워드로 검색합니다. DB·보관본 후보를 조문별로 중복 제거한 뒤 출처별 최선 순위로 함께 비교합니다. DB 결과가 먼저 개수를 채워 보관 조문이 밀리던 문제를 수정했으며, 기존 검색 알고리즘은 유지하고 BM25는 추가하지 않았습니다.
+
+| 사용처 | 근거 선택 |
+|---|---|
+| AI 판사 | 질의별 검색 결과를 합친 후보 20개에서 사건 요약·양측 진술·쟁점에 맞는 조문을 최대 5개 재선별 |
+| 일반·독립 상담 | 후보 20개에서 사건 요약과 최근 상담 기록에 맞는 조문을 최대 3개 재선별 |
+
+후보 밖 번호는 버리고, 모델 장애·잘못된 응답에서는 빈 근거로 진행합니다. 별도 상담 참고 조문 패널의 엄격 검색과 기존 변호사 EvidenceDesk는 유지합니다.
+
+**외부 모델 호출 없는 로컬 비교**
+
+DB 127개 청크와 보관 조문 14,163개를 같은 조건에 넣고 질문 48개로 키워드 검색을 비교했습니다.
+
+| 상위 3개 안에서 정답을 찾은 질문 | 변경 전 | 변경 후 |
+|---|---:|---:|
+| 보관본 전용 회귀 질문 | 1/12 | **8/12** |
+| 전체 정답 질문 | 22/40 (55.0%) | **29/40 (72.5%)** |
+
+기존 개발 14/17·보류 7/11 hit@3는 유지됐고, 무관 질문에 검색 결과가 표시된 수는 7/8로 같습니다. 보관본 질문은 합성 회귀 질문이므로 실사용 정확도를 뜻하지 않습니다. **실제 LLM 재선별의 정확도·토큰 사용량·추가 지연은 미측정**입니다. 로컬 백엔드 174개 테스트를 통과했으며 명시적 평가 테스트 2개는 일반 실행에서 제외합니다. [변경 및 재실행 방법](docs/rag/CHANGE_20261223.md) · [상세 비교 결과](docs/rag/eval-retrieval-20261223.json)
 
 ### Spring Batch (F901 ~ F906)
 
@@ -271,7 +293,7 @@
 | 구분 | 사용 |
 |---|---|
 | Backend | Java 17, Spring Boot 4.1, Spring Batch 6.0 (`spring-boot-starter-batch-jdbc`), Spring Scheduler, MyBatis 4.0, MySQL 8 |
-| AI | Spring AI 2.0 (OpenAI 호환, SSAFY GMS `gpt-4o-mini` · `text-embedding-3-large`), `@Tool` 10종, 판사 Planner, 법령 RAG (TF-IDF + 임베딩 하이브리드, RRF) |
+| AI | Spring AI 2.0 (OpenAI 호환, SSAFY GMS `gpt-4o-mini` · `text-embedding-3-large`), `@Tool` 10종, 판사 Planner, 법령 RAG (TF-IDF + 임베딩 하이브리드, RRF, 보관본 후보 병합, 판사·상담 재선별) |
 | 배치 라이브러리 | Jsoup 1.18 (RSS · 본문 수집), Openhtmltopdf 1.0.10 (PDF), 나눔고딕(OFL) 임베드 |
 | 인증 | JWT (jjwt 0.13), BCrypt |
 | Frontend | Vue 3.5, Vite 8, Vue Router 5, Pinia 4, Axios |
@@ -354,6 +376,8 @@ cp back/src/main/resources/config.properties.example back/src/main/resources/con
 - `spring.ai.openai.api-key` - SSAFY GMS 키. **키가 없으면 `spring.ai.model.chat=none` 으로 두세요.** 이때 AI 변호사 · 판사 · 배치 요약은 규칙 기반 대체 응답으로 동작합니다 (화면과 PDF 에 "AI 미사용"으로 표시).
 - `law.oc` - 선택. 국가법령정보 공동활용(open.law.go.kr) OC, 무료 · 호출 서버 IP 등록 필요. 없으면 법령 수집을 건너뛰고 DB 에 있는 조문만 씁니다.
 - `spring.ai.model.embedding=openai`, `spring.ai.openai.embedding.model=text-embedding-3-large` - 법령 의미 검색. 끄면(`none`) 키워드 검색만 씁니다.
+- `legal.rerank.enabled` / `LEGAL_RERANK_ENABLED` - 판사·상담 재선별, 기본 `true`. 비교 실험에서 `false`로 명시하면 검색 순서대로 반환합니다. `legal.rerank.candidates`는 기본 20개이며 5~30개로 제한합니다.
+- `legal.rerank.model` / `AI_RERANK_MODEL` - 재선별 모델. 기본은 `court.ai.lawyer-model`을 따릅니다. 별도 LLM 호출 비용과 지연이 발생합니다.
 - `kosis.api-key`, `naver.client-id/secret` - 선택. 없으면 판사의 통계 · 검색 Tool 이 "설정되지 않음"을 돌려주고, 통계를 지어내지 않습니다.
 - DB 접속 정보가 다르면 `db.url / db.username / db.password`
 
@@ -401,7 +425,7 @@ curl -X POST "localhost:8080/api/admin/batch/legalCorpusJob/run" -H "Authorizati
 
 ```bash
 # 저장소 루트에서
-bash back/mvnw -f back/pom.xml test                # 백엔드 154개
+bash back/mvnw -f back/pom.xml test                # 백엔드 174개, 명시적 평가 테스트 2개 제외
 npm --prefix front run build
 npm --prefix front run format:check
 cd front
@@ -468,7 +492,7 @@ AI 를 쓸 수 없는 환경에서 키워드 규칙만으로 고른 후보는 �
 - **AI 변호사** (상담 · 진술서 · 변론) - 원고 · 피고가 같은 모델 · 같은 프롬프트 · 같은 토큰 한도를 씁니다. 유해 표현이 나오면 한 번 다시 씁니다.
 - **AI 국선변호인** - 응답이 없는 쪽의 진술서를 상대 진술서와 사건 요약만으로 씁니다.
 - **AI 판사** - Planner 가 정한 순서로 Tool 을 부릅니다: 사건 요약 · 진술서(당사자를 A/B 로 익명화) · 변론 → 쟁점 추출(사실 / 취향 / 약속 + 법령 검색어) → 쟁점별 유사 판례 검색 → 법령 근거 검색 → 사실 쟁점만 웹 검색 · KOSIS 공공 통계 → 분야 통계 → 판결. 원고 / 피고와 A / B 의 대응은 무작위로 섞어 위치 편향을 줄입니다.
-- **법령 근거 (RAG)** - 판사 · 변호사는 국가법령정보센터 현행 조문 검색 결과만 인용할 수 있습니다. 검색되지 않은 조문 번호는 서버가 "관련 법령"으로 바꾸고, 판결문의 근거 법령에는 이유에 실제로 쓴 조문만 원문 링크와 함께 나옵니다 ([RAG](docs/RAG.md)).
+- **법령 근거 (RAG)** - DB의 법제처 수집 자료와 2025년 8월 보관본에서 조문 후보를 찾습니다. DB·보관본 순위를 병합한 뒤 판사·상담은 LLM으로 후보를 재선별합니다. 허용된 근거 밖의 조문 번호는 서버가 "관련 법령"으로 바꾸고, 판결문의 근거 법령에는 이유에 실제로 쓴 조문만 원문 링크와 함께 나옵니다 ([RAG](docs/RAG.md)).
 - 모든 호출은 3회 재시도, 사건당 호출 상한, `llm_call_log` 기록. 키가 없으면 규칙 기반 대체 응답.
 
 ### 알고리즘
