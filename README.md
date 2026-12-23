@@ -58,7 +58,7 @@
 | 〃 | 발표 자료 (PPTX · PDF) | [PPTX (GIF 포함)](docs/presentation/탕탕_발표자료_GIF.pptx) · [PDF (정지 이미지)](docs/presentation/탕탕_발표자료_이미지.pdf) · [5분 발표 대본](docs/presentation/SCRIPT.md) | ✅ |
 | 〃 | 외부 API 및 생성형 AI 활용 정리 | [docs/AI_USAGE.md](docs/AI_USAGE.md) | ✅ |
 
-PPTX에는 시연 GIF 5종이 포함되어 있고, PDF는 같은 **18장 구성**의 정지 이미지 버전입니다. 서비스 배경은 우산 · 보증금 · 빌려준 돈 · 중고 거래의 네 가지 생활 분쟁으로 소개합니다. 시연 직전 15~16번 슬라이드에서는 **축의금 ‘0 하나 더’ 사건**을 원고와 피고의 입장으로 나누어 설명합니다.
+PPTX와 PDF는 슬라이드 수·순서·본문·배치가 같은 **18장 구성**입니다. PPTX의 시연 GIF 5종은 PDF에서 각 GIF의 대표 장면을 뽑은 정지 이미지로 대체했습니다. 서비스 배경은 우산 · 보증금 · 빌려준 돈 · 중고 거래의 네 가지 생활 분쟁으로 소개합니다. 시연 직전 15~16번 슬라이드에서는 **축의금 ‘0 하나 더’ 사건**을 원고와 피고의 입장으로 나누어 설명합니다.
 
 [시연 사연 · 쟁점 · 발표 안내](docs/presentation/DEMO_CASE.md) · 인물 SVG: [원고](docs/presentation/assets/plaintiff.svg) / [피고](docs/presentation/assets/defendant.svg)
 
