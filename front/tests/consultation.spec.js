@@ -92,7 +92,7 @@ test("standalone consultation starts privately, resumes by PIN and keeps finishe
 test("recent ended public card opens the verdict and document header stays concise", async ({
   page,
 }) => {
-  await installApi(page);
+  await installApi(page, { activeCases: [] });
   await page.goto("/");
   const card = page
     .locator("#public-cases .case-card")

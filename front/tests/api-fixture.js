@@ -243,7 +243,7 @@ export async function installApi(page, overrides = {}) {
         let items = state.empty
           ? []
           : [
-              ...publicCases,
+              ...(state.activeCases ?? publicCases),
               state.privateCase,
               { ...publicCases[0], caseId: 301, status: "SENTENCED" },
             ];
