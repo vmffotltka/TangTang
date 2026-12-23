@@ -262,11 +262,22 @@ export async function installApi(page, overrides = {}) {
           items = items.filter((c) =>
             c.title.includes(url.searchParams.get("q")),
           );
+        const priority = (c) => {
+          if (url.searchParams.get("sort") !== "activeFirst") return 0;
+          if (
+            c.status === "DELIBERATING" &&
+            Date.parse(c.voteDeadline) > Date.now()
+          )
+            return 0;
+          return ["SENTENCED", "CLOSED"].includes(c.status) ? 2 : 1;
+        };
         items.sort(
           (a, b) =>
+            priority(a) - priority(b) ||
             (url.searchParams.get("sort") === "popular"
               ? b.wilsonScore - a.wilsonScore
-              : 0) || b.caseId - a.caseId,
+              : 0) ||
+            b.caseId - a.caseId,
         );
         const size = Number(url.searchParams.get("size") || 12),
           number = Number(url.searchParams.get("page") || 1);

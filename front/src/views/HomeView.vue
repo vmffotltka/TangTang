@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useAuthStore } from "@/stores/auth";
 import {
   getPublicPreview,
@@ -20,14 +20,22 @@ const cases = ref([]),
   loading = ref(true),
   error = ref(""),
   myError = ref("");
-async function load() {
-  loading.value = true;
-  error.value = "";
+let refreshing = false,
+  timer;
+async function load(background = false) {
+  if (refreshing) return;
+  refreshing = true;
+  if (!background) {
+    loading.value = true;
+    error.value = "";
+  }
   try {
     cases.value = await getPublicPreview(3);
+    error.value = "";
   } catch (e) {
-    error.value = e.message;
+    if (!background) error.value = e.message;
   } finally {
+    refreshing = false;
     loading.value = false;
   }
 }
@@ -42,9 +50,18 @@ async function loadMine() {
     myError.value = e.message;
   }
 }
+function refreshPreview() {
+  if (!document.hidden) load(true);
+}
 onMounted(() => {
   load();
   loadMine();
+  timer = setInterval(refreshPreview, 10000);
+  document.addEventListener("visibilitychange", refreshPreview);
+});
+onBeforeUnmount(() => {
+  clearInterval(timer);
+  document.removeEventListener("visibilitychange", refreshPreview);
 });
 const steps = [
   {
@@ -113,7 +130,7 @@ const steps = [
         :empty="!cases.length"
         title="아직 공개된 재판이 없습니다"
         retry
-        @retry="load"
+        @retry="load()"
         ><div class="grid grid-3">
           <div
             v-for="(c, i) in cases"

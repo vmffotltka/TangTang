@@ -68,6 +68,13 @@ public interface CaseDao {
 	@Select("<script>SELECT " + COLUMNS + FILTER + """
 			<choose>
 			  <when test='sort == "popular"'> ORDER BY c.wilson_score DESC, c.case_id DESC</when>
+			  <when test='sort == "activeFirst"'>
+			    <bind name="now" value="@java.time.LocalDateTime@now()" />
+			    ORDER BY CASE
+			      WHEN c.status = 'DELIBERATING' AND c.vote_deadline > #{now} THEN 0
+			      WHEN c.status IN ('FILED','CONSULTING','ARGUING','DELIBERATING','JUDGING','RECESS') THEN 1
+			      ELSE 2 END, c.case_id DESC
+			  </when>
 			  <otherwise> ORDER BY c.case_id DESC</otherwise>
 			</choose>
 			LIMIT #{size} OFFSET #{offset}</script>""")

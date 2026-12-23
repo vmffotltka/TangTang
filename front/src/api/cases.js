@@ -3,7 +3,7 @@ import http from "./http";
 // PUBLIC: 오늘의 사건과, 양쪽이 공개에 동의한 재판. 비공개 재판은 목록에 섞지 않습니다.
 export async function getPublicPreview(limit = 3) {
   const result = await http.get("/cases", {
-    params: { type: "PUBLIC", size: limit, page: 1, sort: "latest" },
+    params: { type: "PUBLIC", size: limit, page: 1, sort: "activeFirst" },
   });
   return result.items || [];
 }

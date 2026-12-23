@@ -20,10 +20,10 @@ test("home: three real-contract public cards, more navigation and no participant
   ).toBeVisible();
   await expect(
     page.locator("#public-cases .case-card").first(),
-  ).toHaveAttribute("href", "/cases/301/verdict");
+  ).toHaveAttribute("href", "/cases/129");
   expect(
     await page.locator("#public-cases .status-badge").allTextContents(),
-  ).toEqual(["재판 종료", "진행 중", "진행 중"]);
+  ).toEqual(["진행 중", "진행 중", "진행 중"]);
   await expect(page.locator("#public-cases")).not.toContainText(
     "테스트 · 공동",
   );
@@ -41,6 +41,20 @@ test("home: three real-contract public cards, more navigation and no participant
     .click();
   await expect(page).toHaveURL("/cases");
   await expect(page.locator(".case-card")).toHaveCount(12);
+});
+test("home refreshes a newly published trial when returning to the tab", async ({
+  page,
+}) => {
+  const state = await installApi(page, { empty: true });
+  await page.goto("/");
+  await expect(page.getByText("아직 공개된 재판이 없습니다")).toBeVisible();
+  state.empty = false;
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(
+    page.locator("#public-cases .case-card").first(),
+  ).toHaveAttribute("href", "/cases/129");
 });
 test("public list includes recent verdicts and filters ongoing cases without duplicates", async ({
   page,
