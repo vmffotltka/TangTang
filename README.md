@@ -58,7 +58,28 @@
 | 〃 | 발표 자료 (PPTX · PDF) | [PPTX (GIF 포함)](docs/presentation/탕탕_발표자료_GIF.pptx) · [PDF (정지 이미지)](docs/presentation/탕탕_발표자료_이미지.pdf) · [5분 발표 대본](docs/presentation/SCRIPT.md) | ✅ |
 | 〃 | 외부 API 및 생성형 AI 활용 정리 | [docs/AI_USAGE.md](docs/AI_USAGE.md) | ✅ |
 
-PPTX에는 시연 GIF 5종이 포함되어 있고, PDF는 같은 16장 구성의 정지 이미지 버전입니다. 이전 [HTML 슬라이드](docs/presentation/slides.html)는 참고용으로 보존합니다.
+PPTX에는 시연 GIF 5종이 포함되어 있고, PDF는 같은 **18장 구성**의 정지 이미지 버전입니다. 서비스 배경은 우산 · 보증금 · 빌려준 돈 · 중고 거래의 네 가지 생활 분쟁으로 소개합니다. 시연 직전 15~16번 슬라이드에서는 **축의금 ‘0 하나 더’ 사건**을 원고와 피고의 입장으로 나누어 설명합니다.
+
+[시연 사연 · 쟁점 · 발표 안내](docs/presentation/DEMO_CASE.md) · 인물 SVG: [원고](docs/presentation/assets/plaintiff.svg) / [피고](docs/presentation/assets/defendant.svg)
+
+<details>
+<summary>서비스 배경과 시연 사건 미리보기</summary>
+
+**서비스 배경 — 네 가지 생활 분쟁**
+
+![우산·보증금·빌려준 돈·중고 거래의 네 가지 생활 분쟁](docs/presentation/previews/02-background.png)
+
+**시연 사건 — 원고의 입장**
+
+![축의금 0 하나 더 사건: 원고의 입장](docs/presentation/previews/15-plaintiff.png)
+
+**시연 사건 — 피고의 입장**
+
+![축의금 0 하나 더 사건: 피고의 입장](docs/presentation/previews/16-defendant.png)
+
+</details>
+
+이전 [HTML 슬라이드](docs/presentation/slides.html)는 참고용으로 보존합니다.
 
 제출 파일 이름: `Final_[주제명]_지역_반_성명1_성명2.zip` 형식으로 압축해 제출합니다.
 
