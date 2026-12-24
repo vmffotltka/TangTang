@@ -17,6 +17,7 @@ import { downloadVerdictCard, shareVerdictLink } from "@/utils/shareCard";
 const cases = useCasesStore();
 import CommentSection from "@/components/CommentSection.vue";
 import { formatDate, rulingLabel } from "@/utils/format";
+import { juryTied } from "@/utils/jury";
 import { stripMarkdown as md } from "@/utils/richText";
 
 const route = useRoute();
@@ -138,7 +139,9 @@ async function saveCard() {
         title: c.value.title,
         instance: v.value.instance,
         aiRuling: rulingLabel(v.value.ruling),
-        juryRuling: rulingLabel(v.value.jury?.result),
+        juryRuling: juryTied(v.value.jury)
+          ? "의견 갈림"
+          : rulingLabel(v.value.jury?.result),
         matched: v.value.isMatched,
         penalty: md(v.value.penalty || ""),
         url: shareUrl().replace(/^https?:\/\//, ""),

@@ -130,7 +130,7 @@ export async function installApi(page, overrides = {}) {
       },
     ],
     penalty: "구매 내역을 함께 확인하고 합의한 내용을 기록하세요.",
-    jury: { P: 3, D: 2, SETTLE: 8, result: "SETTLE" },
+    jury: state.verdictJury || { P: 3, D: 2, SETTLE: 8, result: "SETTLE" },
     isMatched: true,
     citedLaws: state.citedLaws || [],
     citedPrecedents: ["모의2026-90"],

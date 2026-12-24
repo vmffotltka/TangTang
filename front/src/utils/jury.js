@@ -57,3 +57,10 @@ export function closeness(difficulty) {
   if (difficulty >= 1650) return "의견이 꽤 갈렸던 사건";
   return "의견이 한쪽으로 모인 사건";
 }
+
+/** 배심원 표가 동점인지 - 서버는 동점을 "화해 권고"로 정리하지만, 화면에는 의견이 갈렸다고 보여줍니다. */
+export function juryTied(jury) {
+  const counts = [jury?.P || 0, jury?.D || 0, jury?.SETTLE || 0];
+  const top = Math.max(...counts);
+  return top > 0 && counts.filter((n) => n === top).length > 1;
+}

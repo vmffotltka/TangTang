@@ -6,6 +6,7 @@ import JuryBar from "@/components/JuryBar.vue";
 import CourtCharacter from "./CourtCharacter.vue";
 import { rulingLabel } from "@/utils/format";
 import { stripMarkdown as md } from "@/utils/richText";
+import { juryTied } from "@/utils/jury";
 
 /**
  * 선고 장면 - 드라마의 선고처럼 판사가 사건의 경위와 이유를 먼저 읽고,
@@ -26,6 +27,7 @@ const jury = computed(() => props.verdict.jury);
 const juryCount = computed(
   () => (jury.value?.P || 0) + (jury.value?.D || 0) + (jury.value?.SETTLE || 0),
 );
+const tied = computed(() => juryTied(jury.value));
 
 const sentences = (text) =>
   md(text || "")
@@ -194,8 +196,13 @@ onBeforeUnmount(() => clearTimeout(timer));
           <p>
             <span :class="['match', { same: verdict.isMatched }]">{{
               verdict.isMatched ? "일치" : "엇갈림"
-            }}</span>배심원 {{ juryCount }}명의 판단은
-            <b>{{ rulingLabel(jury.result) }}</b>
+            }}</span><template v-if="tied"
+              >배심원 {{ juryCount }}명의 의견이
+              <b>팽팽하게 갈렸어요</b></template
+            ><template v-else
+              >배심원 {{ juryCount }}명의 판단은
+              <b>{{ rulingLabel(jury.result) }}</b></template
+            >
           </p>
           <div class="bar">
             <JuryBar :p="jury.P || 0" :d="jury.D || 0" :s="jury.SETTLE || 0" />

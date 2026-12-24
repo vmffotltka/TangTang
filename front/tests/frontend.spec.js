@@ -1118,3 +1118,16 @@ test("the jury box shows how many jurors have voted while the vote is open", asy
   await page.goto("/cases/101"); // 공개 · 투표 중 (DELIBERATING)
   await expect(page.locator(".vote-count")).toContainText(/\d+명이 투표했어요/);
 });
+
+test("a tied jury is shown as split, not as votes for settlement", async ({
+  page,
+}) => {
+  await installApi(page, {
+    verdictJury: { P: 2, D: 2, SETTLE: 0, result: "SETTLE" },
+  });
+  await page.goto("/cases/301/verdict");
+  await page.getByRole("button", { name: "바로 결과 보기" }).click();
+  const result = page.locator(".jury-result");
+  await expect(result).toContainText("배심원 4명의 의견이 팽팽하게 갈렸어요");
+  await expect(result).not.toContainText("판단은");
+});
