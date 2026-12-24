@@ -1110,3 +1110,11 @@ test("a logged-out visitor can watch a public trial while it is still being argu
     stage.getByRole("button", { name: "모두진술", exact: true }),
   ).toBeVisible();
 });
+
+test("the jury box shows how many jurors have voted while the vote is open", async ({
+  page,
+}) => {
+  await installApi(page);
+  await page.goto("/cases/101"); // 공개 · 투표 중 (DELIBERATING)
+  await expect(page.locator(".vote-count")).toContainText(/\d+명이 투표했어요/);
+});

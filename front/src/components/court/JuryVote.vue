@@ -20,6 +20,8 @@ const props = defineProps({
   now: Number,
   urgent: Boolean,
   seconds: Number,
+  /** 지금까지 들어온 표 수 - 누가 어디에 투표했는지는 마감 뒤에 공개합니다 */
+  count: { type: Number, default: 0 },
 });
 const emit = defineEmits(["submit", "close"]);
 const choice = ref(""),
@@ -91,6 +93,9 @@ const waiting = computed(() => {
     <header>
       <div>
         <h2>배심원의 판단</h2>
+        <p v-if="open" class="vote-count" role="status" aria-live="polite">
+          지금까지 <b>{{ count }}명</b>이 투표했어요 · 결과는 마감 뒤에 공개돼요
+        </p>
         <p v-if="nickname" class="juror-name">
           <strong>{{ nickname }}</strong> 배심원으로 참여 중
         </p>
@@ -258,6 +263,14 @@ h2 {
 }
 header p {
   color: var(--muted);
+}
+.vote-count {
+  margin-top: 4px;
+  color: var(--muted, #6b6b6b);
+}
+.vote-count b {
+  color: var(--ink, inherit);
+  font-variant-numeric: tabular-nums;
 }
 .deadline {
   display: flex;

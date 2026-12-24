@@ -286,9 +286,9 @@ async function likeVote(v, up) {
     "배심원 의견에 반응을 남겼습니다.",
   );
 }
-// 투표 중에는 진술서와 변론을 다시 가져오거나 조회 수를 올리지 않습니다.
+// 투표 중에는 진술서와 변론을 다시 가져오거나 조회 수를 올리지 않습니다 (당사자 화면도 같음).
 async function refresh() {
-  if (c.value?.status !== "DELIBERATING" || isParty.value) return load();
+  if (c.value?.status !== "DELIBERATING") return load();
   const current = revision;
   try {
     const state = await http.get(`/cases/${id}/jury-state`);
@@ -311,6 +311,7 @@ function schedule() {
   if (["SENTENCED", "CLOSED"].includes(c.value?.status)) return;
   const live =
     c.value?.status === "JUDGING" ||
+    c.value?.status === "DELIBERATING" || // 투표 중에는 들어오는 표를 바로 보여줍니다
     (c.value?.status === "ARGUING" && !roundReady.value);
   timer = setTimeout(
     async () => {
@@ -449,6 +450,7 @@ onBeforeUnmount(() => {
               :now="clock"
               :seconds="seconds"
               :urgent="urgent"
+              :count="Math.max(votes.length, c.voteCount || 0)"
               @close="
                 lastMinute = $event;
                 closing = true;
